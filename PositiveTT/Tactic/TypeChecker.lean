@@ -5,156 +5,9 @@ public import PositiveTT.Typing.TypingProperties
 public import PositiveTT.Syntax.SyntaxProperties
 public import PositiveTT.Syntax.SignatureProperties
 public import Mathlib.Tactic.FinCases
+public import PositiveTT.Tactic.TypeCheckerLemmas
+public import PositiveTT.Tactic.SubstLemmas
 
-namespace TC
-
-@[expose] public def Conv (Δ : Sig s) (Γ : Ctx s n) (A B : Tm s n) : Prop :=
-  A = B ∨ ∃ ℓ, Δ ∣ Γ ⊢ A ≡ B ∶ 𝓤 ℓ
-
-public theorem Conv.cast (e : Conv Δ Γ τ T) (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ) : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ T :=
-  match e with
-  | .inl e => e ▸ h
-  | .inr ⟨_, c⟩ => h.conv c
-
-public theorem var (h : Γ ∋ x ∶ τ) (e : Conv Δ Γ τ T) : Δ ∣ Γ ⊢ # x ∶ T := e.cast (DefEq.var h)
-
-public theorem conv_red (e : Δ ∣ Γ ⊢ T ≡ T' ∶ 𝓤 ℓ) (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ T') :
-    Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ T :=
-  DefEq.conv h e.symm
-
-public theorem u (l : ℓ + 1 ≤ ℓ') : Δ ∣ Γ ⊢ 𝓤 ℓ ∶ 𝓤 ℓ' := DefEq.cumul DefEq.u l
-
-public theorem top : Δ ∣ Γ ⊢ ⊤̶ ∶ 𝓤 ℓ := DefEq.cumul DefEq.top (Nat.zero_le _)
-
-public theorem pi (h₁ : Δ ∣ Γ ⊢ τ₁ ≡ τ₂ ∶ 𝓤 ℓ₁) (h₂ : Δ ∣ Γ ∷ τ₁ ⊢ υ₁ ≡ υ₂ ∶ 𝓤 ℓ₂) (l₁ : ℓ₁ ≤ ℓ)
-    (l₂ : ℓ₂ ≤ ℓ) : Δ ∣ Γ ⊢ Π̶ τ₁ υ₁ ≡ Π̶ τ₂ υ₂ ∶ 𝓤 ℓ :=
-  DefEq.cumul (DefEq.pi h₁ h₂) (Nat.max_le.2 ⟨l₁, l₂⟩)
-
-public theorem sigma (h₁ : Δ ∣ Γ ⊢ τ₁ ≡ τ₂ ∶ 𝓤 ℓ₁) (h₂ : Δ ∣ Γ ∷ τ₁ ⊢ υ₁ ≡ υ₂ ∶ 𝓤 ℓ₂)
-    (l₁ : ℓ₁ ≤ ℓ) (l₂ : ℓ₂ ≤ ℓ) : Δ ∣ Γ ⊢ Σ̶ τ₁ υ₁ ≡ Σ̶ τ₂ υ₂ ∶ 𝓤 ℓ :=
-  DefEq.cumul (DefEq.sigma h₁ h₂) (Nat.max_le.2 ⟨l₁, l₂⟩)
-
-public theorem id (hτ : Δ ∣ Γ ⊢ τ₁ ≡ τ₂ ∶ 𝓤 ℓ₁) (ha : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ τ₁)
-    (hb : Δ ∣ Γ ⊢ b₁ ≡ b₂ ∶ τ₁) (l : ℓ₁ ≤ ℓ) : Δ ∣ Γ ⊢ Id τ₁ a₁ b₁ ≡ Id τ₂ a₂ b₂ ∶ 𝓤 ℓ :=
-  DefEq.cumul (DefEq.id hτ ha hb) l
-
-public theorem mu (h : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ Δ[c].indexTy) (l : Δ[c].level ≤ ℓ) :
-    Δ ∣ Γ ⊢ μ c a₁ ≡ μ c a₂ ∶ 𝓤 ℓ :=
-  DefEq.cumul (DefEq.mu h) l
-
-public theorem lam (hτ : Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) (ht : Δ ∣ Γ ∷ τ ⊢ t₁ ≡ t₂ ∶ υ)
-    (hυ : Δ ∣ Γ ∷ τ ⊢ υ ∶ 𝓤 ℓ') : Δ ∣ Γ ⊢ ƛ t₁ ≡ ƛ t₂ ∶ Π̶ τ υ :=
-  DefEq.lam hυ hτ ht
-
-public theorem app (hf : Δ ∣ Γ ⊢ f₁ ≡ f₂ ∶ Π̶ τ υ) (ha : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ τ)
-    (e : Conv Δ Γ (υ [/ a₁ ]) T) : Δ ∣ Γ ⊢ f₁ a₁ ≡ f₂ a₂ ∶ T :=
-  e.cast (DefEq.app hf ha)
-
-public theorem pair (hτ : Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) (hυ : Δ ∣ Γ ∷ τ ⊢ υ ∶ 𝓤 ℓ') (ha : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ τ)
-    (hb : Δ ∣ Γ ⊢ b₁ ≡ b₂ ∶ υ [/ a₁ ]) : Δ ∣ Γ ⊢ ⸨ a₁ , b₁ ⸩ ≡ ⸨ a₂ , b₂ ⸩ ∶ Σ̶ τ υ :=
-  DefEq.pair hτ hυ ha hb
-
-public theorem pair_nd (ha : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ τ) (hb : Δ ∣ Γ ⊢ b₁ ≡ b₂ ∶ B)
-    (hτ : Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) (hB : Δ ∣ Γ ⊢ B ∶ 𝓤 ℓ') :
-    Δ ∣ Γ ⊢ ⸨ a₁ , b₁ ⸩ ≡ ⸨ a₂ , b₂ ⸩ ∶ Σ̶ τ ⇡ B :=
-  DefEq.pair hτ hB.weaken ha (by simpa [Tm.subst1] using hb)
-
-public theorem fst (hp : Δ ∣ Γ ⊢ p₁ ≡ p₂ ∶ Σ̶ τ υ) (e : Conv Δ Γ τ T) :
-    Δ ∣ Γ ⊢ pr₁ p₁ ≡ pr₁ p₂ ∶ T :=
-  e.cast (DefEq.fst hp)
-
-public theorem snd (hp : Δ ∣ Γ ⊢ p₁ ≡ p₂ ∶ Σ̶ τ υ) (e : Conv Δ Γ (υ [/ pr₁ p₁ ]) T) :
-    Δ ∣ Γ ⊢ pr₂ p₁ ≡ pr₂ p₂ ∶ T :=
-  e.cast (DefEq.snd hp)
-
-public theorem weaken (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ) (e : Conv Δ (Γ ∷ υ) (⇡ τ) T) :
-    Δ ∣ Γ ∷ υ ⊢ ⇡ t₁ ≡ ⇡ t₂ ∶ T :=
-  e.cast (DefEq.weaken h)
-
-public theorem rename (hr : Ren.WellTyped r Γ Γ') (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ)
-    (e : Conv Δ Γ' (τ.rename r) T) : Δ ∣ Γ' ⊢ t₁.rename r ≡ t₂.rename r ∶ T :=
-  e.cast (DefEq.rename h hr)
-
-public theorem ctor (hk : k < Δ[c].arity) (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy)
-    (ht : Δ ∣ Γ ⊢ t ≡ t' ∶ Δ[c].body ⟨k, hk⟩ [/ ƛ (μ c # 0) , j ]) :
-    Δ ∣ Γ ⊢ Tm.ctor c k t ≡ Tm.ctor c k t' ∶ μ c j :=
-  DefEq.ctor (k := ⟨k, hk⟩) hj ht
-
-public theorem wf_decl {B : Fin a → Tm s 2} (hΔ : ⊢ Δ) (hI : Δ ∣ ∅ ⊢ I ∶ 𝓤 ℓ)
-    (hB : ∀ k, Δ ∣ ∅ ∷ Π̶ I (𝓤 ℓ) ∷ ⇡ I ⊢ B k ∶ 𝓤 ℓ) (hpos : ∀ k, (B k).VarPositive 1) :
-    ⊢ (Δ ∷ ⟨ℓ, I, a, B⟩) :=
-  WfSig.decl hΔ le_rfl hI hB (fun _ => le_rfl) hpos
-
-public theorem fstβ (ha : Δ ∣ Γ ⊢ a ∶ T) (hb : Δ ∣ Γ ⊢ b ∶ B) (h : Δ ∣ Γ ⊢ a ≡ t ∶ T) :
-    Δ ∣ Γ ⊢ pr₁ ⸨ a , b ⸩ ≡ t ∶ T := by
-  refine DefEq.trans ?_ h
-  simpa using DefEq.fstβ (υ := ⇡ B) ha (by simpa using hb)
-
-public theorem sndβ (ha : Δ ∣ Γ ⊢ a ∶ A) (hb : Δ ∣ Γ ⊢ b ∶ T) (h : Δ ∣ Γ ⊢ b ≡ t ∶ T) :
-    Δ ∣ Γ ⊢ pr₂ ⸨ a , b ⸩ ≡ t ∶ T := by
-  refine DefEq.trans ?_ h
-  simpa using DefEq.sndβ (υ := ⇡ T) ha (by simpa using hb)
-
-public theorem lamβ (hm : Δ ∣ Γ ⊢ m ∶ τ) (hb : Δ ∣ Γ ∷ τ ⊢ b ∶ B) (e : Conv Δ Γ (B [/ m ]) T)
-    (h : Δ ∣ Γ ⊢ b [/ m ] ≡ t ∶ T) : Δ ∣ Γ ⊢ (ƛ b) m ≡ t ∶ T :=
-  (e.cast (DefEq.lamβ hb hm)).trans h
-
-public theorem lamβ_check (hm : Δ ∣ Γ ⊢ m ∶ τ) (hb : Δ ∣ Γ ∷ τ ⊢ b ∶ ⇡ T)
-    (h : Δ ∣ Γ ⊢ b [/ m ] ≡ t ∶ T) : Δ ∣ Γ ⊢ (ƛ b) m ≡ t ∶ T := by
-  refine DefEq.trans ?_ h
-  simpa [Tm.subst1] using DefEq.lamβ hb hm
-
-public theorem top_eta (h₁ : Δ ∣ Γ ⊢ t₁ ∶ ⊤̶) (h₂ : Δ ∣ Γ ⊢ t₂ ∶ ⊤̶) : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ ⊤̶ :=
-  (DefEq.topη h₁).trans (DefEq.topη h₂).symm
-
-public theorem refl_conv (hτ : Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) (ha : Δ ∣ Γ ⊢ a ∶ τ) (e : Δ ∣ Γ ⊢ a ≡ b ∶ τ) :
-    Δ ∣ Γ ⊢ refl ≡ refl ∶ Id τ a b :=
-  DefEq.conv (DefEq.refl hτ ha) (DefEq.id hτ ha e)
-
-public theorem head_step (hf : Δ ∣ Γ ⊢ f ≡ f' ∶ Π̶ τ υ) (ha : Δ ∣ Γ ⊢ a ∶ τ)
-    (e : Conv Δ Γ (υ [/ a ]) T) (h : Δ ∣ Γ ⊢ f' a ≡ t ∶ T) : Δ ∣ Γ ⊢ f a ≡ t ∶ T :=
-  (e.cast (DefEq.app hf ha)).trans h
-
-public theorem familyβ (ha : Δ ∣ Γ ⊢ a ∶ Δ[c].indexTy) (l : Δ[c].level ≤ ℓ)
-    (h : Δ ∣ Γ ⊢ μ c a ≡ t ∶ 𝓤 ℓ) : Δ ∣ Γ ⊢ (ƛ (μ c # 0)) a ≡ t ∶ 𝓤 ℓ :=
-  (DefEq.cumul (DefEq.lamβ (DefEq.mu (by simpa using DefEq.var (.here (τ := Δ[c].indexTy)))) ha) l).trans h
-
-public theorem fst_step (hp : Δ ∣ Γ ⊢ p ≡ p' ∶ Σ̶ τ υ) (e : Conv Δ Γ τ T)
-    (h : Δ ∣ Γ ⊢ pr₁ p' ≡ t ∶ T) : Δ ∣ Γ ⊢ pr₁ p ≡ t ∶ T :=
-  (e.cast (DefEq.fst hp)).trans h
-
-public theorem snd_step (hp : Δ ∣ Γ ⊢ p ≡ p' ∶ Σ̶ τ υ) (e : Conv Δ Γ (υ [/ pr₁ p ]) T)
-    (h : Δ ∣ Γ ⊢ pr₂ p' ≡ t ∶ T) : Δ ∣ Γ ⊢ pr₂ p ≡ t ∶ T :=
-  (e.cast (DefEq.snd hp)).trans h
-
-public theorem compute (h : Δ ∣ Γ ⊢ t₁ ≡ s ∶ τ) (e : Conv Δ Γ τ T) (h' : Δ ∣ Γ ⊢ s ≡ t₂ ∶ T) :
-    Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ T :=
-  (e.cast h).trans h'
-
-public theorem cast (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ) (e : τ = T) : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ T := e ▸ h
-
-public theorem result (h : Δ ∣ Γ ⊢ s ≡ t ∶ τ) (e : Conv Δ Γ τ T) : Δ ∣ Γ ⊢ t ≡ t ∶ T :=
-  e.cast h.symm.wf_left
-
-public theorem contract (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ T) : Δ ∣ Γ ⊢ t₁ ∶ T := h.wf_left
-
-public theorem eta (hτ : Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) (hυ : Δ ∣ Γ ∷ τ ⊢ υ ∶ 𝓤 ℓ') (hf : Δ ∣ Γ ⊢ f ∶ Π̶ τ υ)
-    (h : Δ ∣ Γ ∷ τ ⊢ t ≡ ⇡ f # 0 ∶ υ) : Δ ∣ Γ ⊢ ƛ t ≡ f ∶ Π̶ τ υ :=
-  (DefEq.lam hυ hτ h).trans (DefEq.lamη hf).symm
-
-public theorem ren_succ : Ren.WellTyped Ren.succ Γ (Γ ∷ υ) := fun h => LookupCtx.there h
-
-public theorem ren_comp (h₁ : Ren.WellTyped r₁ Γ Γ') (h₂ : Ren.WellTyped r₂ Γ' Γ'') :
-    Ren.WellTyped (r₁.comp r₂) Γ Γ'' := fun h => by
-  simpa [Tm.rename_rename] using h₂ (h₁ h)
-
-public theorem rename_succ (t : Tm s n) : t.rename Ren.succ = ⇡ t := rfl
-
-public theorem rename_comp_succ (t : Tm s n) (r : Ren n m) :
-    t.rename (r.comp Ren.succ) = ⇡ (t.rename r) :=
-  (Tm.rename_rename t r Ren.succ).symm
-
-end TC
 
 open Lean Elab Tactic Meta
 
@@ -866,6 +719,11 @@ meta def applyLemma (g : MVarId) (l : Lemma) (through : Option Name) : MetaM (Li
     return !(← m.isAssigned)
   return premises ++ rest
 
+meta def rewritten (cfg : Config) (g : MVarId) : MetaM MVarId := do
+  let some thms := cfg.rewrites | return g
+  let some r ← simpWith #[thms] (← g.getType) | return g
+  retarget g r
+
 mutual
 
 meta partial def solve (cfg : Config) (g : MVarId) : TacticM (List MVarId) := g.withContext do
@@ -875,7 +733,7 @@ meta partial def solve (cfg : Config) (g : MVarId) : TacticM (List MVarId) := g.
   let ty ← judgement g
   match ty.getAppFnArgs with
   | (``DefEq, _) => solveTyping cfg g
-  | (``Eq, _) => closeEquation g
+  | (``Eq, _) => closeEquation (← rewritten cfg g)
   | (``TC.Conv, _) =>
     let s ← saveState
     let [e] ← evalTacticAt (← `(tactic| refine Or.inl ?_)) g | return [g]
@@ -885,12 +743,7 @@ meta partial def solve (cfg : Config) (g : MVarId) : TacticM (List MVarId) := g.
   | _ => run cfg g (← sideStep ty)
 
 meta partial def solveTyping (cfg : Config) (g : MVarId) : TacticM (List MVarId) := do
-  let g ← match cfg.rewrites with
-    | some thms => match ← simpWith #[thms] (← g.getType) with
-      | some r => retarget g r
-      | none => pure g
-    | none => pure g
-  let g ← nfJudgement g
+  let g ← nfJudgement (← rewritten cfg g)
   g.withContext do
     if let (``DefEq, #[_, _, _, _, t₁, t₂, _]) := (← judgement g).getAppFnArgs then
       if t₂.getAppFn.isMVar && !(← steps cfg t₁) then discard <| isDefEq t₂ t₁

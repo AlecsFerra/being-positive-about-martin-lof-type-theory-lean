@@ -66,13 +66,13 @@ theorem T_typed : Δ ∣ Γ ⊢ T ∶ 𝓤 0 := by
   tc
 
 theorem pred_typed : Δ ∣ Γ ⊢ Pred ∶ 𝓤 0 := by
-  tc [T_typed, two_typed]
+  tc
 
 theorem dec_typed (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) : Δ ∣ Γ ⊢ Dec A ∶ 𝓤 1 := by
   tc
 
 theorem lem_typed : Δ ∣ Γ ⊢ Lem ∶ 𝓤 1 := by
-  tc [dec_typed]
+  tc
 
 theorem tt_typed : Δ ∣ Γ ⊢ tt ∶ Two := by
   tc
@@ -81,7 +81,7 @@ theorem ff_typed : Δ ∣ Γ ⊢ ff ∶ Two := by
   tc
 
 theorem lem_app (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) : Δ ∣ Γ ⊢ l A ∶ Dec A := by
-  tc [Dec]
+  tc
 
 def absurd (e : Tm 4 n) : Tm 4 n := Tm.elim 0 0 Fin.elim0 ⋆ e
 
@@ -119,7 +119,7 @@ theorem absurd_typed (hC : Δ ∣ Γ ⊢ C ∶ 𝓤 ℓ) (he : Δ ∣ Γ ⊢ e �
 theorem codeMethod_typed (k : Fin 2) :
     Δ ∣ Γ ∷ ⊤̶ ∷ (Δ[1].body k [/ ⇡ (Δ[1].total (𝓤 0)) , # 0 ])
       ⊢ codeMethod k ∶ Δ[1].methodTy k (𝓤 0) := by
-  tc [emp_typed]
+  tc
 
 theorem code_congr (hb : Δ ∣ Γ ⊢ b ≡ b' ∶ Two) : Δ ∣ Γ ⊢ code b ≡ code b' ∶ 𝓤 0 := by
   apply TC.elim (Δ := Δ) (c := 1) (P := 𝓤 0) (he := codeMethod_typed)
@@ -134,14 +134,13 @@ theorem code_ff : Δ ∣ Γ ⊢ code ff ≡ Emp ∶ 𝓤 0 := by
   tc
 
 theorem codeFam_typed : Δ ∣ Γ ⊢ ƛ (code # 0) ∶ Π̶ Two (𝓤 0) := by
-  tc [two_typed, code_congr]
+  tc [code_congr]
 
 theorem codeFam_app (hb : Δ ∣ Γ ⊢ b ∶ Two) : Δ ∣ Γ ⊢ (ƛ (code # 0)) b ≡ code b ∶ 𝓤 0 := by
   tc [code_congr]
 
 theorem neqFT_typed (he : Δ ∣ Γ ⊢ e ∶ Id Two ff tt) : Δ ∣ Γ ⊢ neqFT e ∶ Emp := by
-  tc [DefEq.transport_typed (f := ƛ (code # 0)) (a := ff), codeFam_typed, codeFam_app, code_congr, code_tt,
-    code_ff]
+  tc [DefEq.transport_typed (f := ƛ (code # 0)), codeFam_app, code_congr, code_tt, code_ff]
 
 def yes (u : Tm 4 n) : Tm 4 n := Tm.ctor 2 0 u
 
@@ -156,7 +155,7 @@ theorem yes_typed (hj : Δ ∣ Γ ⊢ j ∶ 𝓤 0) (hu : Δ ∣ Γ ⊢ u ∶ j)
 theorem testMethod_typed (k : Fin 2) :
     Δ ∣ Γ ∷ Δ[2].indexTy ∷ (Δ[2].body k [/ ⇡ (Δ[2].total Two) , # 0 ])
       ⊢ testMethod k ∶ Δ[2].methodTy k Two := by
-  tc [tt_typed, ff_typed]
+  tc
 
 theorem test_congr (hj : Δ ∣ Γ ⊢ j ≡ j' ∶ 𝓤 0) (ho : Δ ∣ Γ ⊢ o ≡ o' ∶ Dec j) :
     Δ ∣ Γ ⊢ test j o ≡ test j' o' ∶ Two := by
@@ -179,7 +178,7 @@ theorem test_no (hj : Δ ∣ Γ ⊢ j ∶ 𝓤 0) (hn : Δ ∣ Γ ⊢ u ∶ Π̶
 
 theorem idTwo_congr (ha : Δ ∣ Γ ⊢ a ≡ a' ∶ Two) (hb : Δ ∣ Γ ⊢ b ≡ b' ∶ Two) :
     Δ ∣ Γ ⊢ Id Two a b ≡ Id Two a' b' ∶ 𝓤 0 := by
-  tc [two_typed]
+  tc
 
 def PredB : Tm 4 n := Π̶ Pred Two
 
@@ -205,62 +204,60 @@ term_lemmas fold : fold z in 4
 term_lemmas tFam : TFam in 4
 term_lemmas tTotal : TTotal in 4
 term_lemmas precompFst : precompFst y in 4
-recursor_lemmas unfold : (Δ[3]) unfoldMethod in 4
+recursor_lemmas unfold : Δ[3] unfoldMethod in 4
 term_lemmas unfold : unfold in 4
 term_lemmas pairUnfold : pairUnfold c in 4
 term_lemmas precompPairUnfold : precompPairUnfold k in 4
 
 theorem predB_typed : Δ ∣ Γ ⊢ PredB ∶ 𝓤 0 := by
-  tc [pred_typed, two_typed]
+  tc
 
 theorem tFam_defEq : Δ ∣ Γ ⊢ TFam ≡ T ∶ 𝓤 0 := by
   tc
 
 theorem predB_defEq : Δ ∣ Γ ⊢ PredB ≡ Π̶ (Π̶ TFam Two) Two ∶ 𝓤 0 := by
-  tc [tFam_defEq, two_typed]
+  tc
 
 theorem fold_congr (hz : Δ ∣ Γ ⊢ z ≡ z' ∶ PredB) : Δ ∣ Γ ⊢ fold z ≡ fold z' ∶ T := by
-  tc [predB_defEq]
+  tc
 
 theorem fold_typed (hz : Δ ∣ Γ ⊢ z ∶ PredB) : Δ ∣ Γ ⊢ fold z ∶ T := by
-  tc [fold_congr]
+  tc
 
 theorem tTotal_defEq : Δ ∣ Γ ⊢ TTotal ≡ Σ̶ T PredB ∶ 𝓤 0 := by
-  tc [predB_typed]
+  tc
 
 theorem precompFst_typed (hy : Δ ∣ Γ ⊢ y ∶ Pred) :
     Δ ∣ Γ ⊢ precompFst y ∶ Π̶ TTotal Two := by
-  tc [Pred, two_typed, tTotal_defEq]
+  tc
 
 theorem unfoldMethod_typed (k : Fin 1) :
     Δ ∣ Γ ∷ ⊤̶ ∷ (Δ[3].body k [/ ⇡ (Δ[3].total PredB) , # 0 ])
       ⊢ unfoldMethod k ∶ Δ[3].methodTy k PredB := by
-  tc [two_typed, pred_typed, precompFst_typed]
+  tc
 
 theorem unfold_typed : Δ ∣ Γ ⊢ unfold ∶ Π̶ T PredB := by
   apply TC.recursor (P := PredB)
-  tc [predB_typed]
+  tc
 
 theorem pairUnfold_typed (hc : Δ ∣ Γ ⊢ c ∶ T) : Δ ∣ Γ ⊢ pairUnfold c ∶ TTotal := by
-  tc [T_typed, predB_typed, unfold_typed, tTotal_defEq]
+  tc [unfold_typed]
 
 theorem precompPairUnfold_typed (hk : Δ ∣ Γ ⊢ k ∶ Π̶ TTotal Two) :
     Δ ∣ Γ ⊢ precompPairUnfold k ∶ Pred := by
-  tc [tFam_defEq, predB_defEq, tTotal_defEq, pairUnfold_typed]
+  tc [pairUnfold_typed]
 
 theorem precompFst_pairUnfold (hy : Δ ∣ Γ ⊢ y ∶ Pred) (hc : Δ ∣ Γ ⊢ c ∶ T) :
     Δ ∣ Γ ⊢ precompFst y (pairUnfold c) ≡ y c ∶ Two := by
-  tc [Pred, precompFst, tTotal_defEq, pairUnfold_typed, unfold_typed]
+  tc [unfold_typed]
 
 theorem precompPairUnfold_precompFst (hy : Δ ∣ Γ ⊢ y ∶ Pred) :
     Δ ∣ Γ ⊢ precompPairUnfold (precompFst y) ≡ y ∶ Pred := by
-  tc [precompPairUnfold, precompFst_pairUnfold]
+  tc [precompFst_pairUnfold]
 
 theorem up_fold (h : 0 < Δ[3].arity) (z : Tm 4 n) :
     Δ[3].up ⟨0, h⟩ unfoldMethod ⋆ z = ƛ (⇡ z (precompPairUnfold # 0)) := by
-  show (Π̶ (Π̶ (# 1 ⋆) Two) Two : Tm 4 2).map 1
-    (Subst.pair (ƛ (μ 3 # 0)) ⋆) (Δ[3].recursor unfoldMethod) z = _
-  simp [Two, Tm.weaken, precompPairUnfold, pairUnfold, unfold]
+  tc [precompPairUnfold, pairUnfold, unfold]
 
 theorem unfold_fold (hz : Δ ∣ Γ ⊢ z ∶ PredB) : Δ ∣ Γ ⊢ unfold (fold z) ≡ z ∶ PredB := by
   apply TC.iota (Δ := Δ) (c := 3) (P := PredB) (he := unfoldMethod_typed)
@@ -275,18 +272,18 @@ term_lemmas inj : inj l p in 4
 
 theorem decide_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) :
     Δ ∣ Γ ⊢ test A (l A) ∶ Two := by
-  tc [test_typed, lem_app]
+  tc [test_typed]
 
 theorem chi_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) :
     Δ ∣ Γ ⊢ chi l p ∶ PredB := by
-  tc [two_typed, pred_typed, decide_typed]
+  tc [decide_typed]
 
 theorem chi_app (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
     Δ ∣ Γ ⊢ chi l p q ≡ test (Id Pred q p) (l (Id Pred q p)) ∶ Two := by
-  tc [chi, decide_typed, pred_typed]
+  tc [decide_typed]
 
 theorem inj_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) : Δ ∣ Γ ⊢ inj l p ∶ T := by
-  tc [fold_typed, chi_typed]
+  tc [chi_typed]
 
 def selfMotive : Tm 4 (n + 2) := Π̶ (# 1) (Id Two (test (# 2) (# 1)) tt)
 
@@ -300,64 +297,25 @@ def fromMethod : Fin 2 → Tm 4 (n + 2)
   | 0 => ƛ (# 1)
   | 1 => ƛ (absurd (neqFT (# 0)))
 
-theorem selfMotive_typed :
-    Δ ∣ Γ ∷ Δ[2].indexTy ∷ μ 2 # 0 ⊢ selfMotive ∶ 𝓤 0 := by
-  tc [two_typed, test_typed, tt_typed]
-
-theorem fromMotive_typed :
-    Δ ∣ Γ ∷ Δ[2].indexTy ∷ μ 2 # 0 ⊢ fromMotive ∶ 𝓤 0 := by
-  tc [two_typed, test_typed, tt_typed]
-
-theorem methodTy_from_yes :
-    (Δ[2].methodTy (0 : Fin 2) fromMotive : Tm 4 (n + 2))
-      = Π̶ (Id Two (test (# 1) (yes (# 0))) tt) (# 2) := by
-  simp [Decl.methodTy, fromMotive, Tm.weakenUnder2, Tm.subst2, yes]
-  constructor <;> rfl
-
-theorem methodTy_from_no :
-    (Δ[2].methodTy (1 : Fin 2) fromMotive : Tm 4 (n + 2))
-      = Π̶ (Id Two (test (# 1) (no (ƛ (# 1 # 0)))) tt) (# 2) := by
-  simp [Decl.methodTy, fromMotive, Tm.weakenUnder2, Tm.subst2, no]
-  constructor <;> rfl
-
-theorem var_one (A : Tm 4 n) (B : Tm 4 (n + 1)) : Δ ∣ Γ ∷ A ∷ B ⊢ # 1 ∶ ⇡ ⇡ A := by
-  tc
-
-theorem var_two (A : Tm 4 n) (B : Tm 4 (n + 1)) (C : Tm 4 (n + 2)) :
-    Δ ∣ Γ ∷ A ∷ B ∷ C ⊢ # 2 ∶ ⇡ ⇡ ⇡ A := by
-  tc
-
 theorem selfMethod_typed (k : Fin 2) :
     Δ ∣ Γ ∷ Δ[2].indexTy ∷ (Δ[2].body k [/ ⇡ (Δ[2].total selfMotive) , # 0 ])
       ⊢ selfMethod k ∶ Δ[2].methodTy k selfMotive := by
-  tc [absurd_typed, test_congr, test_yes, idTwo_congr]
+  tc [absurd_typed, test_congr, test_yes]
 
 theorem fromMethod_typed (k : Fin 2) :
     Δ ∣ Γ ∷ Δ[2].indexTy ∷ (Δ[2].body k [/ ⇡ (Δ[2].total fromMotive) , # 0 ])
       ⊢ fromMethod k ∶ Δ[2].methodTy k fromMotive := by
-  match k with
-  | 0 =>
-    rw [methodTy_from_yes]
-    show Δ ∣ Γ ∷ 𝓤 0 ∷ # 0 ⊢ ƛ (# 1) ∶ Π̶ (Id Two (test (# 1) (yes (# 0))) tt) (# 2)
-    have hj : Δ ∣ Γ ∷ 𝓤 0 ∷ # 0 ⊢ # 1 ∶ 𝓤 0 := var_one _ _
-    refine DefEq.lam (ℓ := 0) (var_two _ _ _) ?_ (var_one _ _)
-    refine DefEq.id two_typed ?_ tt_typed
-    refine test_typed hj ?_
-    exact yes_typed hj (DefEq.var .here)
-  | 1 =>
-    rw [methodTy_from_no]
-    show Δ ∣ Γ ∷ 𝓤 0 ∷ Π̶ (# 0) Emp ⊢ ƛ (absurd (neqFT (# 0)))
-      ∶ Π̶ (Id Two (test (# 1) (no (ƛ (# 1 # 0)))) tt) (# 2)
-    have hj : Δ ∣ Γ ∷ 𝓤 0 ∷ Π̶ (# 0) Emp ⊢ # 1 ∶ 𝓤 0 := var_one _ _
-    have e : Δ ∣ Γ ∷ 𝓤 0 ∷ Π̶ (# 0) Emp ⊢ test (# 1) (no (ƛ (# 1 # 0))) ≡ ff ∶ Two := by
-      refine test_no hj ?_
-      refine DefEq.lam emp_typed hj ?_
-      refine DefEq.app (υ := Emp) ?_ (DefEq.var .here)
-      exact var_one _ _
-    refine DefEq.lam (var_two _ _ _) (DefEq.id two_typed e.wf_left tt_typed) ?_
-    refine absurd_typed (var_two _ _ _) ?_
-    refine neqFT_typed ?_
-    exact DefEq.conv (DefEq.var .here) (idTwo_congr e tt_typed).weaken
+  tc [absurd_typed, neqFT_typed, test_congr, test_no]
+
+theorem selfElim_typed (hj : Δ ∣ Γ ⊢ j ∶ 𝓤 0) (ho : Δ ∣ Γ ⊢ o ∶ Dec j) :
+    Δ ∣ Γ ⊢ Tm.elim 2 Δ[2].arity selfMethod j o ∶ selfMotive [/ j , o ] := by
+  apply TC.elim (Δ := Δ) (c := 2) (P := selfMotive) (he := selfMethod_typed)
+  tc [test_congr]
+
+theorem fromElim_typed (hj : Δ ∣ Γ ⊢ j ∶ 𝓤 0) (ho : Δ ∣ Γ ⊢ o ∶ Dec j) :
+    Δ ∣ Γ ⊢ Tm.elim 2 Δ[2].arity fromMethod j o ∶ fromMotive [/ j , o ] := by
+  apply TC.elim (Δ := Δ) (c := 2) (P := fromMotive) (he := fromMethod_typed)
+  tc [test_congr]
 
 def selfTm (l q : Tm 4 n) : Tm 4 n :=
   Tm.elim 2 Δ[2].arity selfMethod (Id Pred q q) (l (Id Pred q q)) refl
@@ -370,39 +328,29 @@ def injEq (l p q h : Tm 4 n) : Tm 4 n :=
 
 theorem selfTm_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
     Δ ∣ Γ ⊢ selfTm l q ∶ Id Two (chi l q q) tt := by
-  have hA := DefEq.id pred_typed hq hq
-  refine DefEq.conv ?_ (idTwo_congr (chi_app hl hq hq).symm tt_typed)
-  simpa [Tm.subst1, selfTm] using DefEq.app (DefEq.elim selfMotive_typed selfMethod_typed hA
-    (lem_app hl hA)) (DefEq.refl pred_typed hq)
+  tc [test_congr, selfElim_typed]
 
 theorem fromTm_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred)
     (hh : Δ ∣ Γ ⊢ h ∶ Id Two (chi l p q) tt) : Δ ∣ Γ ⊢ fromTm l q p h ∶ Id Pred q p := by
-  have hA := DefEq.id pred_typed hq hp
-  have e := DefEq.elim fromMotive_typed
-    fromMethod_typed hA (lem_app hl hA)
-  simp [Tm.subst2, fromMotive] at e
-  simpa [Tm.subst1, fromTm] using DefEq.app e (DefEq.conv hh (idTwo_congr (chi_app hl hp hq) tt_typed))
+  tc [test_congr, fromElim_typed]
 
 theorem unfold_inj (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
-    Δ ∣ Γ ⊢ unfold (inj l p) q ≡ chi l p q ∶ Two :=
-  DefEq.app (unfold_fold (chi_typed hl hp)) hq
+    Δ ∣ Γ ⊢ unfold (inj l p) q ≡ chi l p q ∶ Two := by
+  tc [test_congr, unfold_fold]
 
 theorem fiber_typed (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
     Δ ∣ Γ ⊢ ƛ (Id Two (unfold # 0 (⇡ q)) tt) ∶ Π̶ T (𝓤 0) := by
-  tc [T_typed, two_typed, tt_typed, unfold_typed]
+  tc [unfold_typed]
 
 theorem fiber_app (hq : Δ ∣ Γ ⊢ q ∶ Pred) (hc : Δ ∣ Γ ⊢ c ∶ T) :
     Δ ∣ Γ ⊢ (ƛ (Id Two (unfold # 0 (⇡ q)) tt)) c ≡ Id Two (unfold c q) tt ∶ 𝓤 0 := by
-  tc [tt, two_typed, unfold_typed, tt_typed]
+  tc [unfold_typed]
 
 theorem injEq_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred)
     (hh : Δ ∣ Γ ⊢ h ∶ Id T (inj l p) (inj l q)) : Δ ∣ Γ ⊢ injEq l p q h ∶ Id Pred q p := by
-  have hs : Δ ∣ Γ ⊢ selfTm l q ∶ (ƛ (Id Two (unfold # 0 (⇡ q)) tt)) (inj l q) :=
-    DefEq.conv (selfTm_typed hl hq) ((fiber_app hq (inj_typed hl hq)).trans
-      (idTwo_congr (unfold_inj hl hq hq) tt_typed)).symm
-  refine fromTm_typed hl hp hq (DefEq.conv ?_ ((fiber_app hq (inj_typed hl hp)).trans
-    (idTwo_congr (unfold_inj hl hp hq) tt_typed)))
-  simpa [Tm.subst1] using DefEq.app (DefEq.transport_typed (fiber_typed hq) (inj_typed hl hp) hh) hs
+  tc [test_congr, fromTm_typed, selfTm_typed,
+    DefEq.transport_typed (f := ƛ (Id Two (unfold # 0 (⇡ q)) tt)), fiber_typed, fiber_app,
+    unfold_inj]
 
 def S (l t : Tm 4 n) : Tm 4 n :=
   Σ̶ Pred (Σ̶ (Id T (inj (⇡ l) (# 0)) (⇡ t)) (Id Two ff (# 1 (⇡ ⇡ t))))
@@ -414,29 +362,21 @@ term_lemmas d : d l in 4
 
 theorem S_inner_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (ht : Δ ∣ Γ ⊢ t ∶ T) :
     Δ ∣ Γ ∷ Pred ⊢ Id T (inj (⇡ l) (# 0)) (⇡ t) ∶ 𝓤 0 := by
-  tc [T_typed, inj_typed]
+  tc [inj_typed]
 
 theorem S_last_typed (ht : Δ ∣ Γ ⊢ t ∶ T) :
     Δ ∣ Γ ∷ Pred ∷ Id T (inj (⇡ l) (# 0)) (⇡ t) ⊢ Id Two ff (# 1 (⇡ ⇡ t)) ∶ 𝓤 0 := by
-  tc [idTwo_congr]
+  tc
 
 theorem S_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (ht : Δ ∣ Γ ⊢ t ∶ T) : Δ ∣ Γ ⊢ S l t ∶ 𝓤 0 := by
-  tc [pred_typed, S_inner_typed, S_last_typed]
+  tc [S_inner_typed]
 
 theorem d_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) : Δ ∣ Γ ⊢ d l ∶ Pred := by
-  tc [two_typed, T_typed, decide_typed]
+  tc [decide_typed]
 
 theorem d_app (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hc : Δ ∣ Γ ⊢ c ∶ T) :
     Δ ∣ Γ ⊢ d l c ≡ test (S l c) (l (S l c)) ∶ Two := by
-  tc [d, decide_typed, S_typed]
-
-theorem var_three (A : Tm 4 n) (B : Tm 4 (n + 1)) (C : Tm 4 (n + 2)) (E : Tm 4 (n + 3)) :
-    Δ ∣ Γ ∷ A ∷ B ∷ C ∷ E ⊢ # 3 ∶ ⇡ ⇡ ⇡ ⇡ A := by
-  tc
-
-theorem var_four (A : Tm 4 n) (B : Tm 4 (n + 1)) (C : Tm 4 (n + 2)) (E : Tm 4 (n + 3))
-    (F : Tm 4 (n + 4)) : Δ ∣ Γ ∷ A ∷ B ∷ C ∷ E ∷ F ⊢ # 4 ∶ ⇡ ⇡ ⇡ ⇡ ⇡ A := by
-  tc
+  tc [decide_typed]
 
 def mainMotive : Tm 4 (n + 2) :=
   Π̶ Two (Π̶ (Π̶ (# 2) (Π̶ (Id Two tt (# 1)) Emp))
@@ -446,80 +386,15 @@ def mainMethod : Fin 2 → Tm 4 (n + 2)
   | 0 => ƛ (ƛ (ƛ (ƛ (# 2 # 4 # 0))))
   | 1 => ƛ (ƛ (ƛ (ƛ (# 4 (# 1 # 0)))))
 
-theorem methodTy_main_yes :
-    (Δ[2].methodTy (0 : Fin 2) mainMotive : Tm 4 (n + 2))
-      = Π̶ Two (Π̶ (Π̶ (# 2) (Π̶ (Id Two tt (# 1)) Emp))
-          (Π̶ (Π̶ (Id Two ff (# 1)) (# 4)) (Π̶ (Id Two (test (# 4) (yes (# 3))) (# 2)) Emp))) := by
-  simp [Decl.methodTy, mainMotive, Tm.weakenUnder2, Tm.subst2, yes]
-  and_intros <;> rfl
-
-theorem methodTy_main_no :
-    (Δ[2].methodTy (1 : Fin 2) mainMotive : Tm 4 (n + 2))
-      = Π̶ Two (Π̶ (Π̶ (# 2) (Π̶ (Id Two tt (# 1)) Emp))
-          (Π̶ (Π̶ (Id Two ff (# 1)) (# 4))
-            (Π̶ (Id Two (test (# 4) (no (ƛ (# 4 # 0)))) (# 2)) Emp))) := by
-  simp [Decl.methodTy, mainMotive, Tm.weakenUnder2, Tm.subst2, no]
-  and_intros <;> rfl
-
-theorem mainMotive_typed :
-    Δ ∣ Γ ∷ Δ[2].indexTy ∷ μ 2 # 0 ⊢ mainMotive ∶ 𝓤 0 := by
-  tc [test_congr, idTwo_congr]
-
 theorem mainMethod_typed (k : Fin 2) :
     Δ ∣ Γ ∷ Δ[2].indexTy ∷ (Δ[2].body k [/ ⇡ (Δ[2].total mainMotive) , # 0 ])
       ⊢ mainMethod k ∶ Δ[2].methodTy k mainMotive := by
-  match k with
-  | 0 =>
-    rw [methodTy_main_yes]
-    show Δ ∣ Γ ∷ 𝓤 0 ∷ # 0 ⊢ ƛ (ƛ (ƛ (ƛ (# 2 # 4 # 0)))) ∶ _
-    have hA1 := DefEq.pi (Γ := Γ ∷ 𝓤 0 ∷ # 0 ∷ Two) (var_two _ _ _)
-      (DefEq.pi (DefEq.id two_typed tt_typed (var_one _ _)) emp_typed)
-    have hA2 := DefEq.pi (Γ := Γ ∷ 𝓤 0 ∷ # 0 ∷ Two ∷ Π̶ (# 2) (Π̶ (Id Two tt (# 1)) Emp))
-      (DefEq.id two_typed ff_typed (var_one _ _)) (var_four _ _ _ _ _)
-    have e : Δ ∣ Γ ∷ 𝓤 0 ∷ # 0 ∷ Two ∷ Π̶ (# 2) (Π̶ (Id Two tt (# 1)) Emp)
-        ∷ Π̶ (Id Two ff (# 1)) (# 4) ⊢ test (# 4) (yes (# 3)) ≡ tt ∶ Two :=
-      test_yes (var_four _ _ _ _ _) (var_three _ _ _ _)
-    have hE := DefEq.id two_typed e.wf_left (var_two _ _ _)
-    have hP₃ := DefEq.pi hE emp_typed
-    have hP₂ := DefEq.pi hA2 hP₃
-    refine DefEq.lam (DefEq.pi hA1 hP₂) two_typed ?_
-    refine DefEq.lam hP₂ hA1 ?_
-    refine DefEq.lam hP₃ hA2 ?_
-    refine DefEq.lam emp_typed hE ?_
-    refine DefEq.app (τ := Id Two tt (# 3)) (υ := Emp) ?_ ?_
-    · refine DefEq.app (τ := # 5) (υ := Π̶ (Id Two tt (# 4)) Emp) ?_ ?_
-      · exact var_two _ _ _
-      · exact var_four _ _ _ _ _
-    · exact DefEq.conv (DefEq.var .here) (idTwo_congr e (var_two _ _ _)).weaken
-  | 1 =>
-    rw [methodTy_main_no]
-    show Δ ∣ Γ ∷ 𝓤 0 ∷ Π̶ (# 0) Emp ⊢ ƛ (ƛ (ƛ (ƛ (# 4 (# 1 # 0))))) ∶ _
-    have hA1 := DefEq.pi (Γ := Γ ∷ 𝓤 0 ∷ Π̶ (# 0) Emp ∷ Two)
-      (var_two _ _ _)
-      (DefEq.pi (DefEq.id two_typed tt_typed (var_one _ _)) emp_typed)
-    have hA2 := DefEq.pi
-      (Γ := Γ ∷ 𝓤 0 ∷ Π̶ (# 0) Emp ∷ Two ∷ Π̶ (# 2) (Π̶ (Id Two tt (# 1)) Emp))
-      (DefEq.id two_typed ff_typed (var_one _ _)) (var_four _ _ _ _ _)
-    have hj : Δ ∣ Γ ∷ 𝓤 0 ∷ Π̶ (# 0) Emp ∷ Two ∷ Π̶ (# 2) (Π̶ (Id Two tt (# 1)) Emp)
-        ∷ Π̶ (Id Two ff (# 1)) (# 4) ⊢ # 4 ∶ 𝓤 0 := var_four _ _ _ _ _
-    have e : Δ ∣ Γ ∷ 𝓤 0 ∷ Π̶ (# 0) Emp ∷ Two ∷ Π̶ (# 2) (Π̶ (Id Two tt (# 1)) Emp)
-        ∷ Π̶ (Id Two ff (# 1)) (# 4) ⊢ test (# 4) (no (ƛ (# 4 # 0))) ≡ ff ∶ Two := by
-      refine test_no hj ?_
-      refine DefEq.lam emp_typed hj ?_
-      refine DefEq.app (υ := Emp) ?_ (DefEq.var .here)
-      exact var_four _ _ _ _ _
-    have hE := DefEq.id two_typed e.wf_left (var_two _ _ _)
-    have hP₃ := DefEq.pi hE emp_typed
-    have hP₂ := DefEq.pi hA2 hP₃
-    refine DefEq.lam (DefEq.pi hA1 hP₂) two_typed ?_
-    refine DefEq.lam hP₂ hA1 ?_
-    refine DefEq.lam hP₃ hA2 ?_
-    refine DefEq.lam emp_typed hE ?_
-    refine DefEq.app (τ := # 5) (υ := Emp) ?_ ?_
-    · exact var_four _ _ _ _ _
-    · refine DefEq.app (τ := Id Two ff (# 3)) (υ := # 6) ?_ ?_
-      · exact var_one _ _
-      · exact DefEq.conv (DefEq.var .here) (idTwo_congr e (var_two _ _ _)).weaken
+  tc [test_yes, test_no]
+
+theorem mainElim_typed (hj : Δ ∣ Γ ⊢ j ∶ 𝓤 0) (ho : Δ ∣ Γ ⊢ o ∶ Dec j) :
+    Δ ∣ Γ ⊢ Tm.elim 2 Δ[2].arity mainMethod j o ∶ mainMotive [/ j , o ] := by
+  apply TC.elim (Δ := Δ) (c := 2) (P := mainMotive) (he := mainMethod_typed)
+  tc [test_congr]
 
 def yesBody (l s e : Tm 4 n) : Tm 4 n :=
   neqFT (Tm.transport e (Tm.transport (injEq l (pr₁ s) (d l) (pr₁ (pr₂ s))) (pr₂ (pr₂ s))))
@@ -538,90 +413,39 @@ public def main : Tm 4 n :=
 
 theorem predFiber_typed (hc : Δ ∣ Γ ⊢ c ∶ T) :
     Δ ∣ Γ ⊢ ƛ (Id Two ff (# 0 (⇡ c))) ∶ Π̶ Pred (𝓤 0) := by
-  tc [pred_typed, two_typed, ff_typed]
+  tc
 
 theorem predFiber_app (hc : Δ ∣ Γ ⊢ c ∶ T) (hp : Δ ∣ Γ ⊢ p ∶ Pred) :
     Δ ∣ Γ ⊢ (ƛ (Id Two ff (# 0 (⇡ c)))) p ≡ Id Two ff (p c) ∶ 𝓤 0 := by
-  tc [two_typed, ff_typed]
+  tc
 
 theorem twoFiber_typed : Δ ∣ Γ ⊢ ƛ (Id Two ff (# 0)) ∶ Π̶ Two (𝓤 0) := by
-  tc [two_typed, ff_typed]
+  tc
 
 theorem twoFiber_app (hb : Δ ∣ Γ ⊢ b ∶ Two) :
     Δ ∣ Γ ⊢ (ƛ (Id Two ff (# 0))) b ≡ Id Two ff b ∶ 𝓤 0 := by
-  tc [two_typed, ff_typed]
+  tc
 
 theorem yesBody_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hs : Δ ∣ Γ ⊢ s ∶ S l (inj l (d l)))
     (he : Δ ∣ Γ ⊢ e ∶ Id Two tt (d l (inj l (d l)))) : Δ ∣ Γ ⊢ yesBody l s e ∶ Emp := by
-  have hd := d_typed hl
-  have hc := inj_typed hl hd
-  have hp := DefEq.fst hs
-  have hsnd := DefEq.snd hs
-  simp [Tm.subst1, -S_weaken, -d_weaken, -inj_weaken] at hsnd
-  have hh := DefEq.fst hsnd
-  have hk := DefEq.snd hsnd
-  simp [Tm.subst1, -S_weaken, -d_weaken, -inj_weaken] at hk
-  have hinj := injEq_typed hl hp hd hh
-  have ht₁ := DefEq.transport_typed (predFiber_typed hc) hd hinj
-  have r₁ := DefEq.app ht₁ (DefEq.conv hk (predFiber_app hc hp).symm)
-  simp [Tm.subst1, -S_weaken, -d_weaken, -inj_weaken] at r₁
-  have ht₂ := DefEq.transport_typed twoFiber_typed tt_typed he
-  have r₂ := DefEq.app ht₂ (DefEq.conv r₁
-    (((predFiber_app hc hd).trans (twoFiber_app (DefEq.app hd hc)).symm)))
-  simp [Tm.subst1, -S_weaken, -d_weaken, -inj_weaken] at r₂
-  exact neqFT_typed (DefEq.conv r₂ (twoFiber_app tt_typed))
+  tc [test_congr, neqFT_typed, injEq_typed, d_typed,
+    DefEq.transport_typed (f := ƛ (Id Two ff (# 0 (⇡ (inj l (d l))))))
+      (p := injEq l (pr₁ s) (d l) (pr₁ (pr₂ s))),
+    DefEq.transport_typed (f := ƛ (Id Two ff (# 0))) (a := tt), twoFiber_app]
 
 theorem yesFn_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) :
-    Δ ∣ Γ ⊢ yesFn l ∶ Π̶ (S l (inj l (d l))) (Π̶ (Id Two tt (⇡ (d l (inj l (d l))))) Emp) := by
-  have hE : Δ ∣ Γ ∷ S l (inj l (d l)) ⊢ Id Two tt (⇡ (d l (inj l (d l)))) ∶ 𝓤 0 :=
-    DefEq.id two_typed tt_typed (DefEq.app (d_typed hl) (inj_typed hl (d_typed hl))).weaken
-  refine DefEq.lam (ℓ := 0) (DefEq.pi hE emp_typed) ?_ ?_
-  · exact S_typed hl (inj_typed hl (d_typed hl))
-  refine DefEq.lam emp_typed hE ?_
-  refine yesBody_typed hl.weaken.weaken ?_ ?_
-  · have hs := var_one (Γ := Γ) (S l (inj l (d l))) (Id Two tt (⇡ (d l (inj l (d l)))))
-    rwa [S_weaken, S_weaken, inj_weaken, inj_weaken, d_weaken, d_weaken] at hs
-  · have he : Δ ∣ Γ ∷ S l (inj l (d l)) ∷ Id Two tt (⇡ (d l (inj l (d l))))
-        ⊢ # 0 ∶ Id Two tt (⇡ ⇡ (d l) (⇡ ⇡ (inj l (d l)))) := DefEq.var .here
-    rwa [d_weaken, d_weaken, inj_weaken, inj_weaken, d_weaken, d_weaken] at he
+    Δ ∣ Γ ⊢ yesFn l ∶ Π̶ (S l (inj l (d l))) (Π̶ (Id Two tt (d (⇡ l) (inj (⇡ l) (d (⇡ l))))) Emp) := by
+  tc [test_congr, yesBody_typed, inj_typed]
 
 theorem mk_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) :
-    Δ ∣ Γ ⊢ mk l ∶ Π̶ (Id Two ff (d l (inj l (d l)))) (⇡ (S l (inj l (d l)))) := by
-  have hl₁ : Δ ∣ Γ ∷ Id Two ff (d l (inj l (d l))) ⊢ ⇡ l ∶ Lem := hl.weaken
-  have hc := inj_typed hl₁ (d_typed hl₁)
-  rw [S_weaken, inj_weaken, d_weaken]
-  refine DefEq.lam (ℓ := 0) (S_typed hl₁ hc) ?_ ?_
-  · exact DefEq.id two_typed ff_typed (DefEq.app (d_typed hl) (inj_typed hl (d_typed hl)))
-  refine DefEq.pair (ℓ' := 0) pred_typed ?_ (d_typed hl₁) ?_
-  · exact DefEq.sigma (S_inner_typed hl₁ hc) (S_last_typed hc)
-  have he : Δ ∣ Γ ∷ Id Two ff (d l (inj l (d l))) ⊢ # 0 ∶ Id Two ff (⇡ (d l) (⇡ (inj l (d l)))) :=
-    DefEq.var .here
-  rw [d_weaken, inj_weaken, d_weaken] at he
-  have hinner := DefEq.pair (υ := Id Two ff (⇡ (d (⇡ l)) (⇡ (inj (⇡ l) (d (⇡ l))))))
-    (DefEq.id T_typed hc hc) (DefEq.id two_typed ff_typed (DefEq.app (d_typed hl₁) hc)).weaken
-    (DefEq.refl T_typed hc) (by simpa [Tm.subst1] using he)
-  simpa [Tm.subst1] using hinner
+    Δ ∣ Γ ⊢ mk l ∶ Π̶ (Id Two ff (d l (inj l (d l)))) (S (⇡ l) (inj (⇡ l) (d (⇡ l)))) := by
+  tc [test_congr, inj_typed]
 
 theorem refute_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) : Δ ∣ Γ ⊢ refute l ∶ Emp := by
-  have hd := d_typed hl
-  have hc := inj_typed hl hd
-  have hA := S_typed hl hc
-  have hD := DefEq.app hd hc
-  have E := DefEq.elim
-    mainMotive_typed mainMethod_typed hA (lem_app hl hA)
-  have r₁ := DefEq.app E hD
-  simp [Tm.subst1, -S_weaken, -d_weaken, -inj_weaken] at r₁
-  have r₂ := DefEq.app r₁ (yesFn_typed hl)
-  simp [Tm.subst1, -S_weaken, -d_weaken, -inj_weaken] at r₂
-  have r₃ := DefEq.app r₂ (mk_typed hl)
-  simp [Tm.subst1, -S_weaken, -d_weaken, -inj_weaken] at r₃
-  have hrefl : Δ ∣ Γ ⊢ refl ∶ Id Two (test (S l (inj l (d l))) (l (S l (inj l (d l)))))
-      (d l (inj l (d l))) :=
-    DefEq.conv (DefEq.refl two_typed hD) (idTwo_congr (d_app hl hc) hD)
-  exact DefEq.app r₃ hrefl
+  tc [test_congr, mainElim_typed, yesFn_typed, inj_typed]
 
 public theorem not_lem : Δ ∣ ∅ ⊢ main ∶ Π̶ Lem Emp := by
-  tc [emp_typed, lem_typed, refute_typed]
+  tc [refute_typed]
 
 public theorem lem_not_derivable : ¬ ∃ t, Δ ∣ ∅ ⊢ t ∶ Lem :=
   fun ⟨_, ht⟩ => consistency_empty Δ_wf 0 rfl ⟨_, _, refute_typed ht⟩

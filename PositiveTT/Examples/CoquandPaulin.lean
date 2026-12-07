@@ -1,7 +1,6 @@
 module
 
 public import PositiveTT.Typing.Typing
-import PositiveTT.Examples.Util
 import PositiveTT.Tactic.TypeChecker
 import PositiveTT.Model.Realizability.Consistency
 import PositiveTT.Model.Realizability.Valid
@@ -63,21 +62,21 @@ public def pairMatch (c : Tm 1 n) : Tm 1 n := ⸨ c , match' c ⸩
 @[expose]
 public def precompPairMatch (k : Tm 1 n) : Tm 1 n := ƛ (⇡ k (pairMatch # 0))
 
-public term_lemmas A : A in 1
-public term_lemmas powA : PowA in 1
-public term_lemmas φA : ΦA in 1
-public term_lemmas aFam : AFam in 1
-public term_lemmas aTotal : ATotal in 1
-public term_lemmas precompFst : precompFst y in 1
-public recursor_lemmas «match» : (Δ[0]) matchMethod in 1
-public term_lemmas «match» : match' in 1
-public term_lemmas pairMatch : pairMatch c in 1
-public term_lemmas precompPairMatch : precompPairMatch k in 1
+term_lemmas A : A in 1
+term_lemmas powA : PowA in 1
+term_lemmas φA : ΦA in 1
+term_lemmas aFam : AFam in 1
+term_lemmas aTotal : ATotal in 1
+term_lemmas precompFst : precompFst y in 1
+recursor_lemmas «match» : Δ[0] matchMethod in 1
+term_lemmas «match» : match' in 1
+term_lemmas pairMatch : pairMatch c in 1
+term_lemmas precompPairMatch : precompPairMatch k in 1
 
 public theorem intro_typed (hz : Δ ∣ Γ ⊢ z ∶ ΦA) : Δ ∣ Γ ⊢ intro z ∶ A
   := by tc
 
-public theorem point_typed : Δ ∣ Γ ⊢ (intro (ƛ ⊤̶)) ∶ A := by tc
+theorem point_typed : Δ ∣ Γ ⊢ (intro (ƛ ⊤̶)) ∶ A := by tc
 
 public theorem match_typed : Δ ∣ Γ ⊢ match' ∶ Π̶ A ΦA := by
   apply TC.recursor (P := ΦA)
