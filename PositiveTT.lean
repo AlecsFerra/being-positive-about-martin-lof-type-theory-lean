@@ -18,6 +18,7 @@ public import PositiveTT.Examples.CoquandPaulin
 public import PositiveTT.Examples.EscardoOliva
 public import PositiveTT.Examples.Cantor
 public import PositiveTT.Examples.Hyperfunctions
+public import PositiveTT.Related.Fu
 public import PositiveTT.Model.Realizability.Consistency
 public import PositiveTT.Model.Normalization.Normalization
 
