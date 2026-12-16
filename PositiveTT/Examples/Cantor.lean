@@ -7,6 +7,7 @@ import PositiveTT.Model.Realizability.Consistency
 import PositiveTT.Syntax.SignatureProperties
 import PositiveTT.Syntax.SyntaxProperties
 import PositiveTT.Typing.TypingProperties
+import PositiveTT.Typing.Substitution
 
 open Realizability
 
@@ -44,9 +45,6 @@ def T : Tm 4 n := μ 3 ⋆
 
 def Pred : Tm 4 n := Π̶ T Two
 
-@[expose]
-public def Lem : Tm 4 n := Π̶ (𝓤 0) (Dec # 0)
-
 term_lemmas emp : Emp in 4
 term_lemmas two : Two in 4
 term_lemmas tt : tt in 4
@@ -54,7 +52,6 @@ term_lemmas ff : ff in 4
 term_lemmas dec : Dec A in 4
 term_lemmas T : T in 4
 term_lemmas pred : Pred in 4
-term_lemmas lem : Lem in 4
 
 theorem emp_typed : Δ ∣ Γ ⊢ Emp ∶ 𝓤 0 := by
   tc
@@ -71,16 +68,10 @@ theorem pred_typed : Δ ∣ Γ ⊢ Pred ∶ 𝓤 0 := by
 theorem dec_typed (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) : Δ ∣ Γ ⊢ Dec A ∶ 𝓤 1 := by
   tc
 
-theorem lem_typed : Δ ∣ Γ ⊢ Lem ∶ 𝓤 1 := by
-  tc
-
 theorem tt_typed : Δ ∣ Γ ⊢ tt ∶ Two := by
   tc
 
 theorem ff_typed : Δ ∣ Γ ⊢ ff ∶ Two := by
-  tc
-
-theorem lem_app (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) : Δ ∣ Γ ⊢ l A ∶ Dec A := by
   tc
 
 def absurd (e : Tm 4 n) : Tm 4 n := Tm.elim 0 0 Fin.elim0 ⋆ e
@@ -263,28 +254,6 @@ theorem unfold_fold (hz : Δ ∣ Γ ⊢ z ∶ PredB) : Δ ∣ Γ ⊢ unfold (fol
   apply TC.iota (Δ := Δ) (c := 3) (P := PredB) (he := unfoldMethod_typed)
   tc [up_fold, precompFst_typed, precompPairUnfold_typed, precompPairUnfold_precompFst]
 
-def chi (l p : Tm 4 n) : Tm 4 n := ƛ (test (Id Pred # 0 (⇡ p)) (⇡ l (Id Pred # 0 (⇡ p))))
-
-def inj (l p : Tm 4 n) : Tm 4 n := fold (chi l p)
-
-term_lemmas chi : chi l p in 4
-term_lemmas inj : inj l p in 4
-
-theorem decide_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) :
-    Δ ∣ Γ ⊢ test A (l A) ∶ Two := by
-  tc [test_typed]
-
-theorem chi_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) :
-    Δ ∣ Γ ⊢ chi l p ∶ PredB := by
-  tc [decide_typed]
-
-theorem chi_app (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
-    Δ ∣ Γ ⊢ chi l p q ≡ test (Id Pred q p) (l (Id Pred q p)) ∶ Two := by
-  tc [decide_typed]
-
-theorem inj_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) : Δ ∣ Γ ⊢ inj l p ∶ T := by
-  tc [chi_typed]
-
 def selfMotive : Tm 4 (n + 2) := Π̶ (# 1) (Id Two (test (# 2) (# 1)) tt)
 
 def selfMethod : Fin 2 → Tm 4 (n + 2)
@@ -317,27 +286,6 @@ theorem fromElim_typed (hj : Δ ∣ Γ ⊢ j ∶ 𝓤 0) (ho : Δ ∣ Γ ⊢ o �
   apply TC.elim (Δ := Δ) (c := 2) (P := fromMotive) (he := fromMethod_typed)
   tc [test_congr]
 
-def selfTm (l q : Tm 4 n) : Tm 4 n :=
-  Tm.elim 2 Δ[2].arity selfMethod (Id Pred q q) (l (Id Pred q q)) refl
-
-def fromTm (l q p h : Tm 4 n) : Tm 4 n :=
-  Tm.elim 2 Δ[2].arity fromMethod (Id Pred q p) (l (Id Pred q p)) h
-
-def injEq (l p q h : Tm 4 n) : Tm 4 n :=
-  fromTm l q p (Tm.transport h (selfTm l q))
-
-theorem selfTm_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
-    Δ ∣ Γ ⊢ selfTm l q ∶ Id Two (chi l q q) tt := by
-  tc [test_congr, selfElim_typed]
-
-theorem fromTm_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred)
-    (hh : Δ ∣ Γ ⊢ h ∶ Id Two (chi l p q) tt) : Δ ∣ Γ ⊢ fromTm l q p h ∶ Id Pred q p := by
-  tc [test_congr, fromElim_typed]
-
-theorem unfold_inj (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
-    Δ ∣ Γ ⊢ unfold (inj l p) q ≡ chi l p q ∶ Two := by
-  tc [test_congr, unfold_fold]
-
 theorem fiber_typed (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
     Δ ∣ Γ ⊢ ƛ (Id Two (unfold # 0 (⇡ q)) tt) ∶ Π̶ T (𝓤 0) := by
   tc [unfold_typed]
@@ -345,38 +293,6 @@ theorem fiber_typed (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
 theorem fiber_app (hq : Δ ∣ Γ ⊢ q ∶ Pred) (hc : Δ ∣ Γ ⊢ c ∶ T) :
     Δ ∣ Γ ⊢ (ƛ (Id Two (unfold # 0 (⇡ q)) tt)) c ≡ Id Two (unfold c q) tt ∶ 𝓤 0 := by
   tc [unfold_typed]
-
-theorem injEq_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred)
-    (hh : Δ ∣ Γ ⊢ h ∶ Id T (inj l p) (inj l q)) : Δ ∣ Γ ⊢ injEq l p q h ∶ Id Pred q p := by
-  tc [test_congr, fromTm_typed, selfTm_typed,
-    DefEq.transport_typed (f := ƛ (Id Two (unfold # 0 (⇡ q)) tt)), fiber_typed, fiber_app,
-    unfold_inj]
-
-def S (l t : Tm 4 n) : Tm 4 n :=
-  Σ̶ Pred (Σ̶ (Id T (inj (⇡ l) (# 0)) (⇡ t)) (Id Two ff (# 1 (⇡ ⇡ t))))
-
-def d (l : Tm 4 n) : Tm 4 n := ƛ (test (S (⇡ l) (# 0)) (⇡ l (S (⇡ l) (# 0))))
-
-term_lemmas S : S l t in 4
-term_lemmas d : d l in 4
-
-theorem S_inner_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (ht : Δ ∣ Γ ⊢ t ∶ T) :
-    Δ ∣ Γ ∷ Pred ⊢ Id T (inj (⇡ l) (# 0)) (⇡ t) ∶ 𝓤 0 := by
-  tc [inj_typed]
-
-theorem S_last_typed (ht : Δ ∣ Γ ⊢ t ∶ T) :
-    Δ ∣ Γ ∷ Pred ∷ Id T (inj (⇡ l) (# 0)) (⇡ t) ⊢ Id Two ff (# 1 (⇡ ⇡ t)) ∶ 𝓤 0 := by
-  tc
-
-theorem S_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (ht : Δ ∣ Γ ⊢ t ∶ T) : Δ ∣ Γ ⊢ S l t ∶ 𝓤 0 := by
-  tc [S_inner_typed]
-
-theorem d_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) : Δ ∣ Γ ⊢ d l ∶ Pred := by
-  tc [decide_typed]
-
-theorem d_app (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hc : Δ ∣ Γ ⊢ c ∶ T) :
-    Δ ∣ Γ ⊢ d l c ≡ test (S l c) (l (S l c)) ∶ Two := by
-  tc [decide_typed]
 
 def mainMotive : Tm 4 (n + 2) :=
   Π̶ Two (Π̶ (Π̶ (# 2) (Π̶ (Id Two tt (# 1)) Emp))
@@ -396,21 +312,6 @@ theorem mainElim_typed (hj : Δ ∣ Γ ⊢ j ∶ 𝓤 0) (ho : Δ ∣ Γ ⊢ o �
   apply TC.elim (Δ := Δ) (c := 2) (P := mainMotive) (he := mainMethod_typed)
   tc [test_congr]
 
-def yesBody (l s e : Tm 4 n) : Tm 4 n :=
-  neqFT (Tm.transport e (Tm.transport (injEq l (pr₁ s) (d l) (pr₁ (pr₂ s))) (pr₂ (pr₂ s))))
-
-def yesFn (l : Tm 4 n) : Tm 4 n := ƛ (ƛ (yesBody (⇡ ⇡ l) (# 1) (# 0)))
-
-def mk (l : Tm 4 n) : Tm 4 n := ƛ ⸨ d (⇡ l) , ⸨ refl , # 0 ⸩ ⸩
-
-def refute (l : Tm 4 n) : Tm 4 n :=
-  Tm.elim 2 Δ[2].arity mainMethod (S l (inj l (d l))) (l (S l (inj l (d l)))) (d l (inj l (d l)))
-    (yesFn l) (mk l) refl
-
-public def main : Tm 4 n :=
-  ƛ (Tm.elim 2 Δ[2].arity mainMethod (S # 0 (inj # 0 (d # 0))) (# 0 (S # 0 (inj # 0 (d # 0))))
-    (d # 0 (inj # 0 (d # 0))) (yesFn # 0) (mk # 0) refl)
-
 theorem predFiber_typed (hc : Δ ∣ Γ ⊢ c ∶ T) :
     Δ ∣ Γ ⊢ ƛ (Id Two ff (# 0 (⇡ c))) ∶ Π̶ Pred (𝓤 0) := by
   tc
@@ -426,28 +327,256 @@ theorem twoFiber_app (hb : Δ ∣ Γ ⊢ b ∶ Two) :
     Δ ∣ Γ ⊢ (ƛ (Id Two ff (# 0))) b ≡ Id Two ff b ∶ 𝓤 0 := by
   tc
 
-theorem yesBody_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) (hs : Δ ∣ Γ ⊢ s ∶ S l (inj l (d l)))
-    (he : Δ ∣ Γ ⊢ e ∶ Id Two tt (d l (inj l (d l)))) : Δ ∣ Γ ⊢ yesBody l s e ∶ Emp := by
+@[expose]
+public def Neg (A : Tm 4 n) : Tm 4 n := Π̶ A Emp
+
+@[expose]
+public def WeakLem : Tm 4 n := Π̶ (𝓤 0) (Dec (Neg # 0))
+
+term_lemmas neg : Neg A in 4
+term_lemmas weakLem : WeakLem in 4
+
+theorem neg_typed (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) : Δ ∣ Γ ⊢ Neg A ∶ 𝓤 0 := by
+  tc
+
+theorem weakLem_typed : Δ ∣ Γ ⊢ WeakLem ∶ 𝓤 1 := by
+  tc
+
+theorem decide_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) :
+    Δ ∣ Γ ⊢ test (Neg A) (w A) ∶ Two := by
+  tc [test_typed]
+
+def chi (w p : Tm 4 n) : Tm 4 n :=
+  ƛ (test (Neg (Neg (Id Pred # 0 (⇡ p)))) (⇡ w (Neg (Id Pred # 0 (⇡ p)))))
+
+def inj (w p : Tm 4 n) : Tm 4 n := fold (chi w p)
+
+term_lemmas chi : chi w p in 4
+term_lemmas inj : inj w p in 4
+
+theorem chi_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) :
+    Δ ∣ Γ ⊢ chi w p ∶ PredB := by
+  tc [decide_typed]
+
+theorem chi_app (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
+    Δ ∣ Γ ⊢ chi w p q ≡ test (Neg (Neg (Id Pred q p))) (w (Neg (Id Pred q p))) ∶ Two := by
+  tc [decide_typed]
+
+theorem inj_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) : Δ ∣ Γ ⊢ inj w p ∶ T := by
+  tc [chi_typed]
+
+def selfTm (w q : Tm 4 n) : Tm 4 n :=
+  Tm.elim 2 Δ[2].arity selfMethod (Neg (Neg (Id Pred q q))) (w (Neg (Id Pred q q))) (ƛ (# 0 refl))
+
+def fromTm (w q p h : Tm 4 n) : Tm 4 n :=
+  Tm.elim 2 Δ[2].arity fromMethod (Neg (Neg (Id Pred q p))) (w (Neg (Id Pred q p))) h
+
+def injEq (w p q h : Tm 4 n) : Tm 4 n :=
+  fromTm w q p (Tm.transport h (selfTm w q))
+
+theorem selfTm_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
+    Δ ∣ Γ ⊢ selfTm w q ∶ Id Two (chi w q q) tt := by
+  tc [test_congr, selfElim_typed]
+
+theorem fromTm_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred)
+    (hh : Δ ∣ Γ ⊢ h ∶ Id Two (chi w p q) tt) :
+    Δ ∣ Γ ⊢ fromTm w q p h ∶ Neg (Neg (Id Pred q p)) := by
+  tc [test_congr, fromElim_typed]
+
+theorem unfold_inj (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred) :
+    Δ ∣ Γ ⊢ unfold (inj w p) q ≡ chi w p q ∶ Two := by
+  tc [test_congr, unfold_fold]
+
+theorem injEq_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (hp : Δ ∣ Γ ⊢ p ∶ Pred) (hq : Δ ∣ Γ ⊢ q ∶ Pred)
+    (hh : Δ ∣ Γ ⊢ h ∶ Id T (inj w p) (inj w q)) :
+    Δ ∣ Γ ⊢ injEq w p q h ∶ Neg (Neg (Id Pred q p)) := by
+  tc [test_congr, fromTm_typed, selfTm_typed,
+    DefEq.transport_typed (f := ƛ (Id Two (unfold # 0 (⇡ q)) tt)), fiber_typed, fiber_app,
+    unfold_inj]
+
+def S (w t : Tm 4 n) : Tm 4 n :=
+  Σ̶ Pred (Σ̶ (Id T (inj (⇡ w) (# 0)) (⇡ t)) (Id Two ff (# 1 (⇡ ⇡ t))))
+
+def d (w : Tm 4 n) : Tm 4 n :=
+  ƛ (test (Neg (Neg (S (⇡ w) (# 0)))) (⇡ w (Neg (S (⇡ w) (# 0)))))
+
+term_lemmas S : S w t in 4
+term_lemmas d : d w in 4
+
+theorem S_inner_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (ht : Δ ∣ Γ ⊢ t ∶ T) :
+    Δ ∣ Γ ∷ Pred ⊢ Id T (inj (⇡ w) (# 0)) (⇡ t) ∶ 𝓤 0 := by
+  tc [inj_typed]
+
+theorem S_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (ht : Δ ∣ Γ ⊢ t ∶ T) : Δ ∣ Γ ⊢ S w t ∶ 𝓤 0 := by
+  tc [S_inner_typed]
+
+theorem d_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) : Δ ∣ Γ ⊢ d w ∶ Pred := by
+  tc [decide_typed, S_typed]
+
+def yesBody (w s e : Tm 4 n) : Tm 4 n :=
+  injEq w (pr₁ s) (d w) (pr₁ (pr₂ s))
+    (ƛ (neqFT (Tm.transport (⇡ e) (Tm.transport (# 0) (pr₂ (pr₂ (⇡ s)))))))
+
+def yesFn (w : Tm 4 n) : Tm 4 n := ƛ (ƛ (# 1 (ƛ (yesBody (⇡ ⇡ ⇡ w) (# 0) (# 1)))))
+
+def mk (w : Tm 4 n) : Tm 4 n := ƛ (ƛ (# 0 ⸨ d (⇡ ⇡ w) , ⸨ refl , # 1 ⸩ ⸩))
+
+def refute (w : Tm 4 n) : Tm 4 n :=
+  Tm.elim 2 Δ[2].arity mainMethod (Neg (Neg (S w (inj w (d w)))))
+    (w (Neg (S w (inj w (d w))))) (d w (inj w (d w))) (yesFn w) (mk w) refl
+
+theorem yesBody_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) (hs : Δ ∣ Γ ⊢ s ∶ S w (inj w (d w)))
+    (he : Δ ∣ Γ ⊢ e ∶ Id Two tt (d w (inj w (d w)))) : Δ ∣ Γ ⊢ yesBody w s e ∶ Emp := by
   tc [test_congr, neqFT_typed, injEq_typed, d_typed,
-    DefEq.transport_typed (f := ƛ (Id Two ff (# 0 (⇡ (inj l (d l))))))
-      (p := injEq l (pr₁ s) (d l) (pr₁ (pr₂ s))),
+    DefEq.transport_typed (f := ƛ (Id Two ff (# 0 (⇡ ⇡ (inj w (d w)))))) (p := # 0),
     DefEq.transport_typed (f := ƛ (Id Two ff (# 0))) (a := tt), twoFiber_app]
 
-theorem yesFn_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) :
-    Δ ∣ Γ ⊢ yesFn l ∶ Π̶ (S l (inj l (d l))) (Π̶ (Id Two tt (d (⇡ l) (inj (⇡ l) (d (⇡ l))))) Emp) := by
-  tc [test_congr, yesBody_typed, inj_typed]
+theorem yesFn_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) :
+    Δ ∣ Γ ⊢ yesFn w ∶ Π̶ (Neg (Neg (S w (inj w (d w)))))
+      (Π̶ (Id Two tt (d (⇡ w) (inj (⇡ w) (d (⇡ w))))) Emp) := by
+  tc [test_congr, yesBody_typed, inj_typed, S_typed, d_typed]
 
-theorem mk_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) :
-    Δ ∣ Γ ⊢ mk l ∶ Π̶ (Id Two ff (d l (inj l (d l)))) (S (⇡ l) (inj (⇡ l) (d (⇡ l)))) := by
-  tc [test_congr, inj_typed]
+theorem mk_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) :
+    Δ ∣ Γ ⊢ mk w ∶ Π̶ (Id Two ff (d w (inj w (d w))))
+      (Neg (Neg (S (⇡ w) (inj (⇡ w) (d (⇡ w)))))) := by
+  tc [test_congr, inj_typed, S_typed, d_typed]
 
-theorem refute_typed (hl : Δ ∣ Γ ⊢ l ∶ Lem) : Δ ∣ Γ ⊢ refute l ∶ Emp := by
-  tc [test_congr, mainElim_typed, yesFn_typed, inj_typed]
+theorem refute_typed (hw : Δ ∣ Γ ⊢ w ∶ WeakLem) : Δ ∣ Γ ⊢ refute w ∶ Emp := by
+  tc [test_congr, mainElim_typed, yesFn_typed, mk_typed, inj_typed, S_typed, d_typed]
 
-public theorem not_lem : Δ ∣ ∅ ⊢ main ∶ Π̶ Lem Emp := by
+public def noWeakLem : Tm 4 n := ƛ (refute (# 0))
+
+public theorem not_weakLem : Δ ∣ ∅ ⊢ noWeakLem ∶ Π̶ WeakLem Emp := by
   tc [refute_typed]
 
-public theorem lem_not_derivable : ¬ ∃ t, Δ ∣ ∅ ⊢ t ∶ Lem :=
+public theorem weakLem_not_derivable : ¬ ∃ t, Δ ∣ ∅ ⊢ t ∶ WeakLem :=
   fun ⟨_, ht⟩ => consistency_empty Δ_wf 0 rfl ⟨_, _, refute_typed ht⟩
+
+namespace Choice
+
+@[expose]
+public def GlobalChoice : Tm 4 n := Π̶ (𝓤 0) (Dec # 0)
+
+term_lemmas globalChoice : GlobalChoice in 4
+
+theorem globalChoice_typed : Δ ∣ Γ ⊢ GlobalChoice ∶ 𝓤 1 := by
+  tc
+
+def choice (l : Tm 4 n) : Tm 4 n := ƛ (⇡ l (Neg # 0))
+
+term_lemmas choice : choice l in 4
+
+theorem choice_typed (hl : Δ ∣ Γ ⊢ l ∶ GlobalChoice) : Δ ∣ Γ ⊢ choice l ∶ WeakLem := by
+  tc [neg_typed]
+
+public def noGlobalChoice : Tm 4 n := ƛ (refute (choice (# 0)))
+
+public theorem not_globalChoice : Δ ∣ ∅ ⊢ noGlobalChoice ∶ Π̶ GlobalChoice Emp := by
+  tc [refute_typed, choice_typed, globalChoice_typed]
+
+public theorem globalChoice_not_derivable : ¬ ∃ t, Δ ∣ ∅ ⊢ t ∶ GlobalChoice :=
+  fun ⟨_, ht⟩ => consistency_empty Δ_wf 0 rfl ⟨_, _, refute_typed (choice_typed ht)⟩
+
+end Choice
+
+namespace ExcludedMiddle
+
+@[expose]
+public def IsProp (A : Tm 4 n) : Tm 4 n := Π̶ A (Π̶ (⇡ A) (Id (⇡ ⇡ A) (# 1) (# 0)))
+
+@[expose]
+public def FunExt : Tm 4 n :=
+  Π̶ (𝓤 0) (Π̶ (Π̶ (# 0) (𝓤 0)) (Π̶ (Π̶ (# 1) (# 1 # 0)) (Π̶ (Π̶ (# 2) (# 2 # 0))
+    (Π̶ (Π̶ (# 3) (Id (# 3 # 0) (# 2 # 0) (# 1 # 0))) (Id (Π̶ (# 4) (# 4 # 0)) (# 2) (# 1))))))
+
+@[expose]
+public def Lem : Tm 4 n := Π̶ (𝓤 0) (Π̶ (IsProp (# 0)) (Dec (# 1)))
+
+term_lemmas isProp : IsProp A in 4
+term_lemmas funExt : FunExt in 4
+term_lemmas lem : Lem in 4
+
+theorem isProp_typed (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) : Δ ∣ Γ ⊢ IsProp A ∶ 𝓤 0 := by
+  tc
+
+theorem funExt_typed : Δ ∣ Γ ⊢ FunExt ∶ 𝓤 1 := by
+  tc
+
+theorem lem_typed : Δ ∣ Γ ⊢ Lem ∶ 𝓤 1 := by
+  tc [isProp_typed]
+
+def isPropNeg (e A : Tm 4 n) : Tm 4 n :=
+  ƛ (ƛ (⇡ ⇡ e (⇡ ⇡ A) (ƛ Emp) (# 1) (# 0) (ƛ (absurd (# 2 # 0)))))
+
+def toWeakLem (e l : Tm 4 n) : Tm 4 n := ƛ (⇡ l (Neg (# 0)) (isPropNeg (⇡ e) (# 0)))
+
+term_lemmas isPropNeg : isPropNeg e A in 4
+term_lemmas toWeakLem : toWeakLem e l in 4
+
+theorem isPropNeg_typed (he : Δ ∣ Γ ⊢ e ∶ FunExt) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 0) :
+    Δ ∣ Γ ⊢ isPropNeg e A ∶ IsProp (Neg A) := by
+  tc [absurd_typed, neg_typed]
+
+theorem toWeakLem_typed (he : Δ ∣ Γ ⊢ e ∶ FunExt) (hl : Δ ∣ Γ ⊢ l ∶ Lem) :
+    Δ ∣ Γ ⊢ toWeakLem e l ∶ WeakLem := by
+  tc [isPropNeg_typed, neg_typed, isProp_typed]
+
+public def noLem : Tm 4 n := ƛ (ƛ (refute (toWeakLem (# 1) (# 0))))
+
+public theorem not_lem : Δ ∣ ∅ ⊢ noLem ∶ Π̶ FunExt (Π̶ Lem Emp) := by
+  tc [refute_typed, toWeakLem_typed, funExt_typed, lem_typed]
+
+theorem funext_realized
+    (d : ⊨[W] ⟦ Δ ∣ (FunExt : Tm 4 0) ⟧ᵈ ∅ ∼ ⟦ Δ ∣ (FunExt : Tm 4 0) ⟧ᵈ ∅ ∈[ℓ] τ) :
+    ⟦ Δ ∣ (ƛ (ƛ (ƛ (ƛ (ƛ refl)))) : Tm 4 0) ⟧ᵈ ∅
+      ~ ⟦ Δ ∣ (ƛ (ƛ (ƛ (ƛ (ƛ refl)))) : Tm 4 0) ⟧ᵈ ∅ ∈ₚ τ := by
+  obtain ⟨_, _, -, c₀, rfl⟩ := Decode.pi_inv (by simpa [FunExt] using d)
+  intro a₁ a₂ ra
+  obtain ⟨_, _, -, c₁, e₁⟩ := Decode.pi_inv (by simpa using c₀ a₁ a₂ ra)
+  rw [e₁]
+  intro b₁ b₂ rb
+  obtain ⟨_, _, -, c₂, e₂⟩ := Decode.pi_inv (by simpa using c₁ b₁ b₂ rb)
+  rw [e₂]
+  intro f₁ f₂ rf
+  obtain ⟨_, _, -, c₃, e₃⟩ := Decode.pi_inv (by simpa using c₂ f₁ f₂ rf)
+  rw [e₃]
+  intro g₁ g₂ rg
+  obtain ⟨_, _, d₄, c₄, e₄⟩ := Decode.pi_inv (by simpa using c₃ g₁ g₂ rg)
+  rw [e₄]
+  intro h₁ h₂ rh
+  obtain ⟨_, _, d₅, c₅, rfl⟩ := Decode.pi_inv d₄
+  obtain ⟨_, _, _, _, e, d₆, -, -, e₆⟩ := Decode.id_left (by simpa using c₄ h₁ h₂ rh)
+  obtain ⟨rfl, rfl, rfl⟩ := Dinf.id_inj.mp e
+  rw [e₆]
+  refine ⟨by simp, by simp, ?_⟩
+  obtain ⟨_, _, d₇, c₇, rfl⟩ := Decode.pi_inv d₆
+  obtain rfl := Decode.left_eq d₇ d₅
+  intro x₁ x₂ rx
+  obtain ⟨_, _, _, _, eₓ, dₓ, -, -, hₓ⟩ := Decode.id_left (by simpa using c₅ x₁ x₂ rx)
+  obtain ⟨rfl, rfl, rfl⟩ := Dinf.id_inj.mp eₓ
+  obtain rfl := Decode.left_eq dₓ (c₇ x₁ x₂ rx)
+  exact (hₓ ▸ rh x₁ x₂ rx).2.2
+
+public theorem funext_consistent : ¬ ∃ t, Δ ∣ ∅ ∷ FunExt ⊢ t ∶ Emp := by
+  rintro ⟨t, ht⟩
+  obtain ⟨W, hW⟩ := Δ.admissible
+  obtain ⟨_, _, hU, hF⟩ := (funExt_typed (Γ := ∅)).sound Δ_wf hW (Models.nil _ W ∅ ∅)
+  obtain rfl := Decode.univ_eq (by simpa using hU)
+  obtain ⟨τ, d⟩ := univRel_iff.mp hF
+  obtain ⟨_, R, hR, x⟩ := ht.sound Δ_wf hW ((Models.nil _ W ∅ ∅).cons d (funext_realized d))
+  obtain ⟨_, _, _, _, entry, -, -, -, rfl⟩ :=
+    DecodeAt.mu_left (by simpa [Emp] using hR : ⊨[W] Dinf.mu 0 _ ∼ _ ∈[_] R)
+  cases (hW.fixed 0 (by decide)).symm.trans entry
+  exact x ⟨fun _ => ⟨fun _ _ => False, ⟨fun _ _ h => h⟩, ⟨fun _ _ _ h _ => h⟩⟩,
+    fun _ _ _ => rfl, fun _ _ _ => rfl⟩
+    fun _ _ _ ⟨_, κ, _⟩ => (Nat.not_lt_zero _ κ.isLt).elim
+
+public theorem lem_not_derivable : ¬ ∃ t, Δ ∣ ∅ ⊢ t ∶ Lem :=
+  fun ⟨_, ht⟩ => funext_consistent
+    ⟨_, refute_typed (toWeakLem_typed
+      (by simpa using DefEq.var (Δ := Δ) (LookupCtx.here (Γ := ∅) (τ := FunExt)))
+      (by simpa using ht.weaken (υ := FunExt)))⟩
+
+end ExcludedMiddle
 
 end Cantor

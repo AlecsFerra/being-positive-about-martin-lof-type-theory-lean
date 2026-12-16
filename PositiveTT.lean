@@ -50,17 +50,47 @@ public theorem strong_normalization (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
   Normalization.DefEq.sn hΔ hΓ h
 #print axioms strong_normalization
 
--- ## Refutability of the law of excluded middle
+-- ## Refutability of weak excluded middle, global choice and excluded middle
 -- [Coquand and Paulin-Mohring, 1990] show that non-strictly positive
 -- inductive types are inconsistent with an impredicative universe. We
--- show that a similar construction refutes the law of excluded middle
--- in the same setting, without the need for impredicativity.
-public theorem lem_refutable : Cantor.Δ ∣ ∅ ⊢ Cantor.main ∶ Π̶ Cantor.Lem Cantor.Emp :=
-  Cantor.not_lem
+-- show that a similar construction, without impredicativity, refutes weak
+-- excluded middle and global choice, and excluded middle assuming function
+-- extensionality, which is consistent with the system.
+
+-- Weak excluded middle, Π A. ¬A + ¬¬A, is refutable.
+public theorem weakLem_refutable : Cantor.Δ ∣ ∅ ⊢ Cantor.noWeakLem ∶ Π̶ Cantor.WeakLem Cantor.Emp :=
+  Cantor.not_weakLem
+#print axioms weakLem_refutable
+
+public theorem weakLem_not_derivable : ¬ ∃ t, Cantor.Δ ∣ ∅ ⊢ t ∶ Cantor.WeakLem :=
+  Cantor.weakLem_not_derivable
+#print axioms weakLem_not_derivable
+
+-- So is Π A. A + ¬A, which implies global choice assuming a type former
+-- for truncation, Π A. ‖A‖ → A.
+public theorem globalChoice_refutable :
+    Cantor.Δ ∣ ∅ ⊢ Cantor.Choice.noGlobalChoice ∶ Π̶ Cantor.Choice.GlobalChoice Cantor.Emp :=
+  Cantor.Choice.not_globalChoice
+#print axioms globalChoice_refutable
+
+public theorem globalChoice_not_derivable : ¬ ∃ t, Cantor.Δ ∣ ∅ ⊢ t ∶ Cantor.Choice.GlobalChoice :=
+  Cantor.Choice.globalChoice_not_derivable
+#print axioms globalChoice_not_derivable
+
+-- With function extensionality, excluded middle,
+-- Π A. isProp A → A + ¬A, is refutable too.
+public theorem lem_refutable :
+    Cantor.Δ ∣ ∅ ⊢ Cantor.ExcludedMiddle.noLem ∶ Π̶ Cantor.ExcludedMiddle.FunExt (Π̶ Cantor.ExcludedMiddle.Lem Cantor.Emp) :=
+  Cantor.ExcludedMiddle.not_lem
 #print axioms lem_refutable
 
--- By consistency, the law of excluded middle is in particular not
--- derivable in the system.
-public theorem lem_not_derivable : ¬ ∃ t, Cantor.Δ ∣ ∅ ⊢ t ∶ Cantor.Lem :=
-  Cantor.lem_not_derivable
+-- Function extensionality, Π f g. (Π x. f x = g x) → f = g, is consistent
+-- with the system.
+public theorem funext_consistent : ¬ ∃ t, Cantor.Δ ∣ ∅ ∷ Cantor.ExcludedMiddle.FunExt ⊢ t ∶ Cantor.Emp :=
+  Cantor.ExcludedMiddle.funext_consistent
+#print axioms funext_consistent
+
+-- So excluded middle alone is not derivable either.
+public theorem lem_not_derivable : ¬ ∃ t, Cantor.Δ ∣ ∅ ⊢ t ∶ Cantor.ExcludedMiddle.Lem :=
+  Cantor.ExcludedMiddle.lem_not_derivable
 #print axioms lem_not_derivable
