@@ -17,9 +17,16 @@ The headline theorems are stated in [`PositiveTT.lean`](PositiveTT.lean):
 - `consistency_empty`: an inductive type with no constructors has no closed
   inhabitant.
 - `strong_normalization`: every well-typed term is strongly normalizing.
-- `lem_refutable`: a non-strictly positive type refutes the law of excluded
-  middle, without an impredicative universe.
-- `lem_not_derivable`: so the law of excluded middle is not derivable.
+
+A non-strictly positive type refutes several classical principles:
+- `weakLem_refutable`: weak excluded middle, `Π A. ¬A + ¬¬A`, is refutable.
+- `globalChoice_refutable`: global choice, `Π A. A + ¬A`, is refutable. Given
+  a truncation type former, it is equivalent to `Π A. ‖A‖ → A`.
+- `lem_refutable`: with function extensionality, excluded middle for
+  propositions, `Π A. isProp A → A + ¬A`, is refutable.
+- `funext_consistent`: function extensionality is consistent with the system.
+- `weakLem_not_derivable`, `globalChoice_not_derivable` and
+  `lem_not_derivable`: so none of these principles is derivable.
 
 ## Building
 
@@ -40,6 +47,7 @@ lake build
 | `PositiveTT/OperationalSemantics` | The reduction relation and strong normalization (`SN`) |
 | `PositiveTT/Domains` | The domain D∞ as an inverse limit, Scott continuity, approximations |
 | `PositiveTT/Structure` | Partial equivalence relations (PERs) |
+| `PositiveTT/Model` | Environments, worlds and PER type formers shared by both models |
 | `PositiveTT/Model/Realizability` | The realizability PER model and consistency |
 | `PositiveTT/Model/Normalization` | The strict model with neutral elements, and strong normalization |
 | `PositiveTT/Examples` | Examples from the paper, see below |
@@ -53,7 +61,9 @@ The examples are:
 - `EscardoOliva`: the type `K X = (X → R) → R` from Escardó and Oliva,
   *Selection functions, bar recursion and backward induction* (MSCS 2010).
 - `CoquandPaulin`: the type `μ X. (X → U) → U` from Coquand and Paulin,
-  *Inductively defined types* (COLOG-88) and its failure
-- `Cantor`: the refutation of the law of excluded middle.
+  *Inductively defined types* (COLOG-88), and the failure of their
+  diagonal argument: the function type it needs is not in `𝓤 0`.
+- `Cantor`: the refutation of weak excluded middle, global choice and, with
+  function extensionality, excluded middle.
 - `Hyperfunctions`: a partial port of `Hyper.Base` from Kidney and Wu,
   *Hyperfunctions: Communicating Continuations* (POPL 2026).
