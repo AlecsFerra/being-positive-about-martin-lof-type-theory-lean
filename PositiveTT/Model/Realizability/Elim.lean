@@ -662,8 +662,8 @@ public structure Sig.ElimData (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (Γ : Ctx 
 
 public theorem Sig.ElimData.index {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ) :
-    ∃ ℓI ≤ Δ[Fin.castLE hk c].level, ⊨[W] Δ.indexVal (Fin.castLE hk c) ∼
-      Δ.indexVal (Fin.castLE hk c) ∈[ℓI] Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) :=
+    ⊨[W] Δ.indexVal (Fin.castLE hk c) ∼ Δ.indexVal (Fin.castLE hk c)
+      ∈[Δ[Fin.castLE hk c].level] Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) :=
   h.sound.index h.wf h.adm c.isLt
 
 public theorem Sig.ElimData.motive_dec {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
@@ -671,10 +671,9 @@ public theorem Sig.ElimData.motive_dec {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     (a b : Bool) (r : i ~ i' ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
     (x : v ~ v' ∈ₚ (Δ.fix (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) i) :
     ∃ R, ⊨[W] ⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v) ∼ ⟦ Δ ∣ P ⟧ᵈ (ρ b ∷ i' ∷ v') ∈[ℓ] R := by
-  obtain ⟨_, -, dI⟩ := h.index
   have dμ := Decode.mu (h.adm.fixed _ c.isLt) le_rfl r
   have hρ := ((h.models a b).cons (τ := (Δ.prefix hk)[c].indexTy)
-    (by simpa [Sig.eval_indexTy] using dI) r).cons (τ := μ c # 0) (by simpa using dμ) x
+    (by simpa [Sig.eval_indexTy] using h.index) r).cons (τ := μ c # 0) (by simpa using dμ) x
   exact (h.motive.types hρ).1
 
 public theorem Sig.ElimData.total {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
@@ -783,8 +782,8 @@ theorem Sig.ElimData.closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   have pos := Sig.body_varPositive hΔ c₀ j
   have hfin := hW.finite.stage Δ c₀
   have body : ∀ a' (Z : I →ₚ PER D∞), W.Fresh c₀ a' → c₀.val ≤ a' → ∀ d d', d ~ d' ∈ₚ I →
-      ∃ ℓ₀ ≤ lv, ∃ R, ⊨[S.set a' lv I Z]
-        Δ.bodyVal c₀ j (Dinf.fam a') d ∼ Δ.bodyVal c₀ j (Dinf.fam a') d' ∈[ℓ₀] R := by
+      ∃ R, ⊨[S.set a' lv I Z]
+        Δ.bodyVal c₀ j (Dinf.fam a') d ∼ Δ.bodyVal c₀ j (Dinf.fam a') d' ∈[lv] R := by
     intro a' Z fresh ha d d' rd
     obtain ⟨sv, lev⟩ := Δ.stageLike_set hW.levels fresh I Z
     exact ih.body hΔ hW hc sv lev (hfin.set _ _ _ _) ha Z (by simp [World.set_apply, I, S]) j rd
@@ -793,12 +792,12 @@ theorem Sig.ElimData.closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   have fM : W.Fresh c₀ (max N s) := .inr ⟨le_max_right _ _, hN _ (le_max_left _ _)⟩
   have fT : W.Fresh c₀ (max N s + 1) := .inr ⟨by omega, hN _ (by omega)⟩
   have fT' : W.Fresh c₀ (max N s + 2) := .inr ⟨by omega, hN _ (by omega)⟩
-  obtain ⟨ℓG, hℓG, RG, dG⟩ := body c₀ G fG le_rfl _ _ i₀₁
-  obtain ⟨ℓG₀, hℓG₀, _, dG₀⟩ := body c₀ G fG le_rfl _ _ (I.refl_left i₀₁)
-  obtain ⟨ℓM, hℓM, RM, dM⟩ := body _ M fM (by omega) _ _ i₀₁
-  obtain ⟨ℓM₀, hℓM₀, _, dM₀⟩ := body _ M fM (by omega) _ _ (I.refl_left i₀₁)
-  obtain ⟨ℓT, hℓT, RT, dT⟩ := body _ T fT (by omega) _ _ i₀₁
-  obtain ⟨ℓT', hℓT', _, dT'⟩ := body _ T fT' (by omega) _ _ i₀₁
+  obtain ⟨RG, dG⟩ := body c₀ G fG le_rfl _ _ i₀₁
+  obtain ⟨_, dG₀⟩ := body c₀ G fG le_rfl _ _ (I.refl_left i₀₁)
+  obtain ⟨RM, dM⟩ := body _ M fM (by omega) _ _ i₀₁
+  obtain ⟨_, dM₀⟩ := body _ M fM (by omega) _ _ (I.refl_left i₀₁)
+  obtain ⟨RT, dT⟩ := body _ T fT (by omega) _ _ i₀₁
+  obtain ⟨_, dT'⟩ := body _ T fT' (by omega) _ _ i₀₁
   obtain rfl := Decode.left_eq dG dG₀
   obtain rfl := Decode.left_eq dM dM₀
   have mG := m
@@ -817,28 +816,26 @@ theorem Sig.ElimData.closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     rw [Dinf.graphLeaf_pair, Dinf.graphLeaf_inj, eT]
     exact (h.tot_fib false g (I.trans (I.symm h₀) rd) xF).2 (xy.2 false g d₀ d' h₀ rd)
   have graph₁ := Tm.decode_graph_set _ (Δ.stage_none fG) (Δ.stage_none fM) (by omega) (leaf b)
-    pos (dG.cumul hℓG) (dM.cumul hℓM) mG
+    pos dG dM mG
   have graph₀ := Tm.decode_graph_set _ (Δ.stage_none fG) (Δ.stage_none fM) (by omega) (leaf a)
-    pos (dG₀.cumul hℓG₀) (dM₀.cumul hℓM₀) (RG.refl_left mG)
+    pos dG₀ dM₀ (RG.refl_left mG)
   have norm := Tm.decode_norm_set _ (Δ.stage_none fM) (Δ.stage_none fT) (by omega)
     (X := M)
     (fun d d' x y rd xy => xy d d' (I.refl_left rd) rd)
     (fun d d' x y rd xy d₀ d₁ h₀ h₁ => by rw [Dinf.graphLeaf_idem]; exact xy d₀ d' h₀ rd)
     (fun d d' x y rd xy => by rw [h.tot_leaf xy]; exact xy)
-    pos (dM.cumul hℓM) (dT.cumul hℓT) (RM.trans (RM.symm graph₀) graph₁)
+    pos dM dT (RM.trans (RM.symm graph₀) graph₁)
   rw [(Tm.normDen_mapDen (fun _ _ _ => Dinf.graphLeaf_pair _ _ _ _) _ _ _ _ _ _).1,
     (Tm.normDen_mapDen (fun _ _ _ => Dinf.graphLeaf_pair _ _ _ _) _ _ _ _ _ _).1] at norm
   have dTot := Tm.decode_transfer_set _ (.inl pos) (Δ.stage_none fT) (Δ.stage_none fT')
     (by omega) (Δ.stage_le c₀ W) (Δ.stage_agree hW.levels c₀) (le_max_left lv ℓ)
-    (fun _ _ rd => h.tot_dec a b rd) (dT.cumul hℓT) (dT'.cumul hℓT')
-  obtain ⟨ℓI, -, dI⟩ := h.index
+    (fun _ _ rd => h.tot_dec a b rd) dT dT'
   have hρ := ((h.models a b).cons (τ := (Δ.prefix hk)[c].indexTy)
-    (by simpa [Sig.eval_indexTy] using dI) i₀₁).cons
-   
+    (by simpa [Sig.eval_indexTy] using h.index) i₀₁).cons
     (by rwa [Sig.eval_argTotal Δ hk c j P (ρ a), Sig.eval_argTotal Δ hk c j P (ρ b)]) norm
   obtain ⟨_, _, dm, xm⟩ := h.methods a b j _ _ hρ
   rw [Sig.eval_methodTy Δ hk c j P (ρ a), Sig.eval_methodTy Δ hk c j P (ρ b)] at dm
-  obtain ⟨_, -, RB, dB, mB⟩ :=
+  obtain ⟨RB, dB, mB⟩ :=
     Sig.read_fix (X := G) hΔ ih hW hc (fun _ _ _ g => g.1) j r hi₁ i₀₁ m
   have t₁ := Sig.fix_intro hΔ ih hW hc j i₀₁ dB (Tm.comap_map _ 1 (∅ ∷ Dinf.fam c₀ ∷ i₀)
     (∅ ∷ Dinf.fam c₀ ∷ i₀) (Δ.recVal hk c (e a) (ρ a)) (Dinf.call Dinf.star) dB mB)
@@ -882,7 +879,7 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
   · exact Sig.read_mono (X := Δ.etaFam hk c hW ρ) hΔ ih hW hc (fun _ _ _ g => g.1) i x y hr
   obtain ⟨i', j, u, u', r, rfl, rfl, m⟩ := hr
   have i₀₁ := PER.trans _ (PER.symm _ hi₀) hi₁
-  obtain ⟨_, -, RB, dB, mB⟩ :=
+  obtain ⟨RB, dB, mB⟩ :=
     Sig.read_fix (X := Δ.etaFam hk c hW ρ) hΔ ih hW hc (fun _ _ _ g => g.1) j r hi₁ i₀₁ m
   have t₃ := Sig.fix_intro hΔ ih hW hc j i₀₁ dB mB
   have dmu : ⊨[W] Dinf.mu c i₀ ∼ Dinf.mu c i₁ ∈[Δ[Fin.castLE hk c].level]

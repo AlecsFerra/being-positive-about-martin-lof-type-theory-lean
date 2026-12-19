@@ -28,10 +28,10 @@ public inductive WfSig : Sig s → Prop where
 | empty :
     ---
     ⊢ ∅
-| decl {B : Fin a → Tm s 2} {ℓ₀ : Fin a → Nat} :
-    ⊢ Δ → ℓI ≤ ℓ → Δ ∣ ∅ ⊢ I ∶ 𝓤 ℓI
- → (∀ k, Δ ∣ ∅ ∷ Π̶ I (𝓤 ℓ) ∷ ⇡ I ⊢ B k ∶ 𝓤 (ℓ₀ k))
- → (∀ k, ℓ₀ k ≤ ℓ) → (∀ k, (B k).VarPositive 1)
+| decl {B : Fin a → Tm s 2} :
+    ⊢ Δ → Δ ∣ ∅ ⊢ I ∶ 𝓤 ℓ
+ → (∀ k, Δ ∣ ∅ ∷ Π̶ I (𝓤 ℓ) ∷ ⇡ I ⊢ B k ∶ 𝓤 ℓ)
+ → (∀ k, (B k).VarPositive 1)
     -----------------------------------------------
  → ⊢ Δ ∷ ⟨ℓ, I, a, B⟩
 

@@ -679,7 +679,7 @@ meta def sideStep (ty : Expr) : TacticM Step := do
   | (``WfSig, #[s, _]) =>
     match ← (evalNat (← whnf s)).run with
     | some 0 => applyRule ``WfSig.empty
-    | some _ => rule `(tactic| refine TC.wf_decl ?_ ?_ ?_ (by decide))
+    | some _ => rule `(tactic| refine WfSig.decl ?_ ?_ ?_ (by decide))
     | none => return .stuck
   | _ =>
     let .forallE _ dom _ _ := ty | return .stuck

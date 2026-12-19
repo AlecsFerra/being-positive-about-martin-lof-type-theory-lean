@@ -48,43 +48,37 @@ public theorem Sig.eval_methodTy_ctor (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 
 public theorem Sig.Sound.index_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) :
-    ∃ ℓI ≤ Δ[c].level,
-      ⊨[Δ.stage c W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[ℓI] Sig.idx Δ c (Δ.stage c W) := by
-  obtain ⟨ℓI, hle, tyI⟩ := (WfSig.entry_wf hΔ c).index
+    ⊨[Δ.stage c W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[Δ[c].level] Sig.idx Δ c (Δ.stage c W) := by
   have hadm := Sig.recompute_admissible Δ c (Δ.stage_levels hW.levels c) (hW.finite.stage Δ c)
     (World.Good.stage hW.good Δ c)
-  obtain ⟨⟨R, d⟩, -, -⟩ := (ih 0 ∅ _ _ _ tyI _ hadm).types (Models.nil _ _ ∅ ∅)
-  have d' : ⊨[Δ.stage c W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[ℓI] R :=
-    Decode.agree ((Sig.recompute_agree hW hc (Δ.stageLike_stage c W)).mono hle) d
-  refine ⟨ℓI, hle, ?_⟩
+  obtain ⟨⟨R, d⟩, -, -⟩ :=
+    (ih 0 ∅ _ _ _ (WfSig.entry_wf hΔ c).index _ hadm).types (Models.nil _ _ ∅ ∅)
+  have d' : ⊨[Δ.stage c W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[Δ[c].level] R :=
+    Decode.agree (Sig.recompute_agree hW hc (Δ.stageLike_stage c W)) d
   rw [Sig.idx, Decode.per_eq d']
   exact d'
 
 public theorem Sig.Sound.index {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) :
-    ∃ ℓI ≤ Δ[c].level, ⊨[W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[ℓI] Sig.idx Δ c (Δ.stage c W) := by
-  obtain ⟨ℓI, hle, d⟩ := ih.index_stage hΔ hW hc
-  refine ⟨ℓI, hle, Decode.extend (Δ.stage_le c W) (fun ℓ lt => ?_) d⟩
-  exact Δ.stage_agree hW.levels c ℓ (lt_of_lt_of_le lt hle)
+    ⊨[W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[Δ[c].level] Sig.idx Δ c (Δ.stage c W) :=
+  Decode.extend (Δ.stage_le c W) (Δ.stage_agree hW.levels c) (ih.index_stage hΔ hW hc)
 
 public theorem Sig.Sound.body {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) (hV : Δ.StageLike c W V) (hlev : Δ.Levels V)
     (hfin : V.Finite) (hgood : V.Good) (ha : c.val ≤ a) (X : Sig.idx Δ c (Δ.stage c W) →ₚ PER D∞)
     (hX : V a = some ⟨Δ[c].level, Sig.idx Δ c (Δ.stage c W), X⟩) (j : Fin (Δ c).arity)
     (r : i ~ i' ∈ₚ Sig.idx Δ c (Δ.stage c W)) :
-    ∃ ℓ₀ ≤ Δ[c].level, ∃ R,
-      ⊨[V] Sig.bodyVal Δ c j (Dinf.strictFam a) i ∼ Sig.bodyVal Δ c j (Dinf.strictFam a) i' ∈[ℓ₀] R := by
-  obtain ⟨ℓ₀, hle, tyB⟩ := Sig.body_typed hΔ c j
+    ∃ R, ⊨[V] Sig.bodyVal Δ c j (Dinf.strictFam a) i ∼ Sig.bodyVal Δ c j (Dinf.strictFam a) i'
+      ∈[Δ[c].level] R := by
   have hadm := Sig.recompute_admissible Δ c hlev hfin hgood
   have agree : World.Agree Δ[c].level (Sig.recompute Δ c V) V := Sig.recompute_agree hW hc hV
-  obtain ⟨ℓI, hI, dI⟩ := ih.index_stage hΔ hW hc
-  have dIV := Decode.extend hV.le (fun ℓ lt => hV.agree hlev ℓ (lt_of_lt_of_le lt hI)) dI
-  have dIR := Decode.agree (agree.mono hI).symm dIV
+  have dIV := Decode.extend hV.le (hV.agree hlev) (ih.index_stage hΔ hW hc)
+  have dIR := Decode.agree agree.symm dIV
   have hXR : Sig.recompute Δ c V a = some ⟨Δ[c].level, Sig.idx Δ c (Δ.stage c W), X⟩ := by
     simp [Sig.recompute, show ¬ (a < s ∧ a < c.val) by omega, hX]
   obtain ⟨F, dFam, hF⟩ := Decode.pi_eval
     (υ := 𝓤 (Δ c).level) (υ' := 𝓤 (Δ c).level) hadm.good
-    (dIR.cumul (hI.trans (Nat.le_succ _))) fun _ _ _ => ⟨_, by simp; exact Decode.univ _⟩
+    (dIR.cumul (Nat.le_succ _)) fun _ _ _ => ⟨_, by simp; exact Decode.univ _⟩
   have rX : Dinf.strictFam a ~ Dinf.strictFam a ∈ₚ PiRel Dinf.appNe _ F := by
     intro d d' rd
     obtain ⟨hd, hd'⟩ := dIR.ne_bot hadm.good rd
@@ -94,8 +88,8 @@ public theorem Sig.Sound.body {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.S
       Decode.mu hXR le_rfl rd
   have hρ := ((Models.nil _ _ ∅ ∅).cons dFam rX).cons (τ := ⇡ (Δ c).index)
     (by simpa [Sig.indexVal] using dIR) r
-  obtain ⟨⟨R, d⟩, -, -⟩ := (ih _ _ _ _ _ tyB _ hadm).types hρ
-  exact ⟨ℓ₀, hle, R, Decode.agree (agree.mono hle) d⟩
+  obtain ⟨⟨R, d⟩, -, -⟩ := (ih _ _ _ _ _ (Sig.body_typed hΔ c j) _ hadm).types hρ
+  exact ⟨R, Decode.agree agree d⟩
 
 public theorem Sig.Sound.decodes {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) (hV : Δ.StageLike c W V) (hlev : Δ.Levels V)
@@ -104,31 +98,28 @@ public theorem Sig.Sound.decodes {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : �
     Decodes V (Sig.idx Δ c (Δ.stage c W))
       (Sig.bodyVal Δ c j (Dinf.strictFam a)) (Sig.bodyVal Δ c j (Dinf.strictFam a)) := by
   intro _ _ r
-  obtain ⟨ℓ₀, _, R, d⟩ := ih.body hΔ hW hc hV hlev hfin hgood ha X hX j r
-  exact ⟨ℓ₀, R, d⟩
+  exact ⟨_, ih.body hΔ hW hc hV hlev hfin hgood ha X hX j r⟩
 
 public theorem Sig.Sound.body_set {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     (j : Fin (Δ c).arity) (Z : Sig.idx Δ c (Δ.stage c W) →ₚ PER D∞) (gZ : GoodFam Z)
     (fresh : W.Fresh c a) (ha : c.val ≤ a) (rd : d ~ d' ∈ₚ Sig.idx Δ c (Δ.stage c W)) :
-    ∃ ℓ₀ ≤ Δ[c].level, ∃ R, ⊨[(Δ.stage c W).set a Δ[c].level _ Z]
-      Sig.bodyVal Δ c j (Dinf.strictFam a) d ∼ Sig.bodyVal Δ c j (Dinf.strictFam a) d' ∈[ℓ₀] R := by
+    ∃ R, ⊨[(Δ.stage c W).set a Δ[c].level _ Z]
+      Sig.bodyVal Δ c j (Dinf.strictFam a) d ∼ Sig.bodyVal Δ c j (Dinf.strictFam a) d' ∈[Δ[c].level] R := by
   obtain ⟨sv, lev⟩ := Δ.stageLike_set hW.levels fresh _ Z
   exact ih.body hΔ hW hc sv lev ((hW.finite.stage Δ c).set _ _ _ _)
     (World.Good.set (World.Good.stage hW.good Δ c) gZ _ _) ha Z (by simp [World.set_apply]) j rd
 
 public theorem Sig.Sound.ne_idx {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k) :
-    Dinf.ne ~ Dinf.ne ∈ₚ Sig.idx Δ c (Δ.stage c W) := by
-  obtain ⟨_, -, d⟩ := ih.index_stage hΔ hW hc
-  exact d.ne_mem (World.Good.stage hW.good Δ c)
+    Dinf.ne ~ Dinf.ne ∈ₚ Sig.idx Δ c (Δ.stage c W) :=
+  (ih.index_stage hΔ hW hc).ne_mem (World.Good.stage hW.good Δ c)
 
 theorem Sig.fix_extend {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k)
-    (hK : K ≤ Δ[c].level)
-    (d : ⊨[(Δ.stage c W).set c Δ[c].level _ (Sig.fix Δ c (Δ.stage c W))] u ∼ v ∈[K] R) :
-    ⊨[W] u ∼ v ∈[K] R := by
+    (d : ⊨[(Δ.stage c W).set c Δ[c].level _ (Sig.fix Δ c (Δ.stage c W))] u ∼ v ∈[Δ[c].level] R) :
+    ⊨[W] u ∼ v ∈[Δ[c].level] R := by
   obtain ⟨hle, hag⟩ := Sig.fix_world hW hc
-  exact Decode.extend hle (fun ℓ lt => hag ℓ (lt_of_lt_of_le lt hK)) d
+  exact Decode.extend hle hag d
 
 theorem Tm.decode_absent (A : Tm s' m) (habs : A.VarAbsent i)
     (hbdd : BddAbove ({W₁, W₂} : Set World)) (hag : ∀ ℓ < k, World.Agree ℓ W₁ W₂)
@@ -258,28 +249,19 @@ theorem Sig.body_mono {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (
     u ~ u' ∈ₚ Decode.per ((Δ.stage c W).set c Δ[c].level _ Y)
       (Sig.bodyVal Δ c j (Dinf.strictFam c) i) (Sig.bodyVal Δ c j (Dinf.strictFam c) i') := by
   have := c.isLt
-  have hfin := hW.finite.stage Δ c
-  have body : ∀ a (Z : Sig.idx Δ c (Δ.stage c W) →ₚ PER D∞), GoodFam Z → W.Fresh c a → c.val ≤ a →
-      ∃ ℓ₀ ≤ Δ[c].level, ∃ R, ⊨[(Δ.stage c W).set a Δ[c].level _ Z]
-        Sig.bodyVal Δ c j (Dinf.strictFam a) i ∼ Sig.bodyVal Δ c j (Dinf.strictFam a) i' ∈[ℓ₀] R := by
-    intro a Z gZ fresh ha
-    obtain ⟨sv, lev⟩ := Δ.stageLike_set hW.levels fresh _ Z
-    exact ih.body hΔ hW hc sv lev (hfin.set _ _ _ _) (World.Good.set (World.Good.stage hW.good Δ c) gZ _ _) ha Z
-      (by simp [World.set_apply]) j r
   obtain ⟨a, hs, ha⟩ := hW.finite.fresh s
   have f₀ : W.Fresh c c.val := .inl rfl
   have f₁ : W.Fresh c a := .inr ⟨hs, ha⟩
   have hne : c.val ≠ a := by omega
   have pos := Sig.body_varPositive hΔ c j
-  obtain ⟨_, h₁, R₁, d₁⟩ := body c.val X gX f₀ le_rfl
-  obtain ⟨_, h₂, R₂, d₂⟩ := body a Y gY f₁ (by omega)
-  obtain ⟨_, h₃, R₃, d₃⟩ := body c.val Y gY f₀ le_rfl
+  obtain ⟨R₁, d₁⟩ := ih.body_set hΔ hW hc j X gX f₀ le_rfl r
+  obtain ⟨R₂, d₂⟩ := ih.body_set hΔ hW hc j Y gY f₁ (by omega) r
+  obtain ⟨R₃, d₃⟩ := ih.body_set hΔ hW hc j Y gY f₀ le_rfl r
   rw [Decode.per_eq d₁] at m
   rw [Decode.per_eq d₃]
   refine Tm.decode_mono_set _ (Δ.stage_none f₁) (Δ.stage_none f₀) hne.symm (fun _ _ _ r => r) pos
-    (d₂.cumul h₂) (d₃.cumul h₃) ?_
-  exact Tm.decode_mono_set _ (Δ.stage_none f₀) (Δ.stage_none f₁) hne hXY pos
-    (d₁.cumul h₁) (d₂.cumul h₂) m
+    d₂ d₃ ?_
+  exact Tm.decode_mono_set _ (Δ.stage_none f₀) (Δ.stage_none f₁) hne hXY pos d₁ d₂ m
 
 public theorem Sig.read_mono {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) {X Y : Sig.idx Δ c (Δ.stage c W) →ₚ PER D∞}
@@ -301,13 +283,8 @@ public theorem Sig.fix_intro {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.So
     (h : ⊨[W] Sig.bodyVal Δ c j (Dinf.strictFam c) i ∼ Sig.bodyVal Δ c j (Dinf.strictFam c) i' ∈[K] R)
     (x : u ~ u' ∈ₚ R) :
     Dinf.inj j u ~ Dinf.inj j u' ∈ₚ (Sig.fix Δ c (Δ.stage c W)) i := by
-  have := c.isLt
-  have fresh : W.Fresh c c.val := .inl rfl
-  obtain ⟨sv, lev⟩ := Δ.stageLike_set hW.levels fresh _ (Sig.fix Δ c (Δ.stage c W))
-  obtain ⟨_, hle, R', d⟩ := ih.body hΔ hW hc sv lev
-    ((hW.finite.stage Δ c).set _ _ _ _) (World.Good.set (World.Good.stage hW.good Δ c) (Sig.fix_good Δ c _) _ _)
-    le_rfl (Sig.fix Δ c (Δ.stage c W)) (by simp [World.set_apply]) j r
-  obtain rfl := Decode.left_eq h (Sig.fix_extend hW hc hle d)
+  obtain ⟨R', d⟩ := ih.body_set hΔ hW hc j _ (Sig.fix_good Δ c _) (.inl rfl) le_rfl r
+  obtain rfl := Decode.left_eq h (Sig.fix_extend hW hc d)
   refine Sig.fix_closed hΔ ih hW hc i _ _ ⟨i', j, u, u', r, rfl, rfl, ?_⟩
   rw [Decode.per_eq d]
   exact x
@@ -320,8 +297,9 @@ public theorem Sig.read_fix {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sou
     (r₀ : i₀ ~ i'' ∈ₚ Sig.idx Δ c (Δ.stage c W))
     (m : u ~ u' ∈ₚ Decode.per ((Δ.stage c W).set c Δ[c].level _ X)
       (Sig.bodyVal Δ c j (Dinf.strictFam c) i) (Sig.bodyVal Δ c j (Dinf.strictFam c) i')) :
-    ∃ ℓB ≤ Δ[c].level, ∃ RB,
-      (⊨[W] Sig.bodyVal Δ c j (Dinf.strictFam c) i₀ ∼ Sig.bodyVal Δ c j (Dinf.strictFam c) i'' ∈[ℓB] RB) ∧
+    ∃ RB,
+      (⊨[W] Sig.bodyVal Δ c j (Dinf.strictFam c) i₀ ∼ Sig.bodyVal Δ c j (Dinf.strictFam c) i''
+        ∈[Δ[c].level] RB) ∧
       u ~ u' ∈ₚ RB := by
   have := c.isLt
   have hfin := (hW.finite.stage Δ c).set c Δ[c].level _ (Sig.fix Δ c (Δ.stage c W))
@@ -333,9 +311,9 @@ public theorem Sig.read_fix {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sou
   have mFix := Sig.body_mono hΔ ih hW hc gX (Sig.fix_good Δ c _) hX j r m
   obtain ⟨_, _, d₁⟩ := ih.decodes hΔ hW hc sv lev hfin hgood le_rfl _ e j _ _ r
   obtain ⟨_, _, d₂⟩ := ih.decodes hΔ hW hc sv lev hfin hgood le_rfl _ e j _ _ r'
-  obtain ⟨ℓB, hℓB, RB, dB⟩ := ih.body hΔ hW hc sv lev hfin hgood le_rfl _ e j r₀
+  obtain ⟨RB, dB⟩ := ih.body hΔ hW hc sv lev hfin hgood le_rfl _ e j r₀
   rw [Decode.per_left d₁ d₂, Decode.per_right d₂ dB, Decode.per_eq dB] at mFix
-  exact ⟨ℓB, hℓB, RB, Sig.fix_extend hW hc hℓB dB, mFix⟩
+  exact ⟨RB, Sig.fix_extend hW hc dB, mFix⟩
 
 @[expose]
 public noncomputable def Sig.methodsVal (Δ : Sig s) (hk : k ≤ s) (c : Fin k)

@@ -79,11 +79,6 @@ public theorem ctor (hk : k < Δ[c].arity) (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].index
     Δ ∣ Γ ⊢ Tm.ctor c k t ≡ Tm.ctor c k t' ∶ μ c j :=
   DefEq.ctor (k := ⟨k, hk⟩) hj ht
 
-public theorem wf_decl {B : Fin a → Tm s 2} (hΔ : ⊢ Δ) (hI : Δ ∣ ∅ ⊢ I ∶ 𝓤 ℓ)
-    (hB : ∀ k, Δ ∣ ∅ ∷ Π̶ I (𝓤 ℓ) ∷ ⇡ I ⊢ B k ∶ 𝓤 ℓ) (hpos : ∀ k, (B k).VarPositive 1) :
-    ⊢ (Δ ∷ ⟨ℓ, I, a, B⟩) :=
-  WfSig.decl hΔ le_rfl hI hB (fun _ => le_rfl) hpos
-
 public theorem fstβ (ha : Δ ∣ Γ ⊢ a ∶ T) (hb : Δ ∣ Γ ⊢ b ∶ B) (h : Δ ∣ Γ ⊢ a ≡ t ∶ T) :
     Δ ∣ Γ ⊢ pr₁ ⸨ a , b ⸩ ≡ t ∶ T := by
   refine DefEq.trans ?_ h

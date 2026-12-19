@@ -880,25 +880,22 @@ namespace Sig.ElimData
 variable {Δ : Sig s} {hk : k ≤ s} {c : Fin k} {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)}
 
 public theorem index (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
-    ∃ ℓI ≤ Δ[Fin.castLE hk c].level, ⊨[W] Sig.indexVal Δ (Fin.castLE hk c) ∼
-      Sig.indexVal Δ (Fin.castLE hk c) ∈[ℓI] Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) :=
+    ⊨[W] Sig.indexVal Δ (Fin.castLE hk c) ∼ Sig.indexVal Δ (Fin.castLE hk c)
+      ∈[Δ[Fin.castLE hk c].level] Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) :=
   h.sound.index h.wf h.adm c.isLt
 
 theorem idx_ne_bot (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ)
-    (r : i ~ i' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) : i ≠ ⊥ ∧ i' ≠ ⊥ := by
-  obtain ⟨_, -, dI⟩ := h.index
-  exact dI.ne_bot h.adm.good r
+    (r : i ~ i' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) : i ≠ ⊥ ∧ i' ≠ ⊥ :=
+  h.index.ne_bot h.adm.good r
 
 theorem ne_idx (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
-    Dinf.ne ~ Dinf.ne ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) := by
-  obtain ⟨_, -, dI⟩ := h.index
-  exact dI.ne_mem h.adm.good
+    Dinf.ne ~ Dinf.ne ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) :=
+  h.index.ne_mem h.adm.good
 
 theorem index_dec (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a b : Bool) :
-    ∃ ℓI, ⊨[W] ⟦ Δ ∣ (Δ.prefix hk)[c].indexTy ⟧ᵈ (ρ a) ∼ ⟦ Δ ∣ (Δ.prefix hk)[c].indexTy ⟧ᵈ (ρ b)
-      ∈[ℓI] Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) := by
-  obtain ⟨ℓI, -, dI⟩ := h.index
-  exact ⟨ℓI, by simpa [Sig.eval_indexTy] using dI⟩
+    ⊨[W] ⟦ Δ ∣ (Δ.prefix hk)[c].indexTy ⟧ᵈ (ρ a) ∼ ⟦ Δ ∣ (Δ.prefix hk)[c].indexTy ⟧ᵈ (ρ b)
+      ∈[Δ[Fin.castLE hk c].level] Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) := by
+  simpa [Sig.eval_indexTy] using h.index
 
 theorem mu_dec (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a b : Bool)
     (r : i ~ i' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) :
@@ -912,8 +909,7 @@ public theorem motive_dec (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a b : Bool
     (r : i ~ i' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
     (x : v ~ v' ∈ₚ Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) i) :
     ∃ R, ⊨[W] ⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v) ∼ ⟦ Δ ∣ P ⟧ᵈ (ρ b ∷ i' ∷ v') ∈[ℓ] R := by
-  obtain ⟨_, dI⟩ := h.index_dec a b
-  exact (h.motive.types (((h.models a b).cons dI r).cons (h.mu_dec a b r) x)).1
+  exact (h.motive.types (((h.models a b).cons (h.index_dec a b) r).cons (h.mu_dec a b r) x)).1
 
 public theorem total (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a b : Bool)
     (r : d ~ d' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) :
@@ -1009,10 +1005,9 @@ theorem body_stand_in (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (j : Fin (Δ (F
     (Z : Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) →ₚ PER D∞) (gZ : GoodFam Z)
     (fresh : W.Fresh (Fin.castLE hk c) a') (ha : (Fin.castLE hk c).val ≤ a')
     (rd : d ~ d' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) :
-    ∃ ℓ₀ ≤ Δ[Fin.castLE hk c].level, ∃ R,
-      ⊨[(Δ.stage (Fin.castLE hk c) W).set a' Δ[Fin.castLE hk c].level _ Z]
-        Sig.bodyVal Δ (Fin.castLE hk c) j (Dinf.strictFam a') d ∼
-        Sig.bodyVal Δ (Fin.castLE hk c) j (Dinf.strictFam a') d' ∈[ℓ₀] R :=
+    ∃ R, ⊨[(Δ.stage (Fin.castLE hk c) W).set a' Δ[Fin.castLE hk c].level _ Z]
+      Sig.bodyVal Δ (Fin.castLE hk c) j (Dinf.strictFam a') d ∼
+      Sig.bodyVal Δ (Fin.castLE hk c) j (Dinf.strictFam a') d' ∈[Δ[Fin.castLE hk c].level] R :=
   h.sound.body_set h.wf h.adm c.isLt j Z gZ fresh ha rd
 
 public theorem arg_dec (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (j : Fin (Δ (Fin.castLE hk c)).arity)
@@ -1026,15 +1021,14 @@ public theorem arg_dec (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (j : Fin (Δ (
   obtain ⟨N, hN⟩ := h.adm.finite
   have f₁ : W.Fresh (Fin.castLE hk c) (max N s) := .inr ⟨le_max_right _ _, hN _ (le_max_left _ _)⟩
   have f₂ : W.Fresh (Fin.castLE hk c) (max N s + 1) := .inr ⟨by omega, hN _ (by omega)⟩
-  obtain ⟨ℓ₁, hℓ₁, R₁, d₁⟩ := h.body_stand_in j h.tot h.tot_good f₁ (by simp; omega) r
-  obtain ⟨ℓ₂, hℓ₂, R₂, d₂⟩ := h.body_stand_in j h.tot h.tot_good f₂ (by simp; omega) r
+  obtain ⟨R₁, d₁⟩ := h.body_stand_in j h.tot h.tot_good f₁ (by simp; omega) r
+  obtain ⟨R₂, d₂⟩ := h.body_stand_in j h.tot h.tot_good f₂ (by simp; omega) r
   have d : ⊨[W] Δ.bodyVal (Fin.castLE hk c) j (⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ a)) i ∼
       Δ.bodyVal (Fin.castLE hk c) j (⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ b)) i'
         ∈[max Δ[Fin.castLE hk c].level ℓ] _ :=
     Tm.decode_transfer_set _ (.inl (Sig.body_varPositive h.wf _ j)) h.adm.good
       (Δ.stage_none f₁) (Δ.stage_none f₂) (by omega) (Δ.stage_le _ W) (Δ.stage_agree h.adm.levels _)
-      (le_max_left _ ℓ) (fun _ _ rd => (h.idx_ne_bot rd).1) (fun _ _ rd => h.tot_dec a b rd)
-      (d₁.cumul hℓ₁) (d₂.cumul hℓ₂)
+      (le_max_left _ ℓ) (fun _ _ rd => (h.idx_ne_bot rd).1) (fun _ _ rd => h.tot_dec a b rd) d₁ d₂
   rw [Decode.per_eq d]
   exact d
 
@@ -1045,8 +1039,7 @@ theorem arg_models (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (j : Fin (Δ.prefi
       (Sig.bodyVal Δ (Fin.castLE hk c) j (⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ b)) i')) :
     Δ ⊨[W] ρ a ∷ i ∷ v ≡ ρ b ∷ i' ∷ v' ∶ Γ ∷ (Δ.prefix hk)[c].indexTy ∷
       ((Δ.prefix hk)[c].body j [/ ⇡ ((Δ.prefix hk)[c].total P) , # 0 ]) := by
-  obtain ⟨_, dI⟩ := h.index_dec a b
-  refine ((h.models a b).cons dI r).cons (k := max Δ[Fin.castLE hk c].level ℓ) ?_ x
+  refine ((h.models a b).cons (h.index_dec a b) r).cons (k := max Δ[Fin.castLE hk c].level ℓ) ?_ x
   rw [Sig.eval_argTotal, Sig.eval_argTotal]
   exact h.arg_dec j a b r
 
@@ -1116,14 +1109,14 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
   have fM : W.Fresh c₀ (max N s) := .inr ⟨le_max_right _ _, hN _ (le_max_left _ _)⟩
   have fT : W.Fresh c₀ (max N s + 1) := .inr ⟨by omega, hN _ (by omega)⟩
   have fT' : W.Fresh c₀ (max N s + 2) := .inr ⟨by omega, hN _ (by omega)⟩
-  obtain ⟨ℓG, hℓG, RG, dG⟩ := h.body_stand_in j G gG fG le_rfl i₀₁
-  obtain ⟨ℓG₀, hℓG₀, _, dG₀⟩ := h.body_stand_in j G gG fG le_rfl (I.refl_left i₀₁)
-  obtain ⟨_, _, _, d₁⟩ := h.body_stand_in j G gG fG le_rfl r
-  obtain ⟨_, _, _, d₂⟩ := h.body_stand_in j G gG fG le_rfl hi₁
-  obtain ⟨ℓM, hℓM, RM, dM⟩ := h.body_stand_in j M gM fM (by omega) i₀₁
-  obtain ⟨ℓM₀, hℓM₀, _, dM₀⟩ := h.body_stand_in j M gM fM (by omega) (I.refl_left i₀₁)
-  obtain ⟨ℓT, hℓT, RT, dT⟩ := h.body_stand_in j T gT fT (by omega) i₀₁
-  obtain ⟨ℓT', hℓT', _, dT'⟩ := h.body_stand_in j T gT fT' (by omega) i₀₁
+  obtain ⟨RG, dG⟩ := h.body_stand_in j G gG fG le_rfl i₀₁
+  obtain ⟨_, dG₀⟩ := h.body_stand_in j G gG fG le_rfl (I.refl_left i₀₁)
+  obtain ⟨_, d₁⟩ := h.body_stand_in j G gG fG le_rfl r
+  obtain ⟨_, d₂⟩ := h.body_stand_in j G gG fG le_rfl hi₁
+  obtain ⟨RM, dM⟩ := h.body_stand_in j M gM fM (by omega) i₀₁
+  obtain ⟨_, dM₀⟩ := h.body_stand_in j M gM fM (by omega) (I.refl_left i₀₁)
+  obtain ⟨RT, dT⟩ := h.body_stand_in j T gT fT (by omega) i₀₁
+  obtain ⟨_, dT'⟩ := h.body_stand_in j T gT fT' (by omega) i₀₁
   obtain rfl := Decode.left_eq dG dG₀
   obtain rfl := Decode.left_eq dM dM₀
   have mG : u ~ u' ∈ₚ RG := by
@@ -1155,14 +1148,14 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
         ((show _ ∧ _ from xy).2 false g d₀ d' h₀ rd)
   have hne₁ : c₀.val ≠ max N s := by omega
   have graph₁ := Tm.decode_graph_set _ hS gG gM (Δ.stage_none fG) (Δ.stage_none fM) hne₁ (leaf b)
-    pos (dG.cumul hℓG) (dM.cumul hℓM) mG
+    pos dG dM mG
   have graph₀ := Tm.decode_graph_set _ hS gG gM (Δ.stage_none fG) (Δ.stage_none fM) hne₁ (leaf a)
-    pos (dG₀.cumul hℓG₀) (dM₀.cumul hℓM₀) (RG.refl_left mG)
+    pos dG₀ dM₀ (RG.refl_left mG)
   have norm := Tm.decode_norm_set _ hS gM gT (Δ.stage_none fM) (Δ.stage_none fT) (by omega)
     (fun d d' x y rd xy => xy d d' (I.refl_left rd) rd)
     (fun d d' x y rd xy d₀ d₁ h₀ h₁ => by rw [Dinf.graphLeafNe_idem]; exact xy d₀ d' h₀ rd)
     (fun d d' x y rd xy => by rw [h.tot_leaf rd xy]; exact xy)
-    pos (dM.cumul hℓM) (dT.cumul hℓT) (RM.trans (RM.symm graph₀) graph₁)
+    pos dM dT (RM.trans (RM.symm graph₀) graph₁)
   rw [(Tm.normDen_mapDen (fun _ _ _ => Dinf.graphLeafNe_pair _ _ _ _)
       (fun _ => Dinf.graphLeafNe_bot _ _) _ _ _ _ _ _).1,
     (Tm.normDen_mapDen (fun _ _ _ => Dinf.graphLeafNe_pair _ _ _ _)
@@ -1171,8 +1164,7 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
       Δ.bodyVal c₀ j (⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ b)) i₁ ∈[max lv ℓ] RT :=
     Tm.decode_transfer_set _ (.inl pos) hW.good (Δ.stage_none fT) (Δ.stage_none fT')
       (by omega) (Δ.stage_le c₀ W) (Δ.stage_agree hW.levels c₀) (le_max_left lv ℓ)
-      (fun _ _ rd => (h.idx_ne_bot rd).1) (fun _ _ rd => h.tot_dec a b rd)
-      (dT.cumul hℓT) (dT'.cumul hℓT')
+      (fun _ _ rd => (h.idx_ne_bot rd).1) (fun _ _ rd => h.tot_dec a b rd) dT dT'
   obtain ⟨_, _, dm, xm⟩ := h.methods a b j _ _ (h.arg_models j a b i₀₁ (Decode.per_eq dTot ▸ norm))
   rw [Sig.eval_methodTy Δ hk c j P (ρ a), Sig.eval_methodTy Δ hk c j P (ρ b)] at dm
   have hgDef : ∀ g : Bool, ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ G d →
@@ -1185,7 +1177,7 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
   have cm₂ := Tm.comap_map _ hset hSG (hgDef b) rfl rfl dG.symm (.inl pos) _ _ (RG.symm mG)
   have fixIn : ∀ {z z'}, z ~ z' ∈ₚ RG → Dinf.inj j z ~ Dinf.inj j z' ∈ₚ Sig.fix Δ c₀ S i₀ := by
     intro z z' hz
-    obtain ⟨_, -, RB, dB, mB⟩ := Sig.read_fix hΔ ih hW hc gG fixG j i₀₁ i₀₁ i₀₁
+    obtain ⟨RB, dB, mB⟩ := Sig.read_fix hΔ ih hW hc gG fixG j i₀₁ i₀₁ i₀₁
       (by rw [Decode.per_eq dG]; exact hz)
     exact Sig.fix_intro hΔ ih hW hc j i₀₁ dB mB
   have t₁ := fixIn cm₁
@@ -1264,7 +1256,7 @@ public theorem Sig.etaMethods_def {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ :
   have hc : (Fin.castLE hk c).val < k := c.isLt
   have gF := Sig.fix_good Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)
   have hne : ∀ κ, ⟦ Δ ∣ Sig.etaMethods Δ hk c κ ⟧ᵈ (ρ ∷ Dinf.ne ∷ Dinf.ne) ≠ ⊥ := fun κ => by
-    obtain ⟨_, -, R, dB⟩ := ih.body_set hΔ hW hc κ _ gF (.inl rfl) le_rfl (ih.ne_idx hΔ hW hc)
+    obtain ⟨R, dB⟩ := ih.body_set hΔ hW hc κ _ gF (.inl rfl) le_rfl (ih.ne_idx hΔ hW hc)
     have hV := World.Good.set (World.Good.stage hW.good Δ (Fin.castLE hk c)) gF
       (Fin.castLE hk c) Δ[Fin.castLE hk c].level
     have hD := (Tm.mapDen_defined (g := ƛₛ _ x ↦ x)
@@ -1305,7 +1297,7 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
       Sig.recFn Δ hk c (Sig.etaMethods Δ hk c) (ρ g) d x ≠ ⊥ := fun g d d' x y rd xy => by
     obtain ⟨_, _, dR, rR⟩ := (show _ ∧ _ from xy).2 (some g) (some g) d d (I.refl_left rd) (I.refl_left rd)
     rw [Sig.recFn_apply, Dinf.seq_of_ne_bot (Sig.etaMethods_def hΔ ih hW _),
-      Dinf.seq_of_ne_bot ((ih.index_stage hΔ hW hc).choose_spec.2.ne_bot hS rd).1,
+      Dinf.seq_of_ne_bot ((ih.index_stage hΔ hW hc).ne_bot hS rd).1,
       Dinf.seq_of_ne_bot ((Sig.fix_good _ _ _ d (I.refl_left rd)).2 x y (fixG _ _ _ xy))]
     exact (dR.ne_bot hW.good rR).1
   intro i x y hr
@@ -1315,9 +1307,9 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
   obtain ⟨i', j, u, u', r, rfl, rfl, m⟩ := hr
   have i₀₁ : i₀ ~ i₁ ∈ₚ I := I.trans (I.symm hi₀) hi₁
   have pos := Sig.body_varPositive hΔ (Fin.castLE hk c) j
-  obtain ⟨_, -, RG, dG⟩ := ih.body_set hΔ hW hc j G gG (.inl rfl) le_rfl i₀₁
-  obtain ⟨_, _, _, d₁⟩ := ih.body_set hΔ hW hc j G gG (.inl rfl) le_rfl r
-  obtain ⟨_, _, _, d₂⟩ := ih.body_set hΔ hW hc j G gG (.inl rfl) le_rfl hi₁
+  obtain ⟨RG, dG⟩ := ih.body_set hΔ hW hc j G gG (.inl rfl) le_rfl i₀₁
+  obtain ⟨_, d₁⟩ := ih.body_set hΔ hW hc j G gG (.inl rfl) le_rfl r
+  obtain ⟨_, d₂⟩ := ih.body_set hΔ hW hc j G gG (.inl rfl) le_rfl hi₁
   have mG : u ~ u' ∈ₚ RG := by
     rw [Decode.per_left d₁ d₂, Decode.per_right d₂ dG, Decode.per_eq dG] at m
     exact m
@@ -1326,7 +1318,7 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
   have hSG : (S.set (Fin.castLE hk c) Δ[Fin.castLE hk c].level I G).Good := hS.set gG _ _
   have fixIn : ∀ {z z'}, z ~ z' ∈ₚ RG → Dinf.inj j z ~ Dinf.inj j z' ∈ₚ Sig.fix Δ (Fin.castLE hk c) S i₀ := by
     intro z z' hz
-    obtain ⟨_, -, RB, dB, mB⟩ := Sig.read_fix hΔ ih hW hc gG fixG j i₀₁ i₀₁ i₀₁
+    obtain ⟨RB, dB, mB⟩ := Sig.read_fix hΔ ih hW hc gG fixG j i₀₁ i₀₁ i₀₁
       (by rw [Decode.per_eq dG]; exact hz)
     exact Sig.fix_intro hΔ ih hW hc j i₀₁ dB mB
   beta_reduce

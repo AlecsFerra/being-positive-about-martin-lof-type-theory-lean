@@ -223,7 +223,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x⟩ := ha.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    obtain ⟨_, -, dI⟩ := (hlow _ hc).index hΔ hW hc
+    have dI := (hlow _ hc).index hΔ hW hc
     rw [Sig.eval_indexTy, Sig.eval_indexTy] at hR
     obtain rfl := Decode.left_eq hR dI
     refine ⟨(Δ.prefix hk)[c].level + 1, Universe W (Δ.prefix hk)[c].level, ?_, Universe.rel_iff.mpr
@@ -237,7 +237,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x⟩ := ht.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    obtain ⟨_, -, dIdx⟩ := (hlow _ hc).index hΔ hW hc
+    have dIdx := (hlow _ hc).index hΔ hW hc
     rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
     obtain rfl := Decode.left_eq dI dIdx
     rw [Sig.eval_argTy, Sig.eval_argTy] at hR
@@ -254,7 +254,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x, x₁, -⟩ := (ht.valid hΔ hlow hk hpre W hW).diag hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    obtain ⟨_, -, dIdx⟩ := (hlow _ hc).index hΔ hW hc
+    have dIdx := (hlow _ hc).index hΔ hW hc
     rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
     obtain rfl := Decode.left_eq dI dIdx
     obtain rfl := Decode.left_eq hR (by
@@ -280,7 +280,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x⟩ := hu.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    obtain ⟨_, -, dIdx⟩ := (hlow _ hc).index hΔ hW hc
+    have dIdx := (hlow _ hc).index hΔ hW hc
     rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
     obtain rfl := Decode.left_eq dI dIdx
     rw [Sig.eval_argTy, Sig.eval_argTy] at hR
