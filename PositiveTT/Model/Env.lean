@@ -59,3 +59,9 @@ public theorem Env.Differ.trans (h : Env.Differ i ρ σ x y) (h' : Env.Differ i 
 
 public theorem Env.Differ.symm (h : Env.Differ i ρ σ x y) : Env.Differ i σ ρ y x :=
   ⟨h.right, h.left, h.agree.symm⟩
+
+public theorem Env.cons_le (hρ : (ρ₁ : ValEnv n) ≤ ρ₂) (hv : (v₁ : D∞) ≤ v₂) : ρ₁ ∷ v₁ ≤ ρ₂ ∷ v₂ :=
+  fun i => by
+  induction i using Fin.lastCases with
+  | last => simpa [Env.cons] using hv
+  | cast i => simpa [Env.cons] using hρ i

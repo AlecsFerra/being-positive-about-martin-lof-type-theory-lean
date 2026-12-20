@@ -47,6 +47,24 @@ public theorem Dinf.elimFix_congr {ρ₁ : ValEnv n} {ρ₂ : ValEnv m}
     Dinf.elimFix a U E₁ ρ₁ = Dinf.elimFix a U E₂ ρ₂ := by
   simp [Dinf.elimFix, Dinf.methodsTest, hE]
 
+public theorem Dinf.methodsTest_le {E₁ E₂ : Fin a → ValEnv (n + 2) →ₛ D∞} (hE : ∀ k ρ, E₁ k ρ ≤ E₂ k ρ)
+    (ρ : ValEnv n) :
+    Dinf.methodsTest a E₁ ρ ≤ Dinf.methodsTest a E₂ ρ := by
+  simp [Dinf.methodsTest]
+  exact ScottContinuousF.le₂ (Dinf.seqFin a) (fun k => hE k _) le_rfl
+
+public theorem Dinf.elimFix_le {E₁ E₂ : Fin a → ValEnv (n + 2) →ₛ D∞} (hE : ∀ k ρ, E₁ k ρ ≤ E₂ k ρ)
+    (ρ : ValEnv n) :
+    Dinf.elimFix a U E₁ ρ ≤ Dinf.elimFix a U E₂ ρ := by
+  simp [Dinf.elimFix]
+  refine ScottContinuousF.le₁ ScottContinuous.lfp fun g i x => ?_
+  simp
+  refine ScottContinuousF.le₂ (Dinf.dispatchNe a) (fun k v => ?_) le_rfl
+  simp
+  refine le_trans (hE k _) (ScottContinuousF.le₁ (E₂ k) (Env.cons_le le_rfl ?_))
+  exact ScottContinuousF.le₃ (U k) le_rfl
+    (ScottContinuousF.le₂ Dinf.elimFun (Dinf.methodsTest_le hE ρ) le_rfl) le_rfl
+
 section
 set_option hygiene false
 
@@ -71,9 +89,9 @@ public def Tm.eval (Δ : ActionEnv s) : Tm s n → ValEnv n →ₛ D∞
   | J d p => ƛₛ ρ ↦ ⟦ Δ ∣ d ⟧ᵈ ρ ⨾ Dinf.whenRefl (⟦ Δ ∣ p ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ)
   | ⊤̶ => ƛₛ _ ↦ Dinf.top
   | ⋆ => ƛₛ _ ↦ Dinf.star
-  | .topElim d t => ƛₛ ρ ↦ ⟦ Δ ∣ t ⟧ᵈ ρ ⨾ ⟦ Δ ∣ d ⟧ᵈ ρ
+  | .topElim d t => ƛₛ ρ ↦ Dinf.whenStar (⟦ Δ ∣ t ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ)
   | μ c a => ƛₛ ρ ↦ ⟦ Δ ∣ a ⟧ᵈ ρ ⨾ Dinf.mu c (⟦ Δ ∣ a ⟧ᵈ ρ)
-  | .ctor _ k t => ƛₛ ρ ↦ ⟦ Δ ∣ t ⟧ᵈ ρ ⨾ Dinf.inj k (⟦ Δ ∣ t ⟧ᵈ ρ)
+  | .ctor c k t => ƛₛ ρ ↦ ⟦ Δ ∣ t ⟧ᵈ ρ ⨾ Dinf.inj c k (⟦ Δ ∣ t ⟧ᵈ ρ)
   | .elim c a e ix t => ƛₛ ρ ↦ Dinf.methodsTest a (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ ⨾ ⟦ Δ ∣ ix ⟧ᵈ ρ ⨾
       Dinf.elimFix a (Δ c a) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ)
 

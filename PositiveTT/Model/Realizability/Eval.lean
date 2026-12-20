@@ -76,7 +76,7 @@ public def Tm.eval (Δ : DescEnv s) : Tm s n → ValEnv n →ₛ D∞
   | pr₂ p => ƛₛ ρ ↦ Dinf.snd (⟦ Δ ∣ p ⟧ᵈ ρ)
   | .app t₁ t₂ => ƛₛ ρ ↦ Dinf.app (⟦ Δ ∣ t₁ ⟧ᵈ ρ) (⟦ Δ ∣ t₂ ⟧ᵈ ρ)
   | μ c a => ƛₛ ρ ↦ Dinf.mu c (⟦ Δ ∣ a ⟧ᵈ ρ)
-  | .ctor _ k t => ƛₛ ρ ↦ Dinf.inj k (⟦ Δ ∣ t ⟧ᵈ ρ)
+  | .ctor c k t => ƛₛ ρ ↦ Dinf.inj c k (⟦ Δ ∣ t ⟧ᵈ ρ)
   | .elim c a e ix t => ƛₛ ρ ↦
     Dinf.recursor a (Δ c a) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ)
 

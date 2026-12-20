@@ -19,18 +19,16 @@ public instance : CompletePartialOrder ApproxZero where
     all_goals intro x y; cases x; simp
 
 public inductive Tag : Type where
-| univ (ℓ : Nat) | pi            | lam  | sigma
-| pair           | id            | refl
-| mu   (c : Nat) | inj (k : Nat) | top  | star
-| ne
+| univ (ℓ : Nat) | pi              | lam  | sigma
+| pair           | id              | refl | ne
+| mu   (c : Nat) | inj (c k : Nat) | top  | star
 deriving Repr, DecidableEq
 
 @[expose]
 public def Tag.arity : Tag → Nat × Nat
-| univ _ => (0, 0) | pi   => (1, 1) | lam  => (0, 1) | sigma => (1, 1)
-| pair   => (2, 0) | id   => (3, 0) | refl => (0, 0) | mu _  => (1, 0)
-| inj _  => (1, 0) | top  => (0, 0) | star => (0, 0)
-| ne     => (0, 0)
+| univ _ => (0, 0)  | pi   => (1, 1) | lam  => (0, 1) | sigma => (1, 1)
+| pair   => (2, 0)  | id   => (3, 0) | refl => (0, 0) | mu _  => (1, 0)
+| inj _ _ => (1, 0) | top  => (0, 0) | star => (0, 0) | ne    => (0, 0)
 
 public inductive Approx (ρ : Type υ) [ρo : Preorder ρ] where
 | bot : Approx ρ

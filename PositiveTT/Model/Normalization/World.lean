@@ -21,8 +21,8 @@ public noncomputable def Sig.idx (Δ : Sig s) (c : Fin s) (S : World) : PER D∞
 @[expose]
 public noncomputable def Sig.read (Δ : Sig s) (c : Fin s) (S : World) (X : Sig.idx Δ c S →ₚ PER D∞)
     (i x y : D∞) : Prop :=
-  ∃ i', ∃ k : Fin (Δ c).arity, ∃ u u', (i ~ i' ∈ₚ Sig.idx Δ c S) ∧ x = Dinf.inj k u ∧
-    y = Dinf.inj k u' ∧ u ~ u' ∈ₚ Decode.per (S.set c Δ[c].level _ X)
+  ∃ i', ∃ k : Fin (Δ c).arity, ∃ u u', (i ~ i' ∈ₚ Sig.idx Δ c S) ∧ x = Dinf.inj c k u ∧
+    y = Dinf.inj c k u' ∧ u ~ u' ∈ₚ Decode.per (S.set c Δ[c].level _ X)
       (Sig.bodyVal Δ c k (Dinf.strictFam c) i) (Sig.bodyVal Δ c k (Dinf.strictFam c) i')
 
 @[expose]
@@ -82,12 +82,12 @@ public theorem Sig.fix_le (Δ : Sig s) (c : Fin s) (S : World) {X : Sig.idx Δ c
   sInf_le ⟨hX, hc⟩
 
 public theorem Sig.fix_cases {Δ : Sig s} {c : Fin s} {S : World} (h : x ~ y ∈ₚ (Sig.fix Δ c S) i) :
-    (x = Dinf.ne ∧ y = Dinf.ne) ∨ ∃ (k : Nat) (u u' : D∞), x = Dinf.inj k u ∧ y = Dinf.inj k u' := by
-  have tag : ∀ {k k' : Nat} {u u'}, Dinf.inj k u = Dinf.inj k' u' → k = k' := fun e => by
+    (x = Dinf.ne ∧ y = Dinf.ne) ∨ ∃ (k : Nat) (u u' : D∞), x = Dinf.inj c k u ∧ y = Dinf.inj c k u' := by
+  have tag : ∀ {k k' : Nat} {u u'}, Dinf.inj c k u = Dinf.inj c k' u' → k = k' := fun e => by
     simpa using congrArg Dinf.tagOf e
   let T : PER D∞ :=
     { rel x y := (x = Dinf.ne ∧ y = Dinf.ne) ∨
-        ∃ (k : Nat) (u u' : D∞), x = Dinf.inj k u ∧ y = Dinf.inj k u'
+        ∃ (k : Nat) (u u' : D∞), x = Dinf.inj c k u ∧ y = Dinf.inj c k u'
       sym := ⟨fun _ _ h => h.imp (fun ⟨a, b⟩ => ⟨b, a⟩) fun ⟨k, u, u', a, b⟩ => ⟨k, u', u, b, a⟩⟩
       tra := by
         constructor

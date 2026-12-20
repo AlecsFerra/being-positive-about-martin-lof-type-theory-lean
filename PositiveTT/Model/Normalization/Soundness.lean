@@ -57,7 +57,9 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl := Decode.right_eq d₁ d₂
     refine ⟨ℓ, C, ?_, ?_⟩
     · simpa using d₁
-    · simpa [Dinf.seq_of_ne_bot, dTop.ne_bot hW.good r] using x
+    · have hs : ∀ {T : D∞}, (T ~ T ∈ₚ TopRel ∨ T = Dinf.ne) → ∀ y, Dinf.whenStar T y = y := by
+        rintro T (⟨rfl, -⟩ | rfl) y <;> simp
+      simpa [hs r.1, hs r.2] using x
   | .topβ _ hd => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, S, hS, x⟩ := hd.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     refine ⟨_, S, hS, ?_⟩
@@ -362,7 +364,7 @@ public theorem neEnv_get (n : Nat) (i : Fin n) : (neEnv n).get i = Dinf.ne := by
     | zero => simp [neEnv]
     | succ i => simpa [neEnv] using ih i
 
-theorem Models.neEnv {Δ : Sig s} {Γ : Ctx s n} (hΔ : ⊢ Δ) (hW : Δ.Admissible s W)
+public theorem Models.neEnv {Δ : Sig s} {Γ : Ctx s n} (hΔ : ⊢ Δ) (hW : Δ.Admissible s W)
     (hΓ : Δ ⊢ Γ) :
     Δ ⊨[W] neEnv n ≡ neEnv n ∶ Γ := by
   induction hΓ with

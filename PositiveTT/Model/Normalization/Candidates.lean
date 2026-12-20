@@ -24,7 +24,7 @@ public def Shape (R : Tm s m → D n → Prop) : Tm s m → D (n + 1) → Prop
   | .top, x => Approx.tag x = some .top
   | .star, x => Approx.tag x = some .star
   | .mu c _, x => Approx.tag x = some (.mu c)
-  | .ctor _ k u, x => Approx.tag x = some (.inj k) ∧ R u (Approx.getV (.inj k) ⟨0, Nat.one_pos⟩ x)
+  | .ctor c k u, x => Approx.tag x = some (.inj c k) ∧ R u (Approx.getV (.inj c k) ⟨0, Nat.one_pos⟩ x)
   | _, _ => True
 
 @[expose]
@@ -235,7 +235,7 @@ public theorem Cand.refl_inv {Δ : Sig s} (hp : Δ ⊢ (refl : Tm s n) ⊩ P) (h
   exact hp.shape hP (Steps.refl _) 0
 
 public theorem Cand.ctor_inv (ht : Δ ⊢ Tm.ctor c k u ⊩ X) (hX : X ≠ ⊥) :
-    X.tagOf = some (.inj k) ∧ Δ ⊢ u ⊩ Dinf.projV (.inj k) ⟨0, Nat.one_pos⟩ X := by
+    X.tagOf = some (.inj c k) ∧ Δ ⊢ u ⊩ Dinf.projV (.inj c k) ⟨0, Nat.one_pos⟩ X := by
   have sh := ht.shape hX (Steps.refl _)
   exact ⟨(sh 0).1, fun n => (sh n).2⟩
 
@@ -312,7 +312,7 @@ public theorem Cand.mu (ha : Δ ⊢ a ⊩ x) : Δ ⊢ μ c a ⊩ x ⨾ Dinf.mu c
   obtain ⟨_, rfl, -⟩ := Steps.mu_inv ht'
   rfl
 
-public theorem Cand.ctor (hu : Δ ⊢ u ⊩ v) : Δ ⊢ Tm.ctor c k u ⊩ v ⨾ Dinf.inj k v := by
+public theorem Cand.ctor (hu : Δ ⊢ u ⊩ v) : Δ ⊢ Tm.ctor c k u ⊩ v ⨾ Dinf.inj c k v := by
   by_cases hv : v = ⊥
   · simpa [hv] using Cand.bot
   rw [Dinf.seq_of_ne_bot hv]
@@ -392,17 +392,19 @@ public theorem Cand.j (hd : Δ ⊢ d ⊩ x) (hp : Δ ⊢ p ⊩ P) :
   | jPath h => exact ihp _ h hd (hp.steps h.steps)
 
 public theorem Cand.topElim (hd : Δ ⊢ d ⊩ x) (ht : Δ ⊢ t ⊩ T) :
-    Δ ⊢ Tm.topElim d t ⊩ T ⨾ x := by
-  by_cases hv : T ⨾ x = ⊥
+    Δ ⊢ Tm.topElim d t ⊩ Dinf.whenStar T x := by
+  by_cases hv : Dinf.whenStar T x = ⊥
   · exact hv ▸ Cand.bot
-  obtain ⟨hT, hx⟩ := Dinf.seq_ne_bot hv
+  obtain ⟨hT, hw⟩ := Dinf.whenStar_ne_bot hv
+  have hx : x ≠ ⊥ := hw ▸ hv
+  rw [hw]
   refine SN.induction₂
-    (P := fun d t => Δ ⊢ d ⊩ x → Δ ⊢ t ⊩ T → Δ ⊢ Tm.topElim d t ⊩ T ⨾ x)
+    (P := fun d t => Δ ⊢ d ⊩ x → Δ ⊢ t ⊩ T → Δ ⊢ Tm.topElim d t ⊩ x)
     ?_ (hd.sn hx) (ht.sn hT) hd ht
   intro d t _ _ ihd iht hd ht
   refine Cand.expand nofun fun t' hs => ?_
   cases hs with
-  | topElimStar d => exact hd.seq T
+  | topElimStar d => exact hd
   | topElimBase h => exact ihd _ h (hd.steps h.steps) ht
   | topElimTarget h => exact iht _ h hd (ht.steps h.steps)
 

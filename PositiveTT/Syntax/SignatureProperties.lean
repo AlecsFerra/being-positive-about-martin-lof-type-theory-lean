@@ -45,6 +45,8 @@ theorem Tm.comap_subst (τ : Tm s m) (i : Fin m) (θ : Subst m m' s) (r t : Tm s
 @[simp]
 public theorem Sig.decl_code (Δ : Sig s) (c : Fin s) : Δ[c].code = c := rfl
 
+public theorem Sig.decl_arity (Δ : Sig s) (c : Fin s) : Δ[c].arity = (Δ c).arity := rfl
+
 @[simp]
 public theorem Decl.indexTy_subst (D : Decl s) (σ : Subst n m s) :
     (D.indexTy : Tm s n).subst σ = D.indexTy :=

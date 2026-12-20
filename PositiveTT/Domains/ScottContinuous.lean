@@ -285,3 +285,14 @@ public theorem ScottContinuousF.mk_scottContinuous [Preorder E] [Preorder α] [P
     {g : E → α → β} {p : ∀ e, ScottContinuous (g e)} (h : ∀ a, ScottContinuous fun e => g e a) :
     ScottContinuous fun e => ScottContinuousF.mk (g e) (p e) :=
   ScottContinuousF.of_apply₂ h
+
+public theorem ScottContinuousF.le₁ [Preorder α] [Preorder β] (F : α →ₛ β) (h : x₁ ≤ x₂) : F x₁ ≤ F x₂ :=
+  F.monotone h
+
+public theorem ScottContinuousF.le₂ [Preorder α] [Preorder β] [Preorder γ] (F : α →ₛ β →ₛ γ)
+    (hx : x₁ ≤ x₂) (hy : y₁ ≤ y₂) : F x₁ y₁ ≤ F x₂ y₂ :=
+  le_trans (F.monotone hx y₁) ((F x₂).monotone hy)
+
+public theorem ScottContinuousF.le₃ [Preorder α] [Preorder β] [Preorder γ] [Preorder δ]
+    (F : α →ₛ β →ₛ γ →ₛ δ) (hx : x₁ ≤ x₂) (hy : y₁ ≤ y₂) (hz : z₁ ≤ z₂) : F x₁ y₁ z₁ ≤ F x₂ y₂ z₂ :=
+  le_trans (ScottContinuousF.le₂ F hx hy z₁) ((F x₂ y₂).monotone hz)

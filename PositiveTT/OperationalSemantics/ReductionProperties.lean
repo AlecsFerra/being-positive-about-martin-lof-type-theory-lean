@@ -323,3 +323,13 @@ public theorem SN.no_infinite {t : Tm s n} (h : SN Δ t) :
     rintro ⟨f, rfl, hf⟩
     refine ih (f 1) (hf 0) ⟨fun i => f (i + 1), rfl, fun i => ?_⟩
     exact hf (i + 1)
+
+public theorem SN.exists_normal (h : SN Δ t) :
+    ∃ u, (Δ ⊢ t ⟶* u) ∧ ∀ v, ¬ Δ ⊢ u ⟶ v := by
+  induction h with
+  | intro t _ ih =>
+    by_cases hs : ∃ v, Δ ⊢ t ⟶ v
+    · obtain ⟨v, hv⟩ := hs
+      obtain ⟨u, hu, hn⟩ := ih v hv
+      exact ⟨u, Relation.ReflTransGen.head hv hu, hn⟩
+    · exact ⟨t, Relation.ReflTransGen.refl, fun v hv => hs ⟨v, hv⟩⟩

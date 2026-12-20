@@ -108,10 +108,10 @@ theorem Cand.elim {Δ : Sig s} {c : Fin s} {U : Fin a → D∞ →ₛ D∞ →�
       intro j t _ _ ihj iht hj ht
       refine Cand.expand nofun fun t' hs => ?_
       cases hs with
-      | elimCtor κ e j u =>
+      | @elimCtor _ _ _ c₂ κ e j u =>
         obtain ⟨tag, hu⟩ := Cand.ctor_inv ht hT
         have hd : Φ g I T = E κ (ρ ∷ I ∷ U κ I (Dinf.elimFun M g)
-            (Dinf.projV (.inj κ) ⟨0, Nat.one_pos⟩ T)) := by
+            (Dinf.projV (.inj c₂ κ) ⟨0, Nat.one_pos⟩ T)) := by
           rw [hΦ, Dinf.dispatchNe_apply, Dinf.guard_of_tagOf tag nofun]
           simp [Dinf.dispatch, tag]
         rw [hd]
@@ -156,7 +156,7 @@ theorem Cand.fam {Δ : Sig s} (c : Fin s) : Δ ⊢ (ƛ (μ c # 0) : Tm s m) ⊩ 
     simpa [Tm.subst1] using Cand.mu ha
   simpa [Dinf.strictFam] using h
 
-theorem Sig.up_eq (Δ : Sig s) (c : Fin s) (κ : Fin Δ[c].arity) (e : Fin Δ[c].arity → Tm s (m + 2))
+public theorem Sig.up_eq (Δ : Sig s) (c : Fin s) (κ : Fin Δ[c].arity) (e : Fin Δ[c].arity → Tm s (m + 2))
     (j u : Tm s m) :
     Δ[c].up κ e j u = (((Δ c).actionTm κ).embed (Nat.le_of_lt c.isLt)).subst
       ((((Subst.nil.extend (ƛ (μ c # 0))).extend j).extend (Δ[c].recursor e)).extend u) := by

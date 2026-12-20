@@ -192,8 +192,8 @@ public def Dinf.id : D∞ →ₛ D∞ →ₛ D∞ →ₛ D∞ :=
 public def Dinf.refl : D∞ := Dinf.op .refl ⟨[], by rfl⟩ ⟨[], by rfl⟩
 
 @[expose]
-public def Dinf.inj (k : Nat) : D∞ →ₛ D∞ :=
-  ƛₛ[by op_cont] d ↦ Dinf.op (.inj k) ⟨[d], by rfl⟩ ⟨[], by rfl⟩
+public def Dinf.inj (c k : Nat) : D∞ →ₛ D∞ :=
+  ƛₛ[by op_cont] d ↦ Dinf.op (.inj c k) ⟨[d], by rfl⟩ ⟨[], by rfl⟩
 
 @[expose]
 public def Dinf.mu (c : Nat) : D∞ →ₛ D∞ :=
@@ -256,7 +256,7 @@ ctor_lemmas refl : Dinf.refl ↦ .refl
 ctor_lemmas top : Dinf.top ↦ .top
 ctor_lemmas star : Dinf.star ↦ .star
 ctor_lemmas ne : Dinf.ne ↦ .ne
-ctor_lemmas inj (k : Nat) (v : D∞) : Dinf.inj k v ↦ (.inj k)
+ctor_lemmas inj (c k : Nat) (v : D∞) : Dinf.inj c k v ↦ (.inj c k)
 
 public theorem Dinf.tagOf_of_approx {x : D∞} (h : x.approx (n + 1) = .op t v w) : x.tagOf = some t := by
   induction n with
@@ -358,6 +358,18 @@ public theorem Dinf.seq_ne_bot (h : x ⨾ y ≠ ⊥) : x ≠ ⊥ ∧ y ≠ ⊥ :
   · simp [hx] at h
   · simp_all
 
+public theorem Dinf.seq_le (x y : D∞) : x ⨾ y ≤ y := by
+  by_cases hx : x = ⊥
+  · simp [hx]
+  · rw [Dinf.seq_of_ne_bot hx]
+
+public theorem Dinf.tagOf_seq (x y : D∞) :
+    (x ⨾ y).tagOf = if x.tagOf = none then none else y.tagOf := by
+  by_cases hx : x = ⊥
+  · simp [hx]
+  · rw [Dinf.seq_of_ne_bot hx]
+    simp_all
+
 open Classical in
 public theorem Dinf.seq_eq_ite (x y : D∞) : x ⨾ y = if x = ⊥ then ⊥ else y := by
   split_ifs with h <;> simp [h]
@@ -408,6 +420,32 @@ strict_lemmas whenRefl (y : D∞) : Dinf.whenRefl x y
 @[simp]
 public theorem Dinf.whenRefl_refl (y : D∞) : Dinf.whenRefl Dinf.refl y = y := by
   simp [Dinf.whenRefl]
+
+@[expose]
+public def Dinf.whenStar : D∞ →ₛ D∞ →ₛ D∞ :=
+  ƛₛ x y ↦ Dinf.case (fun t => ƛₛ _ ↦ if t = .star ∨ t = .ne then y else ⊥) x
+
+@[simp]
+public theorem Dinf.whenStar_bot (y : D∞) : Dinf.whenStar ⊥ y = ⊥ := by
+  simp [Dinf.whenStar]
+
+@[simp]
+public theorem Dinf.whenStar_star (y : D∞) : Dinf.whenStar Dinf.star y = y := by
+  simp [Dinf.whenStar]
+
+@[simp]
+public theorem Dinf.whenStar_ne (y : D∞) : Dinf.whenStar Dinf.ne y = y := by
+  simp [Dinf.whenStar]
+
+public theorem Dinf.whenStar_ne_bot (h : Dinf.whenStar x y ≠ ⊥) :
+    x ≠ ⊥ ∧ Dinf.whenStar x y = y := by
+  cases ht : x.tagOf with
+  | none => simp [Dinf.whenStar, ht] at h
+  | some t =>
+    refine ⟨fun e => by simp [e] at ht, ?_⟩
+    by_cases hs : t = .star ∨ t = .ne
+    · simp [Dinf.whenStar, ht, hs]
+    · simp [Dinf.whenStar, ht, hs] at h
 
 @[expose]
 public def Approx.get' [CompletePartialOrder ρ] (t : Tag)
@@ -761,15 +799,61 @@ public theorem Dinf.appNe_lam (b : D∞ →ₛ D∞) (a : D∞) : Dinf.appNe (Di
 public theorem Dinf.appNe_seq (a f x : D∞) : Dinf.appNe (a ⨾ f) x = a ⨾ Dinf.appNe f x :=
   Dinf.seq_strict (f := fun f => Dinf.appNe f x) (Dinf.appNe_bot x) a f
 
+public theorem Dinf.projV_of_tagOf (h : x.tagOf = some t') (ht : t' ≠ t) (i : Fin t.arity.1) :
+    Dinf.projV t i x = ⊥ := by
+  apply Dinf.ext; intro n
+  show Approx.getV t i (x.approx (n + 1)) = _
+  rcases e : x.approx (n + 1) with _ | ⟨t'', v, w⟩
+  · rfl
+  · obtain rfl : t'' = t' := Option.some.inj ((Dinf.tagOf_of_approx e).symm.trans h)
+    simp [Approx.get'_op_of_ne ht]
+    rfl
+
+public theorem Dinf.projW_of_tagOf (h : x.tagOf = some t') (ht : t' ≠ t) (j : Fin t.arity.2)
+    (a : D∞) : Dinf.projW t j x a = ⊥ := by
+  have hz : ∀ n, Dinf.appAt t j x a n = ⊥ := fun n => by
+    rw [Dinf.appAt]
+    rcases e : x.approx (n + 1) with _ | ⟨t'', v, w⟩
+    · exact Dinf.emb_bot
+    · obtain rfl : t'' = t' := Option.some.inj ((Dinf.tagOf_of_approx e).symm.trans h)
+      simp [Approx.get'_op_of_ne ht, Dinf.emb_bot]
+  show sSup (Set.range (Dinf.appAt t j x a)) = ⊥
+  rw [show Dinf.appAt t j x a = fun _ => ⊥ from funext hz]
+  rw [Set.range_const]
+  exact (DirectedOn.isLUB_sSup (d := ({⊥} : Set D∞)) (fun x hx y hy => ⟨⊥, rfl, le_of_eq hx, le_of_eq hy⟩)).unique isLUB_singleton
+
+public theorem Dinf.appNe_of_tagOf (h : f.tagOf = some t) (hl : t ≠ .lam) (hn : t ≠ .ne)
+    (a : D∞) : Dinf.appNe f a = ⊥ := by
+  rw [Dinf.appNe_apply, Dinf.guard_of_tagOf h hn]
+  exact Dinf.projW_of_tagOf h hl _ a
+
+public theorem Dinf.fstNe_of_tagOf (h : p.tagOf = some t) (hp : t ≠ .pair) (hn : t ≠ .ne) :
+    Dinf.fstNe p = ⊥ := by
+  rw [Dinf.fstNe_apply, Dinf.guard_of_tagOf h hn]
+  exact Dinf.projV_of_tagOf h hp _
+
+public theorem Dinf.sndNe_of_tagOf (h : p.tagOf = some t) (hp : t ≠ .pair) (hn : t ≠ .ne) :
+    Dinf.sndNe p = ⊥ := by
+  rw [Dinf.sndNe_apply, Dinf.guard_of_tagOf h hn]
+  exact Dinf.projV_of_tagOf h hp _
+
+public theorem Dinf.whenRefl_of_tagOf (h : p.tagOf = some t) (hr : t ≠ .refl) (hn : t ≠ .ne)
+    (y : D∞) : Dinf.whenRefl p y = ⊥ := by
+  simp [Dinf.whenRefl, h, hr, hn]
+
+public theorem Dinf.whenStar_of_tagOf (h : p.tagOf = some t) (hs : t ≠ .star) (hn : t ≠ .ne)
+    (y : D∞) : Dinf.whenStar p y = ⊥ := by
+  simp [Dinf.whenStar, h, hs, hn]
+
 @[expose]
 public def Dinf.dispatch (a : Nat) : (Fin a → D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ := by
   refine ƛₛ[?_] h ↦ Dinf.case fun t => match t with
-    | .inj k => if hk : k < a then ƛₛ x ↦ h ⟨k, hk⟩ (Dinf.projV (.inj k) ⟨0, Nat.one_pos⟩ x)
+    | .inj c k => if hk : k < a then ƛₛ x ↦ h ⟨k, hk⟩ (Dinf.projV (.inj c k) ⟨0, Nat.one_pos⟩ x)
       else ƛₛ _ ↦ ⊥
     | _ => ƛₛ _ ↦ ⊥
   refine ScottContinuous.comp (ScottContinuous.of_apply₂ fun t => ?_) (Dinf.case).scottContinuous
   cases t with
-  | inj k =>
+  | inj c k =>
     by_cases hk : k < a
     · simp only [hk, dite_true]
       fun_prop
@@ -777,8 +861,8 @@ public def Dinf.dispatch (a : Nat) : (Fin a → D∞ →ₛ D∞) →ₛ D∞ �
   | _ => fun_prop
 
 @[simp]
-public theorem Dinf.dispatch_inj (h : Fin a → D∞ →ₛ D∞) (k : Fin a) (v : D∞) :
-    Dinf.dispatch a h (Dinf.inj k v) = h k v := by
+public theorem Dinf.dispatch_inj (h : Fin a → D∞ →ₛ D∞) (c : Nat) (k : Fin a) (v : D∞) :
+    Dinf.dispatch a h (Dinf.inj c k v) = h k v := by
   simp [Dinf.dispatch, k.isLt]
   exact congrArg (h k) Dinf.projV_op
 
@@ -792,9 +876,16 @@ public theorem Dinf.dispatchNe_apply (h : Fin a → D∞ →ₛ D∞) (d : D∞)
 strict_lemmas dispatchNe (h : Fin a → D∞ →ₛ D∞) : Dinf.dispatchNe a h x
 
 @[simp]
-public theorem Dinf.dispatchNe_inj (h : Fin a → D∞ →ₛ D∞) (k : Fin a) (v : D∞) :
-    Dinf.dispatchNe a h (Dinf.inj k v) = h k v := by
-  simp [Dinf.dispatchNe, Dinf.guard_of_tagOf (Dinf.tagOf_inj k v)]
+public theorem Dinf.dispatchNe_inj (h : Fin a → D∞ →ₛ D∞) (c : Nat) (k : Fin a) (v : D∞) :
+    Dinf.dispatchNe a h (Dinf.inj c k v) = h k v := by
+  simp [Dinf.dispatchNe, Dinf.guard_of_tagOf (Dinf.tagOf_inj c k v)]
+
+public theorem Dinf.dispatchNe_of_tagOf (h : x.tagOf = some t) (hn : t ≠ .ne)
+    (hi : ∀ c k, t = .inj c k → a ≤ k) (g : Fin a → D∞ →ₛ D∞) : Dinf.dispatchNe a g x = ⊥ := by
+  rw [Dinf.dispatchNe_apply, Dinf.guard_of_tagOf h hn]
+  cases t with
+  | inj c k => simp [Dinf.dispatch, h, Nat.not_lt.mpr (hi c k rfl)]
+  | _ => simp [Dinf.dispatch, h]
 
 @[simp]
 public theorem Dinf.univ_inj : Dinf.univ ℓ = Dinf.univ ℓ' ↔ ℓ = ℓ' := by
@@ -880,9 +971,9 @@ theorem Dinf.graphLeaf_of_tagOf (h : y.tagOf = some t) (ht : t ≠ .pair) (r : D
     (d : D∞) : Dinf.graphLeaf r d y = Dinf.pair y (r d y) := by
   simp [Dinf.graphLeaf, Dinf.unlessPair_of_tagOf h ht]
 
-public theorem Dinf.graphLeaf_inj (r : D∞ →ₛ D∞ →ₛ D∞) (d : D∞) (j : Nat) (u : D∞) :
-    Dinf.graphLeaf r d (Dinf.inj j u) = Dinf.pair (Dinf.inj j u) (r d (Dinf.inj j u)) :=
-  Dinf.graphLeaf_of_tagOf (Dinf.tagOf_inj j u) (by simp) r d
+public theorem Dinf.graphLeaf_inj (r : D∞ →ₛ D∞ →ₛ D∞) (d : D∞) (c j : Nat) (u : D∞) :
+    Dinf.graphLeaf r d (Dinf.inj c j u) = Dinf.pair (Dinf.inj c j u) (r d (Dinf.inj c j u)) :=
+  Dinf.graphLeaf_of_tagOf (Dinf.tagOf_inj c j u) (by simp) r d
 
 public theorem Dinf.graphLeaf_idem (r : D∞ →ₛ D∞ →ₛ D∞) (d d' y : D∞) :
     Dinf.graphLeaf r d' (Dinf.graphLeaf r d y) = Dinf.graphLeaf r d y := by
@@ -909,9 +1000,9 @@ public theorem Dinf.graphLeafNe_pair (r : D∞ →ₛ D∞ →ₛ D∞) (d a b :
     Dinf.graphLeafNe r d (Dinf.pair a b) = Dinf.pair a b :=
   Dinf.graphLeafNe_of_pair (Dinf.tagOf_pair a b) r d
 
-public theorem Dinf.graphLeafNe_inj (r : D∞ →ₛ D∞ →ₛ D∞) (d : D∞) (j : Nat) (u : D∞) :
-    Dinf.graphLeafNe r d (Dinf.inj j u) = Dinf.pair (Dinf.inj j u) (r d (Dinf.inj j u)) := by
-  simp [Dinf.graphLeafNe, Dinf.guard_of_tagOf (Dinf.tagOf_inj j u), Dinf.graphLeaf_inj]
+public theorem Dinf.graphLeafNe_inj (r : D∞ →ₛ D∞ →ₛ D∞) (d : D∞) (c j : Nat) (u : D∞) :
+    Dinf.graphLeafNe r d (Dinf.inj c j u) = Dinf.pair (Dinf.inj c j u) (r d (Dinf.inj c j u)) := by
+  simp [Dinf.graphLeafNe, Dinf.guard_of_tagOf (Dinf.tagOf_inj c j u), Dinf.graphLeaf_inj]
 
 public theorem Dinf.graphLeafNe_idem (r : D∞ →ₛ D∞ →ₛ D∞) (d d' y : D∞) :
     Dinf.graphLeafNe r d' (Dinf.graphLeafNe r d y) = Dinf.graphLeafNe r d y := by
@@ -964,8 +1055,8 @@ public theorem Dinf.pair_getV (p q : D∞) (n : Nat) :
     rw [Approx.get'_op]
     rfl
 
-public theorem Dinf.inj_getV (k : Nat) (v : D∞) (n : Nat) :
-    Approx.getV (.inj k) ⟨0, Nat.one_pos⟩ ((Dinf.inj k v).approx (n + 1)) = v.approx n := by
-  show Approx.get' (.inj k) _ (Approx.op (.inj k) _ _) = _
+public theorem Dinf.inj_getV (c k : Nat) (v : D∞) (n : Nat) :
+    Approx.getV (.inj c k) ⟨0, Nat.one_pos⟩ ((Dinf.inj c k v).approx (n + 1)) = v.approx n := by
+  show Approx.get' (.inj c k) _ (Approx.op (.inj c k) _ _) = _
   rw [Approx.get'_op]
   rfl

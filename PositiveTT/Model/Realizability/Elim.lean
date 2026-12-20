@@ -755,7 +755,7 @@ theorem Sig.ElimData.tot_leaf {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   obtain ⟨_, _, _, _, entry, -, -, -, rfl⟩ := DecodeAt.mu_left dom
   cases (h.adm.fixed (Fin.castLE hk c) c.isLt).symm.trans entry
   obtain ⟨j, u, eu⟩ := Sig.fix_tagged (PER.symm _ xy.1)
-  have hp := Dinf.tagOf_of_fst (eu ▸ Dinf.tagOf_inj j u : (Dinf.fst y).tagOf = some (.inj j))
+  have hp := Dinf.tagOf_of_fst (eu ▸ Dinf.tagOf_inj _ j u : (Dinf.fst y).tagOf = some (.inj _ j))
   exact Dinf.graphLeaf_of_pair hp r d'
 
 theorem Sig.ElimData.closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k}

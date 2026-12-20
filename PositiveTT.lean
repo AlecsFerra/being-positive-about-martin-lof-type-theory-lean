@@ -21,6 +21,7 @@ public import PositiveTT.Examples.Hyperfunctions
 public import PositiveTT.Related.Fu
 public import PositiveTT.Model.Realizability.Consistency
 public import PositiveTT.Model.Normalization.Normalization
+public import PositiveTT.Model.Normalization.Canonicity
 
 
 -- # Headline theorems
@@ -49,6 +50,15 @@ public theorem strong_normalization (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
     (h : Δ ∣ Γ ⊢ t ∶ τ) : SN Δ t :=
   Normalization.DefEq.sn hΔ hΓ h
 #print axioms strong_normalization
+
+-- ## Canonicity
+-- A closed term of an inductive type reduces to a constructor of the
+-- same type. The proof uses strong normalization and the strict model
+-- with neutrals
+public theorem canonicity (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
+    ∃ k u, Δ ⊢ t ⟶* Tm.ctor c k u :=
+  Normalization.DefEq.canonicity hΔ h
+#print axioms canonicity
 
 -- ## Refutability of weak excluded middle, global choice and excluded middle
 -- [Coquand and Paulin-Mohring, 1990] show that non-strictly positive

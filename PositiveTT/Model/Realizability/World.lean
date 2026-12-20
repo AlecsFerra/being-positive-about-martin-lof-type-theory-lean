@@ -22,8 +22,8 @@ public noncomputable def Sig.idx (Δ : Sig s) (c : Fin s) (S : World) : PER D∞
 @[expose]
 public noncomputable def Sig.read (Δ : Sig s) (c : Fin s) (S : World) (X : Δ.idx c S →ₚ PER D∞)
     (i x y : D∞) : Prop :=
-  ∃ i', ∃ j : Fin (Δ c).arity, ∃ u u', (i ~ i' ∈ₚ Δ.idx c S) ∧ x = Dinf.inj j u ∧
-    y = Dinf.inj j u' ∧ u ~ u' ∈ₚ Decode.per (S.set c Δ[c].level _ X)
+  ∃ i', ∃ j : Fin (Δ c).arity, ∃ u u', (i ~ i' ∈ₚ Δ.idx c S) ∧ x = Dinf.inj c j u ∧
+    y = Dinf.inj c j u' ∧ u ~ u' ∈ₚ Decode.per (S.set c Δ[c].level _ X)
       (Δ.bodyVal c j (Dinf.fam c) i) (Δ.bodyVal c j (Dinf.fam c) i')
 
 @[expose]

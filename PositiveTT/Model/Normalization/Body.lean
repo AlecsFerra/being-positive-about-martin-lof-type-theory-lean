@@ -282,7 +282,7 @@ public theorem Sig.fix_intro {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.So
     (r : i ~ i' ∈ₚ Sig.idx Δ c (Δ.stage c W))
     (h : ⊨[W] Sig.bodyVal Δ c j (Dinf.strictFam c) i ∼ Sig.bodyVal Δ c j (Dinf.strictFam c) i' ∈[K] R)
     (x : u ~ u' ∈ₚ R) :
-    Dinf.inj j u ~ Dinf.inj j u' ∈ₚ (Sig.fix Δ c (Δ.stage c W)) i := by
+    Dinf.inj c j u ~ Dinf.inj c j u' ∈ₚ (Sig.fix Δ c (Δ.stage c W)) i := by
   obtain ⟨R', d⟩ := ih.body_set hΔ hW hc j _ (Sig.fix_good Δ c _) (.inl rfl) le_rfl r
   obtain rfl := Decode.left_eq h (Sig.fix_extend hW hc d)
   refine Sig.fix_closed hΔ ih hW hc i _ _ ⟨i', j, u, u', r, rfl, rfl, ?_⟩
@@ -337,8 +337,8 @@ public theorem Sig.recFn_apply (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 
 public theorem Sig.recVal_fix (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n)
-    (j : Fin (Δ.prefix hk)[c].arity) (d v : D∞) :
-    Sig.recVal Δ hk c e ρ d (Dinf.inj j v) = ⟦ Δ ∣ e j ⟧ᵈ (ρ ∷ d ∷
+    (j : Fin (Δ.prefix hk)[c].arity) {c' : Nat} (d v : D∞) :
+    Sig.recVal Δ hk c e ρ d (Dinf.inj c' j v) = ⟦ Δ ∣ e j ⟧ᵈ (ρ ∷ d ∷
       ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺ (∅ ∷ Dinf.strictFam c ∷ d) (Sig.recFn Δ hk c e ρ) v) := by
   rw [Sig.recVal, Dinf.elimFix_eq, Dinf.dispatchNe_inj]
   simp only [ScottContinuousF.mk_lam_apply, Sig.actions_sem]
@@ -394,7 +394,7 @@ public theorem Sig.eval_methodTy (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (P : Tm k (n + 2)) (ρ : ValEnv n) (d v : D∞) :
     ⟦ Δ ∣ (Δ.prefix hk)[c].methodTy j P ⟧ᵈ (ρ ∷ d ∷ v) = ⟦ Δ ∣ P ⟧ᵈ (ρ ∷ d ∷
       (⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ d) (Dinf.callNe Dinf.star) v ⨾
-        Dinf.inj j (⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ d)
+        Dinf.inj c j (⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ d)
           (Dinf.callNe Dinf.star) v))) := by
   rw [Sig.eval_methodTy_ctor]
   simp [Sig.eval_down]

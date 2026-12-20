@@ -1139,7 +1139,7 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
       constructor
       · simpa using (show _ ∧ _ from hp).1
       · simpa using (show _ ∧ _ from hp).2
-    · have yG : Dinf.inj kk v' ~ Dinf.inj kk v' ∈ₚ G d' := G.congr rd ▸ PER.refl_right _ xy
+    · have yG : Dinf.inj c₀ kk v' ~ Dinf.inj c₀ kk v' ∈ₚ G d' := G.congr rd ▸ PER.refl_right _ xy
       rw [recEq g d' _ _ (I.refl_right rd) yG,
         Dinf.seq_of_ne_bot (by simp), Dinf.seq_of_ne_bot (recDef g d' _ _ (I.refl_right rd) yG)]
       simp only [L, Dinf.graphLeafNe_pair, Dinf.graphLeafNe_inj]
@@ -1175,7 +1175,7 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
   have hSG : (S.set c₀ lv I G).Good := hS.set gG _ _
   have cm₁ := Tm.comap_map _ hset hSG (hgDef a) rfl rfl dG (.inl pos) _ _ mG
   have cm₂ := Tm.comap_map _ hset hSG (hgDef b) rfl rfl dG.symm (.inl pos) _ _ (RG.symm mG)
-  have fixIn : ∀ {z z'}, z ~ z' ∈ₚ RG → Dinf.inj j z ~ Dinf.inj j z' ∈ₚ Sig.fix Δ c₀ S i₀ := by
+  have fixIn : ∀ {z z'}, z ~ z' ∈ₚ RG → Dinf.inj c₀ j z ~ Dinf.inj c₀ j z' ∈ₚ Sig.fix Δ c₀ S i₀ := by
     intro z z' hz
     obtain ⟨RB, dB, mB⟩ := Sig.read_fix hΔ ih hW hc gG fixG j i₀₁ i₀₁ i₀₁
       (by rw [Decode.per_eq dG]; exact hz)
@@ -1245,7 +1245,7 @@ public theorem Sig.eval_etaMethods (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (κ : Fin (Δ.prefix hk)[c].arity) (ρ : ValEnv n) (d v : D∞) :
     ⟦ Δ ∣ Sig.etaMethods Δ hk c κ ⟧ᵈ (ρ ∷ d ∷ v) =
       ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body κ ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ d) (Dinf.callNe Dinf.star) v ⨾
-        Dinf.inj κ (⟦ Δ ∣ (Δ (Fin.castLE hk c)).body κ ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ d)
+        Dinf.inj c κ (⟦ Δ ∣ (Δ (Fin.castLE hk c)).body κ ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ d)
           (Dinf.callNe Dinf.star) v) := by
   simp [Sig.etaMethods, Sig.eval_down]
 
@@ -1316,7 +1316,7 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
   have hset : (S.set (Fin.castLE hk c) Δ[Fin.castLE hk c].level I G) (Fin.castLE hk c) = some ⟨Δ[Fin.castLE hk c].level, I, G⟩ := by
     simp [World.set_apply]
   have hSG : (S.set (Fin.castLE hk c) Δ[Fin.castLE hk c].level I G).Good := hS.set gG _ _
-  have fixIn : ∀ {z z'}, z ~ z' ∈ₚ RG → Dinf.inj j z ~ Dinf.inj j z' ∈ₚ Sig.fix Δ (Fin.castLE hk c) S i₀ := by
+  have fixIn : ∀ {z z'}, z ~ z' ∈ₚ RG → Dinf.inj (Fin.castLE hk c) j z ~ Dinf.inj (Fin.castLE hk c) j z' ∈ₚ Sig.fix Δ (Fin.castLE hk c) S i₀ := by
     intro z z' hz
     obtain ⟨RB, dB, mB⟩ := Sig.read_fix hΔ ih hW hc gG fixG j i₀₁ i₀₁ i₀₁
       (by rw [Decode.per_eq dG]; exact hz)

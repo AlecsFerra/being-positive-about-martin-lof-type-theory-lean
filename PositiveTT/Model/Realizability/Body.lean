@@ -30,8 +30,8 @@ public noncomputable def Sig.recVal (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 
 public theorem Sig.recVal_fix (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n)
-    (j : Fin (Δ.prefix hk)[c].arity) (d v : D∞) :
-    Δ.recVal hk c e ρ d (Dinf.inj j v)
+    (j : Fin (Δ.prefix hk)[c].arity) {c' : Nat} (d v : D∞) :
+    Δ.recVal hk c e ρ d (Dinf.inj c' j v)
       = ⟦ Δ ∣ e j ⟧ᵈ (ρ ∷ d ∷ ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ Fin.last 1 ⟧⁺
           (∅ ∷ Dinf.fam c ∷ d) (Δ.recVal hk c e ρ) v) := by
   rw [Sig.recVal, Dinf.recursor_fix, Dinf.dispatch_inj]
@@ -93,7 +93,7 @@ public theorem Sig.eval_methodTy (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity)
     (P : Tm k (n + 2)) (ρ : ValEnv n) (d v : D∞) :
     ⟦ Δ ∣ (Δ.prefix hk)[c].methodTy j P ⟧ᵈ (ρ ∷ d ∷ v)
-      = ⟦ Δ ∣ P ⟧ᵈ (ρ ∷ d ∷ Dinf.inj j
+      = ⟦ Δ ∣ P ⟧ᵈ (ρ ∷ d ∷ Dinf.inj c j
           (⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ Fin.last 1 ⟧⁻ (∅ ∷ Dinf.fam c ∷ d)
             (Dinf.call Dinf.star) v)) := by
   rw [Decl.methodTy, Tm.eval_subst2, Tm.eval_weakenUnder2]
@@ -305,7 +305,7 @@ public theorem Sig.fix_intro {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.So
     (r : i ~ i' ∈ₚ Δ.idx c (Δ.stage c W))
     (h : ⊨[W] Δ.bodyVal c j (Dinf.fam c) i ∼ Δ.bodyVal c j (Dinf.fam c) i' ∈[K] R)
     (x : u ~ u' ∈ₚ R) :
-    Dinf.inj j u ~ Dinf.inj j u' ∈ₚ (Δ.fix c (Δ.stage c W)) i := by
+    Dinf.inj c j u ~ Dinf.inj c j u' ∈ₚ (Δ.fix c (Δ.stage c W)) i := by
   have := c.isLt
   have fresh : W.Fresh c c.val := .inl rfl
   obtain ⟨sv, lev⟩ := Δ.stageLike_set hW.levels fresh _ (Δ.fix c (Δ.stage c W))
@@ -339,9 +339,9 @@ public theorem Sig.read_fix {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sou
   exact ⟨RB, Sig.fix_extend hW hc dB, mFix⟩
 
 public theorem Sig.fix_tagged {Δ : Sig s} {c : Fin s} {S : World}
-    (h : x ~ y ∈ₚ (Δ.fix c S) i) : ∃ j u, x = Dinf.inj j u := by
+    (h : x ~ y ∈ₚ (Δ.fix c S) i) : ∃ j u, x = Dinf.inj c j u := by
   let T : PER D∞ :=
-    { rel x y := (∃ j u, x = Dinf.inj j u) ∧ ∃ j u, y = Dinf.inj j u
+    { rel x y := (∃ j u, x = Dinf.inj c j u) ∧ ∃ j u, y = Dinf.inj c j u
       sym := ⟨fun _ _ h => ⟨h.2, h.1⟩⟩
       tra := ⟨fun _ _ _ h h' => ⟨h.1, h'.2⟩⟩ }
   have closed : Δ.Closed c S (PERRespND.const _ T) := by
