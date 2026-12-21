@@ -4,46 +4,268 @@ public import PositiveTT.Syntax.Signature
 public import Mathlib.Data.Nat.Basic
 import PositiveTT.Syntax.SyntaxProperties
 
-public theorem Tm.map_comap_subst (τ : Tm s m) (i : Fin m) (θ : Subst m m' s) (r t : Tm s m')
-    (σ : Subst m' k s) :
-    (τ.map i θ r t).subst σ = τ.map i (θ.comp σ) (r.subst σ) (t.subst σ) ∧
-      (τ.comap i θ r t).subst σ = τ.comap i (θ.comp σ) (r.subst σ) (t.subst σ) := by
-  induction τ generalizing m' k t with
-  | app f a =>
-    cases f with
-    | var x => by_cases hx : x = i <;> simp [hx]
-    | _ => exact ⟨rfl, rfl⟩
-  | pi τ υ ihτ ihυ => simp [ihτ, ihυ, Subst.weaken_comp_lift, Subst.lift_comp]
-  | sigma τ υ ihτ ihυ => simp [ihτ, ihυ]
-  | _ => exact ⟨rfl, rfl⟩
+@[simp]
+public theorem Polarity.flip_flip (p : Polarity) : p.flip.flip = p := by
+  cases p <;> rfl
 
-public theorem Tm.map_comap_embed (h : s ≤ s') (τ : Tm s m) (i : Fin m) (θ : Subst m m' s)
+@[simp]
+public theorem Polarity.select_flip (p : Polarity) (x y : α) :
+    p.flip.select x y = p.select y x := by
+  cases p <;> rfl
+
+@[simp]
+public theorem Polarity.select_same (p : Polarity) (x : α) : p.select x x = x := by
+  cases p <;> rfl
+
+@[simp]
+public theorem Polarity.select_weaken (p : Polarity) (x y : Tm s n) :
+    ⇡ (p.select x y) = p.select (⇡ x) (⇡ y) := by
+  cases p <;> rfl
+
+@[simp]
+public theorem Polarity.select_fam_weaken (p : Polarity) (f g : FamMap s n) :
+    (p.select f g).weaken = p.select f.weaken g.weaken := by
+  cases p <;> rfl
+
+@[simp]
+public theorem FamMap.apply_subst (f : FamMap s n) (σ : Subst n m s) (a u : Tm s n) :
+    (f.apply a u).subst σ = (f.subst σ).apply (a.subst σ) (u.subst σ) := by
+  induction f generalizing u <;> simp_all
+
+@[simp]
+public theorem FamMap.apply_rename (f : FamMap s n) (r : Ren n m) (a u : Tm s n) :
+    (f.apply a u).rename r = (f.rename r).apply (a.rename r) (u.rename r) := by
+  induction f generalizing u <;> simp_all
+
+@[simp]
+public theorem FamMap.rename_succ (f : FamMap s n) : f.rename Ren.succ = f.weaken := by
+  induction f <;> simp_all [Tm.weaken]
+
+@[simp]
+public theorem FamMap.apply_weaken (f : FamMap s n) (a u : Tm s n) :
+    ⇡ (f.apply a u) = f.weaken.apply (⇡ a) (⇡ u) := by
+  rw [Tm.weaken, FamMap.apply_rename, FamMap.rename_succ]
+
+@[simp]
+public theorem FamMap.apply_embed (f : FamMap s n) (h : s ≤ s') (a u : Tm s n) :
+    (f.apply a u).embed h = (f.embed h).apply (a.embed h) (u.embed h) := by
+  induction f generalizing u <;> simp_all
+
+public theorem FamMap.rename_eq_subst (f : FamMap s n) (r : Ren n m) :
+    f.rename r = f.subst (Subst.ren r) := by
+  induction f <;> simp_all [Tm.rename_eq_subst]
+
+@[simp]
+public theorem FamMap.weaken_rename (f : FamMap s n) (r : Ren n m) :
+    f.weaken.rename r.lift = (f.rename r).weaken := by
+  induction f <;> simp_all
+
+@[simp]
+public theorem FamMap.weaken_subst (f : FamMap s n) (σ : Subst n m s) :
+    f.weaken.subst σ.lift = (f.subst σ).weaken := by
+  induction f <;> simp_all
+
+@[simp]
+public theorem FamMap.weaken_embed (f : FamMap s n) (h : s ≤ s') :
+    f.weaken.embed h = (f.embed h).weaken := by
+  induction f <;> simp_all
+
+@[simp]
+public theorem FamMap.weaken_subst_single (f : FamMap s n) (u : Tm s n) :
+    f.weaken.subst (Subst.single u) = f := by
+  induction f <;> simp_all
+
+@[simp]
+public theorem FamMap.weaken_subst_head (f : FamMap s n) (u : Tm s (n + 1)) :
+    f.weaken.subst (Subst.head u) = f.weaken := by
+  induction f <;> simp_all
+
+@[simp]
+public theorem FamMap.weaken_weaken_subst_double (f : FamMap s n) (a b : Tm s n) :
+    f.weaken.weaken.subst (Subst.double a b) = f := by
+  induction f <;> simp_all [Subst.double]
+
+public theorem Tm.act_of_not_hasVar (p : Polarity) (B : Tm s (m + 1))
+    (θ : Subst m m' s) (f : FamMap s m') (t : Tm s m') (h : B.hasVar (Fin.last m) = false) :
+    B.act p θ f t = t := by
+  cases B with
+  | app g a =>
+    cases p with
+    | neg => rfl
+    | pos =>
+      cases g with
+      | var x =>
+        have hx : x ≠ Fin.last m := by simpa using (Bool.or_eq_false_iff.mp h).1
+        simp [hx]
+      | _ => rfl
+  | pi τ υ =>
+    simp only [Tm.hasVar, Fin.succ_last] at h
+    simp [h]
+  | sigma τ υ =>
+    simp only [Tm.hasVar, Fin.succ_last] at h
+    simp [h]
+  | _ => rfl
+
+@[simp]
+public theorem Tm.act_rename_castSucc (p : Polarity) (A : Tm s m)
+    (θ : Subst m m' s) (f : FamMap s m') (t : Tm s m') :
+    (A.rename Ren.castSucc).act p θ f t = t :=
+  Tm.act_of_not_hasVar p _ θ f t (Tm.hasVar_castSucc A)
+
+@[simp]
+public theorem Tm.act_subst (p : Polarity) (B : Tm s (m + 1)) (θ : Subst m m' s)
+    (f : FamMap s m') (t : Tm s m') (σ : Subst m' k s) :
+    (B.act p θ f t).subst σ = B.act p (θ.comp σ) (f.subst σ) (t.subst σ) := by
+  cases B with
+  | app g a =>
+    cases p with
+    | neg => rfl
+    | pos =>
+      cases g with
+      | var x =>
+        simp only [Tm.act_app_var]
+        split <;> cases ha : a.strengthenLast? <;> simp
+      | _ => rfl
+  | pi τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false => simp [hb]
+    | true =>
+      simp [hb, Tm.act_subst _ τ, Tm.act_subst _ υ, Subst.lift_comp, Subst.weaken_comp_lift]
+  | sigma τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false => simp [hb]
+    | true => simp [hb, Tm.act_subst _ τ, Tm.act_subst _ υ]
+  | _ => rfl
+
+@[simp]
+public theorem Tm.act_rename (p : Polarity) (B : Tm s (m + 1)) (θ : Subst m m' s)
+    (f : FamMap s m') (t : Tm s m') (r : Ren m' k) :
+    (B.act p θ f t).rename r =
+      B.act p (θ.comp (Subst.ren r)) (f.rename r) (t.rename r) := by
+  rw [Tm.rename_eq_subst, Tm.act_subst, FamMap.rename_eq_subst, ← Tm.rename_eq_subst]
+
+@[simp]
+public theorem Tm.weaken_act (p : Polarity) (B : Tm s (m + 1)) (θ : Subst m m' s)
+    (f : FamMap s m') (t : Tm s m') :
+    ⇡ (B.act p θ f t) = B.act p θ.weaken f.weaken (⇡ t) := by
+  rw [Tm.weaken, Tm.act_rename, Subst.comp_ren_succ, FamMap.rename_succ]
+
+@[simp]
+public theorem Tm.act_embed (h : s ≤ s') (p : Polarity) (B : Tm s (m + 1))
+    (θ : Subst m m' s) (f : FamMap s m') (t : Tm s m') :
+    (B.act p θ f t).embed h =
+      (B.embed h).act p (θ.embed h) (f.embed h) (t.embed h) := by
+  cases B with
+  | app g a =>
+    cases p with
+    | neg => rfl
+    | pos =>
+      cases g with
+      | var x =>
+        simp only [Tm.act_app_var, Tm.embed, Tm.strengthenLast?_embed]
+        split <;> cases ha : a.strengthenLast? <;> simp
+      | _ => rfl
+  | pi τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false => simp [hb]
+    | true => simp [hb, Tm.act_embed h _ τ, Tm.act_embed h _ υ]
+  | sigma τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false => simp [hb]
+    | true => simp [hb, Tm.act_embed h _ τ, Tm.act_embed h _ υ]
+  | _ => rfl
+
+public theorem Tm.act_rename_liftLast (r : Ren m k) (p : Polarity) (B : Tm s (m + 1))
+    (θ : Subst k m' s) (f : FamMap s m') (t : Tm s m') :
+    (B.rename r.liftLast).act p θ f t = B.act p ((Subst.ren r).comp θ) f t := by
+  cases B with
+  | app g a =>
+    cases p with
+    | neg => rfl
+    | pos =>
+      cases g with
+      | var x =>
+        induction x using Fin.lastCases with
+        | last => cases ha : a.strengthenLast? <;> simp [ha]
+        | cast j =>
+          have hne : (r j).castSucc ≠ Fin.last k := fun e =>
+            Nat.ne_of_lt (r j).isLt (congrArg Fin.val e)
+          have hne' : j.castSucc ≠ Fin.last m := fun e =>
+            Nat.ne_of_lt j.isLt (congrArg Fin.val e)
+          simp [hne, hne']
+      | _ => rfl
+  | pi τ υ =>
+    have hwk : (Subst.ren r).comp θ.weaken = ((Subst.ren r).comp θ).weaken := rfl
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false =>
+      simp only [Tm.rename, Tm.act_pi, Ren.liftLast_lift, Tm.hasVar_rename_liftLast, hb,
+        Bool.false_eq_true, ↓reduceIte]
+    | true =>
+      simp only [Tm.rename, Tm.act_pi, Ren.liftLast_lift, Tm.hasVar_rename_liftLast, hb, ↓reduceIte]
+      rw [Tm.act_rename_liftLast r.lift p υ, Tm.act_rename_liftLast r p.flip τ,
+        Subst.ren_comp_lift, hwk]
+  | sigma τ υ =>
+    have hext : ∀ u, (Subst.ren r.lift).comp (θ.extend u) = ((Subst.ren r).comp θ).extend u := by
+      intro u; funext j; induction j using Fin.cases <;> rfl
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false =>
+      simp only [Tm.rename, Tm.act_sigma, Ren.liftLast_lift, Tm.hasVar_rename_liftLast, hb,
+        Bool.false_eq_true, ↓reduceIte]
+    | true =>
+      simp only [Tm.rename, Tm.act_sigma, Ren.liftLast_lift, Tm.hasVar_rename_liftLast, hb, ↓reduceIte]
+      rw [Tm.act_rename_liftLast r p τ, Tm.act_rename_liftLast r.lift p υ, hext]
+  | _ => rfl
+
+public theorem Tm.act_weaken (p : Polarity) (B : Tm s (m + 1)) (θ : Subst (m + 1) m' s)
+    (f : FamMap s m') (t : Tm s m') :
+    (⇡ B).act p θ f t = B.act p ((Subst.ren Ren.succ).comp θ) f t := by
+  simpa [Tm.weaken] using Tm.act_rename_liftLast Ren.succ p B θ f t
+
+@[simp]
+public theorem Tm.act_weaken_lift (p : Polarity) (B : Tm s (m + 1)) (θ : Subst m m' s)
+    (f : FamMap s (m' + 1)) (t : Tm s (m' + 1)) :
+    (⇡ B).act p θ.lift f t = B.act p θ.weaken f t := by
+  rw [Tm.act_weaken]
+  rfl
+
+@[simp]
+public theorem Tm.act_weaken_extend (p : Polarity) (B : Tm s (m + 1)) (θ : Subst m m' s)
+    (u : Tm s m') (f : FamMap s m') (t : Tm s m') :
+    (⇡ B).act p (θ.extend u) f t = B.act p θ f t := by
+  rw [Tm.act_weaken]
+  rfl
+
+@[simp]
+public theorem Tm.map_subst (τ : Tm s (m + 1)) (θ : Subst m m' s) (r t : Tm s m')
+    (σ : Subst m' k s) :
+    (τ.map θ r t).subst σ = τ.map (θ.comp σ) (r.subst σ) (t.subst σ) := by
+  simp [Tm.map]
+
+@[simp]
+public theorem Tm.comap_subst (τ : Tm s (m + 1)) (θ : Subst m m' s) (t : Tm s m')
+    (σ : Subst m' k s) :
+    (τ.comap θ t).subst σ = τ.comap (θ.comp σ) (t.subst σ) := by
+  simp [Tm.comap]
+
+@[simp]
+public theorem Tm.map_embed (h : s ≤ s') (τ : Tm s (m + 1)) (θ : Subst m m' s)
     (r t : Tm s m') :
-    (τ.map i θ r t).embed h = (τ.embed h).map i (θ.embed h) (r.embed h) (t.embed h) ∧
-      (τ.comap i θ r t).embed h = (τ.embed h).comap i (θ.embed h) (r.embed h) (t.embed h) := by
-  induction τ generalizing m' t with
-  | app f a =>
-    cases f with
-    | var x => by_cases hx : x = i <;> simp [hx]
-    | _ => exact ⟨rfl, rfl⟩
-  | pi τ υ ihτ ihυ => simp [ihτ, ihυ]
-  | sigma τ υ ihτ ihυ => simp [ihτ, ihυ]
-  | _ => exact ⟨rfl, rfl⟩
+    (τ.map θ r t).embed h = (τ.embed h).map (θ.embed h) (r.embed h) (t.embed h) := by
+  simp [Tm.map]
 
 @[simp]
-theorem Tm.map_subst (τ : Tm s m) (i : Fin m) (θ : Subst m m' s) (r t : Tm s m')
-    (σ : Subst m' k s) :
-    (τ.map i θ r t).subst σ = τ.map i (θ.comp σ) (r.subst σ) (t.subst σ) :=
-  (τ.map_comap_subst i θ r t σ).1
-
-@[simp]
-theorem Tm.comap_subst (τ : Tm s m) (i : Fin m) (θ : Subst m m' s) (r t : Tm s m')
-    (σ : Subst m' k s) :
-    (τ.comap i θ r t).subst σ = τ.comap i (θ.comp σ) (r.subst σ) (t.subst σ) :=
-  (τ.map_comap_subst i θ r t σ).2
+public theorem Tm.comap_embed (h : s ≤ s') (τ : Tm s (m + 1)) (θ : Subst m m' s)
+    (t : Tm s m') :
+    (τ.comap θ t).embed h = (τ.embed h).comap (θ.embed h) (t.embed h) := by
+  simp [Tm.comap]
 
 @[simp]
 public theorem Sig.decl_code (Δ : Sig s) (c : Fin s) : Δ[c].code = c := rfl
+
+@[simp]
+public theorem Decl.indexTy_rename (D : Decl s) (r : Ren n m) :
+    (D.indexTy : Tm s n).rename r = D.indexTy :=
+  Tm.ofClosed_rename D.index r
 
 @[simp]
 public theorem Decl.indexTy_subst (D : Decl s) (σ : Subst n m s) :
@@ -51,8 +273,8 @@ public theorem Decl.indexTy_subst (D : Decl s) (σ : Subst n m s) :
   Tm.ofClosed_subst _ σ
 
 @[simp]
-public theorem Decl.indexTy_weaken (D : Decl s) : ⇡ (D.indexTy : Tm s n) = D.indexTy := by
-  rw [Tm.weaken, Tm.rename_eq_subst, Decl.indexTy_subst]
+public theorem Decl.indexTy_weaken (D : Decl s) : ⇡ (D.indexTy : Tm s n) = D.indexTy :=
+  Tm.ofClosed_weaken D.index
 
 @[simp]
 public theorem Decl.total_subst (D : Decl s) (P : Tm s (n + 2)) (σ : Subst n m s) :
@@ -110,3 +332,49 @@ public theorem Sig.decl_body_subst (Δ : Sig s) (c : Fin s) (k : Fin Δ[c].arity
   show (Tm.rename _ _).subst _ = Tm.rename _ _
   rw [Tm.rename_subst, Tm.rename_eq_subst,
     Subst.ext_two ((Subst.ren _).comp _) (Subst.ren Ren.elim0.lift.lift) rfl rfl]
+
+public theorem Sig.prefix_decl_index (Δ : Sig s') (h : s ≤ s') (c : Fin s) :
+    ((Δ.prefix h)[c].index).embed h = Δ[Fin.castLE h c].index := by
+  simp [Sig.decl, Sig.prefix]
+
+public theorem Sig.prefix_decl_indexTy (Δ : Sig s') (h : s ≤ s') (c : Fin s) :
+    ((Δ.prefix h)[c].indexTy : Tm s n).embed h = Δ[Fin.castLE h c].indexTy := by
+  simp [Decl.indexTy, Sig.prefix_decl_index]
+
+public theorem Sig.prefix_decl_body (Δ : Sig s') (h : s ≤ s') (c : Fin s)
+    (k : Fin (Δ.prefix h)[c].arity) :
+    ((Δ.prefix h)[c].body k : Tm s (n + 2)).embed h = Δ[Fin.castLE h c].body k := by
+  simp [Sig.decl, Sig.prefix]
+
+public theorem Sig.prefix_decl_total (Δ : Sig s') (h : s ≤ s') (c : Fin s) (P : Tm s (n + 2)) :
+    ((Δ.prefix h)[c].total P).embed h = Δ[Fin.castLE h c].total (P.embed h) := by
+  simp [Decl.total, Sig.decl]
+
+public theorem Sig.prefix_decl_recursor (Δ : Sig s') (h : s ≤ s') (c : Fin s)
+    (e : Fin (Δ.prefix h)[c].arity → Tm s (n + 2)) :
+    ((Δ.prefix h)[c].recursor e).embed h =
+      Δ[Fin.castLE h c].recursor (fun k => (e k).embed h) := by
+  simp [Decl.recursor, Sig.decl]
+
+public theorem Sig.prefix_decl_down (Δ : Sig s') (h : s ≤ s') (c : Fin s)
+    (k : Fin (Δ.prefix h)[c].arity) (j t : Tm s n) :
+    ((Δ.prefix h)[c].down k j t).embed h =
+      Δ[Fin.castLE h c].down k (j.embed h) (t.embed h) := by
+  simp [Decl.down, Sig.prefix_decl_body]
+
+public theorem Sig.prefix_decl_up (Δ : Sig s') (h : s ≤ s') (c : Fin s)
+    (k : Fin (Δ.prefix h)[c].arity) (e : Fin (Δ.prefix h)[c].arity → Tm s (n + 2))
+    (j t : Tm s n) :
+    ((Δ.prefix h)[c].up k e j t).embed h =
+      Δ[Fin.castLE h c].up k (fun k => (e k).embed h) (j.embed h) (t.embed h) := by
+  simp [Decl.up, Sig.prefix_decl_body, Sig.prefix_decl_recursor]
+
+public theorem Sig.prefix_decl_methodTy (Δ : Sig s') (h : s ≤ s') (c : Fin s)
+    (k : Fin (Δ.prefix h)[c].arity) (P : Tm s (n + 2)) :
+    ((Δ.prefix h)[c].methodTy k P).embed h =
+      Δ[Fin.castLE h c].methodTy k (P.embed h) := by
+  unfold Decl.methodTy
+  rw [Tm.embed_subst2, Tm.embed_weakenUnder2]
+  simp only [Tm.embed]
+  rw [Sig.prefix_decl_down]
+  rfl

@@ -25,37 +25,30 @@ public theorem Env.rename_succ_cons (ρ : ValEnv n) (v : D∞) : (ρ ∷ v).rena
   Env.ext fun i => by simp
 
 @[expose]
-public def Env.Agree (i : Fin n) (ρ₁ ρ₂ : ValEnv n) : Prop := ∀ j, j ≠ i → ρ₁.get j = ρ₂.get j
-
-public theorem Env.Agree.symm (h : Env.Agree i ρ₁ ρ₂) :
-    Env.Agree i ρ₂ ρ₁ := fun j hj => (h j hj).symm
-
-public theorem Env.Agree.cons (h : Env.Agree i ρ₁ ρ₂) (d : D∞) :
-    Env.Agree i.succ (ρ₁ ∷ d) (ρ₂ ∷ d) := by
-  intro j hj
-  induction j using Fin.cases with
-  | zero => simp
-  | succ j => simpa using h j (fun e => hj (e ▸ rfl))
-
-public structure Env.Differ (i : Fin m) (ρ σ : ValEnv m) (x y : D∞) : Prop where
-  left : ρ.get i = x
-  right : σ.get i = y
-  agree : Env.Agree i ρ σ
+public def Env.prepend (v : D∞) (ρ : ValEnv n) : ValEnv (n + 1) := Fin.cases v ρ
 
 @[simp]
-public theorem Env.agree_family (F G i : D∞) : Env.Agree 1 (∅ ∷ F ∷ i : ValEnv 2) (∅ ∷ G ∷ i) := by
-  intro j hj
-  match j with
-  | 0 => rfl
-  | 1 => exact absurd rfl hj
+public theorem Env.prepend_empty (v : D∞) : Env.prepend v ∅ = ∅ ∷ v := by
+  funext i
+  match i with
+  | ⟨0, _⟩ => rfl
 
-public theorem Env.Differ.cons (h : Env.Differ i ρ σ x y) (d : D∞) :
-    Env.Differ i.succ (ρ ∷ d) (σ ∷ d) x y :=
-  ⟨by simpa using h.left, by simpa using h.right, h.agree.cons d⟩
+@[simp]
+public theorem Env.prepend_cons (v : D∞) (ρ : ValEnv n) (d : D∞) :
+    Env.prepend v (ρ ∷ d) = Env.prepend v ρ ∷ d := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => rw [Env.cons_last, ← Fin.succ_last, Env.prepend, Fin.cases_succ, Env.cons_last]
+  | cast j =>
+    rw [Env.cons_castSucc]
+    induction j using Fin.cases <;> simp [Env.prepend, Fin.castSucc_zero, Fin.castSucc_succ]
 
-public theorem Env.Differ.trans (h : Env.Differ i ρ σ x y) (h' : Env.Differ i ρ τ x z) :
-    Env.Differ i σ τ y z :=
-  ⟨h.right, h'.right, fun j hj => (h.agree j hj).symm.trans (h'.agree j hj)⟩
+@[simp]
+public theorem Env.get_prepend_last (v : D∞) (ρ : ValEnv n) :
+    (Env.prepend v ρ).get (Fin.last n) = v := by
+  simp [Env.get, Env.prepend]
 
-public theorem Env.Differ.symm (h : Env.Differ i ρ σ x y) : Env.Differ i σ ρ y x :=
-  ⟨h.right, h.left, h.agree.symm⟩
+@[simp]
+public theorem Env.rename_castSucc_prepend (v : D∞) (ρ : ValEnv n) :
+    (Env.prepend v ρ).rename Ren.castSucc = ρ :=
+  Env.ext fun i => by simp [Env.get, Env.prepend, Fin.rev_castSucc]

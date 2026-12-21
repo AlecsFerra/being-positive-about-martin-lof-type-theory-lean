@@ -1,6 +1,5 @@
 module
 
-public import PositiveTT.Syntax.Polarity
 public import PositiveTT.Syntax.Signature
 
 public abbrev Ctx (s : Nat) := Env (Tm s)
@@ -22,18 +21,6 @@ notation:40 Δ:41 "⊢" Γ:41 => WfCtx Δ Γ
 public inductive LookupCtx : Ctx s n → Fin n → Tm s n → Prop where
 | here  : Γ ∷ τ ∋ 0 ∶ ⇡ τ
 | there : Γ ∋ n ∶ τ → Γ ∷ υ ∋ n.succ ∶ ⇡ τ
-
-mutual
-public inductive WfSig : Sig s → Prop where
-| empty :
-    ---
-    ⊢ ∅
-| decl {B : Fin a → Tm s 2} :
-    ⊢ Δ → Δ ∣ ∅ ⊢ I ∶ 𝓤 ℓ
- → (∀ k, Δ ∣ ∅ ∷ Π̶ I (𝓤 ℓ) ∷ ⇡ I ⊢ B k ∶ 𝓤 ℓ)
- → (∀ k, (B k).VarPositive 1)
-    -----------------------------------------------
- → ⊢ Δ ∷ ⟨ℓ, I, a, B⟩
 
 public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → Prop where
 | symm :
@@ -194,7 +181,41 @@ public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → 
     Δ ∣ Γ ⊢ t ∶ μ c j
     -------------------------------------------------------------------------------------------------------------
  → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity (fun k => Tm.ctor c k (Δ[c].down k # 1 # 0)) j t ≡ t ∶ μ c j
-end
+
+public inductive WfBody (Δ : Sig s) (I : Tm s 0) (ℓ : Nat) :
+    Polarity → {m : Nat} → Ctx s m → Tm s (m + 1) → Prop where
+| const {p : Polarity} {Γ : Ctx s m} {A : Tm s m} :
+    Δ ∣ Γ ⊢ A ∶ 𝓤 ℓ
+ → WfBody Δ I ℓ p Γ (A.rename Ren.castSucc)
+| recur {Γ : Ctx s m} {a : Tm s m} :
+    Δ ∣ Γ ⊢ a ∶ I.ofClosed
+ → WfBody Δ I ℓ ⁺ Γ ((# (Fin.last m)) (a.rename Ren.castSucc))
+| piDep {p : Polarity} {Γ : Ctx s m} {A : Tm s m} {B : Tm s (m + 2)} :
+    Δ ∣ Γ ⊢ A ∶ 𝓤 ℓ
+ → WfBody Δ I ℓ p (Γ ∷ A) B
+ → WfBody Δ I ℓ p Γ (Π̶ (A.rename Ren.castSucc) B)
+| sigmaDep {p : Polarity} {Γ : Ctx s m} {A : Tm s m} {B : Tm s (m + 2)} :
+    Δ ∣ Γ ⊢ A ∶ 𝓤 ℓ
+ → WfBody Δ I ℓ p (Γ ∷ A) B
+ → WfBody Δ I ℓ p Γ (Σ̶ (A.rename Ren.castSucc) B)
+| piArr {p : Polarity} {Γ : Ctx s m} {B₁ B₂ : Tm s (m + 1)} :
+    WfBody Δ I ℓ p.flip Γ B₁
+ → WfBody Δ I ℓ p Γ B₂
+ → WfBody Δ I ℓ p Γ (Π̶ B₁ (⇡ B₂))
+| sigmaProd {p : Polarity} {Γ : Ctx s m} {B₁ B₂ : Tm s (m + 1)} :
+    WfBody Δ I ℓ p Γ B₁
+ → WfBody Δ I ℓ p Γ B₂
+ → WfBody Δ I ℓ p Γ (Σ̶ B₁ (⇡ B₂))
+
+public inductive WfSig : Sig s → Prop where
+| empty :
+    ---
+    ⊢ ∅
+| decl {B : Fin a → Tm s 2} :
+    ⊢ Δ → (Δ ∣ ∅ ⊢ I ∶ 𝓤 ℓ)
+ → (∀ k, WfBody Δ I ℓ ⁺ (∅ ∷ I) (B k))
+    -----------------------------------
+ → ⊢ Δ ∷ ⟨ℓ, I, a, B⟩
 
 public inductive WfCtx (Δ : Sig s) : {n : Nat} → Ctx s n → Prop where
 | nil : Δ ⊢ ∅

@@ -4,12 +4,6 @@ public import PositiveTT.Model.Realizability.Valid
 import PositiveTT.Model.Realizability.Elim
 import PositiveTT.Syntax.SyntaxProperties
 
-namespace Realizability
-
-open Realizability
-
-end Realizability
-
 open Realizability in
 private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     (hlow : ∀ c : Fin s, c.val < k → Δ.Sound c (le_of_lt c.isLt)) (hk : k ≤ s)
@@ -272,8 +266,7 @@ public theorem Sig.sound {Δ : Sig s} (hΔ : ⊢ Δ) : Δ.Sound s le_rfl :=
   Sig.sound_step hΔ (Sig.sound_below hΔ s le_rfl) le_rfl
 
 public theorem Sig.admissible (Δ : Sig s) : ∃ W, Δ.Admissible s W :=
-  ⟨_, Δ.recompute_admissible s (fun _ _ h => by simp at h)
-    ⟨0, fun _ _ => rfl⟩⟩
+  ⟨_, Δ.recompute_admissible (V := fun _ => none) s fun _ _ h => by cases h⟩
 
 public theorem DefEq.sound {Δ : Sig s} (hΔ : ⊢ Δ) (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ) (hW : Δ.Admissible s W)
     (hρ : Δ ⊨[W] ρ₁ ≡ ρ₂ ∶ Γ) :

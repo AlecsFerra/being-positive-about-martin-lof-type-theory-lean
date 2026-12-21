@@ -2,11 +2,9 @@ module
 
 public import PositiveTT.Domains.Dinf
 public import PositiveTT.Model.Env
-public import PositiveTT.Syntax.Polarity
 public import PositiveTT.Syntax.Signature
 import PositiveTT.Syntax.SyntaxProperties
 import PositiveTT.Syntax.SignatureProperties
-import PositiveTT.Syntax.PolarityProperties
 
 namespace Normalization
 
@@ -77,6 +75,8 @@ public def Tm.eval (Δ : ActionEnv s) : Tm s n → ValEnv n →ₛ D∞
   | .elim c a e ix t => ƛₛ ρ ↦ Dinf.methodsTest a (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ ⨾ ⟦ Δ ∣ ix ⟧ᵈ ρ ⨾
       Dinf.elimFix a (Δ c a) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ)
 
+end
+
 public theorem Tm.eval_rename (t : Tm s n) (r : Ren n m) (ρ : ValEnv m) :
     ⟦ Δ ∣ t.rename r ⟧ᵈ ρ = ⟦ Δ ∣ t ⟧ᵈ (ρ.rename r) := by
   induction t generalizing m
@@ -90,6 +90,11 @@ public theorem Tm.eval_rename (t : Tm s n) (r : Ren n m) (ρ : ValEnv m) :
 public theorem Tm.eval_weaken (t : Tm s n) (ρ : ValEnv n) (d : D∞) :
     ⟦ Δ ∣ ⇡ t ⟧ᵈ (ρ ∷ d) = ⟦ Δ ∣ t ⟧ᵈ ρ := by
   rw [Tm.weaken, Tm.eval_rename, Env.rename_succ_cons]
+
+@[simp]
+public theorem Tm.eval_castSucc_prepend (t : Tm s n) (v : D∞) (ρ : ValEnv n) :
+    ⟦ Δ ∣ t.rename Ren.castSucc ⟧ᵈ (Env.prepend v ρ) = ⟦ Δ ∣ t ⟧ᵈ ρ := by
+  rw [Tm.eval_rename, Env.rename_castSucc_prepend]
 
 @[simp, expose]
 public def Subst.eval (Δ : ActionEnv s) (σ : Subst n m s) (ρ : ValEnv m) : ValEnv n :=
@@ -112,10 +117,27 @@ public theorem Tm.eval_subst (t : Tm s n) (σ : Subst n m s) (ρ : ValEnv m) :
   all_goals simp_all
 
 @[simp]
+public theorem Subst.eval_nil (ρ : ValEnv m) : (Subst.nil : Subst 0 m s).eval Δ ρ = ∅ :=
+  funext fun i => i.elim0
+
+@[simp]
 public theorem Subst.eval_extend (θ : Subst n m s) (u : Tm s m) (ρ : ValEnv m) :
     (θ.extend u).eval Δ ρ = θ.eval Δ ρ ∷ ⟦ Δ ∣ u ⟧ᵈ ρ := by
   ext j
   induction j using Fin.cases <;> simp
+
+@[simp]
+public theorem Subst.eval_snoc (σ : Subst m n s) (F : Tm s n) (ρ : ValEnv n) :
+    (σ.snoc F).eval Δ ρ = Env.prepend (⟦ Δ ∣ F ⟧ᵈ ρ) (σ.eval Δ ρ) := by
+  funext i
+  induction i using Fin.cases with
+  | zero => simp [Env.prepend]
+  | succ j => simp [Env.prepend, Fin.rev_succ]
+
+@[simp]
+public theorem Subst.eval_pair (X j : Tm s n) (ρ : ValEnv n) :
+    (Subst.pair X j).eval Δ ρ = ∅ ∷ ⟦ Δ ∣ X ⟧ᵈ ρ ∷ ⟦ Δ ∣ j ⟧ᵈ ρ := by
+  simp [Subst.pair]
 
 @[simp]
 public theorem Subst.eval_weaken (θ : Subst m m' s) (ρ : ValEnv m') (x : D∞) :
@@ -153,155 +175,290 @@ public theorem Tm.eval_embed (h : s ≤ s') {Δ : ActionEnv s} {Δ' : ActionEnv 
     simp [iht, ihj, he, hΔ]
   | _ => simp_all
 
-theorem Tm.eval_bind_congr {u : Tm s (n + 1)} {ρ₁ ρ₂ : ValEnv n}
-    (h : ∀ d, ⟦ Δ ∣ u ⟧ᵈ (ρ₁ ∷ d) = ⟦ Δ ∣ u ⟧ᵈ (ρ₂ ∷ d)) :
-    (ƛₛ d ↦ ⟦ Δ ∣ u ⟧ᵈ (ρ₁ ∷ d)) = (ƛₛ d ↦ ⟦ Δ ∣ u ⟧ᵈ (ρ₂ ∷ d)) :=
-  ScottContinuousF.ext h
-
-public theorem Tm.eval_varAbsent (t : Tm s n) (h : t.VarAbsent i) (hρ : Env.Agree i ρ₁ ρ₂) :
-    ⟦ Δ ∣ t ⟧ᵈ ρ₁ = ⟦ Δ ∣ t ⟧ᵈ ρ₂ := by
-  induction t with
-  | var x => simpa using hρ x (Ne.symm ((Tm.varPolarity_var_le (by decide)).mp h))
-  | pi τ υ ihτ ihυ =>
-    obtain ⟨hτ, hυ⟩ := Tm.varPolarity_pi_le.mp h
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply]
-    rw [ihτ hτ hρ, ihυ hυ (hρ.cons _), Tm.eval_bind_congr fun d => ihυ hυ (hρ.cons d)]
-  | sigma τ υ ihτ ihυ =>
-    obtain ⟨hτ, hυ⟩ := Tm.varPolarity_sigma_le.mp h
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply]
-    rw [ihτ hτ hρ, ihυ hυ (hρ.cons _), Tm.eval_bind_congr fun d => ihυ hυ (hρ.cons d)]
-  | lam u ihu =>
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply]
-    rw [ihu (Tm.varPolarity_lam_le.mp h) (hρ.cons _),
-      Tm.eval_bind_congr fun d => ihu (Tm.varPolarity_lam_le.mp h) (hρ.cons d)]
-  | app f a ihf iha =>
-    rcases (Tm.varPolarity_app_le (by decide)).mp h with ⟨-, -, hp⟩ | ⟨hf, ha⟩
-    · exact absurd hp (by decide)
-    · simp [ihf hf hρ, iha ha hρ]
-  | pair a b iha ihb =>
-    obtain ⟨ha, hb⟩ := Tm.varPolarity_pair_le.mp h
-    simp [iha ha hρ, ihb hb hρ]
-  | fst p ihp => simp [ihp ((Tm.varPolarity_fst_le (by decide)).mp h) hρ]
-  | snd p ihp => simp [ihp ((Tm.varPolarity_snd_le (by decide)).mp h) hρ]
-  | id τ a b ihτ iha ihb =>
-    obtain ⟨hτ, ha, hb⟩ := (Tm.varPolarity_id_le (by decide)).mp h
-    simp [ihτ hτ hρ, iha ha hρ, ihb hb hρ]
-  | j d p ihd ihp =>
-    obtain ⟨hd, hp⟩ := (Tm.varPolarity_j_le (by decide)).mp h
-    simp [ihd hd hρ, ihp hp hρ]
-  | topElim d t ihd iht =>
-    obtain ⟨hd, ht⟩ := (Tm.varPolarity_topElim_le (by decide)).mp h
-    simp [ihd hd hρ, iht ht hρ]
-  | mu c a iha => simp [iha ((Polarity.rigid_le_iff (by decide)).mp h) hρ]
-  | ctor c k t iht => simp [iht ((Tm.varPolarity_ctor_le (by decide)).mp h) hρ]
-  | elim c a e ix t ihe ihix iht =>
-    obtain ⟨he, hix, ht⟩ := (Tm.varPolarity_elim_le (by decide)).mp h
-    have hM : Dinf.methodsTest a (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ₁
-        = Dinf.methodsTest a (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ₂ := by
-      simp [Dinf.methodsTest, fun k => ihe k (he k) ((hρ.cons Dinf.ne).cons Dinf.ne)]
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply]
-    rw [hM, ihix hix hρ, iht ht hρ,
-      Dinf.elimFix_congr fun k i v => ihe k (he k) ((hρ.cons i).cons v)]
-  | _ => rfl
-
 @[expose]
 public def Dinf.callNe : D∞ →ₛ D∞ →ₛ D∞ →ₛ D∞ :=
   ƛₛ r a y ↦ y ⨾ Dinf.appNe (a ⨾ Dinf.appNe r a) y
 
-section
-set_option hygiene false
-
-scoped notation:max "⟦" Δ:51 " ∣ " t:51 " ∣ " i "⟧⁺" => Tm.mapDen Δ t i
-
-scoped notation:max "⟦" Δ:51 " ∣ " t:51 " ∣ " i "⟧⁻" => Tm.comapDen Δ t i
-
-mutual
-
-@[simp, expose]
-public def Tm.mapDen (Δ : ActionEnv s) :
-    Tm s m → Fin m → ValEnv m →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞
-  | .app # x a, i => if x = i
-    then ƛₛ ρ g y ↦ y ⨾ g (⟦ Δ ∣ a ⟧ᵈ ρ) y ⨾ Dinf.pair y (g (⟦ Δ ∣ a ⟧ᵈ ρ) y)
-    else ƛₛ _ _ y ↦ y
-  | Π̶ τ υ, i => ƛₛ ρ g f ↦
-    ⟦ Δ ∣ υ ∣ i.succ ⟧⁺ (ρ ∷ ⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g Dinf.ne) g
-        (⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g Dinf.ne ⨾ Dinf.appNe f (⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g Dinf.ne)) ⨾
-      Dinf.lam (ƛₛ a ↦ ⟦ Δ ∣ υ ∣ i.succ ⟧⁺ (ρ ∷ ⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g a) g
-        (⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g a ⨾ Dinf.appNe f (⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g a)))
-  | Σ̶ τ υ, i => ƛₛ ρ g p ↦
-    ⟦ Δ ∣ τ ∣ i ⟧⁺ ρ g (Dinf.fstNe p) ⨾
-      ⟦ Δ ∣ υ ∣ i.succ ⟧⁺ (ρ ∷ Dinf.fstNe p) g (Dinf.sndNe p) ⨾
-      Dinf.pair (⟦ Δ ∣ τ ∣ i ⟧⁺ ρ g (Dinf.fstNe p))
-        (⟦ Δ ∣ υ ∣ i.succ ⟧⁺ (ρ ∷ Dinf.fstNe p) g (Dinf.sndNe p))
-  | _, _ => ƛₛ _ _ y ↦ y
-
-@[simp, expose]
-public def Tm.comapDen (Δ : ActionEnv s) :
-    Tm s m → Fin m → ValEnv m →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞
-  | .app # x _, i => if x = i
-    then ƛₛ _ _ y ↦ Dinf.fstNe y
-    else ƛₛ _ _ y ↦ y
-  | Π̶ τ υ, i => ƛₛ ρ g f ↦
-    ⟦ Δ ∣ υ ∣ i.succ ⟧⁻ (ρ ∷ Dinf.ne) g
-        (⟦ Δ ∣ τ ∣ i ⟧⁺ ρ g Dinf.ne ⨾ Dinf.appNe f (⟦ Δ ∣ τ ∣ i ⟧⁺ ρ g Dinf.ne)) ⨾
-      Dinf.lam (ƛₛ a ↦ ⟦ Δ ∣ υ ∣ i.succ ⟧⁻ (ρ ∷ a) g
-        (⟦ Δ ∣ τ ∣ i ⟧⁺ ρ g a ⨾ Dinf.appNe f (⟦ Δ ∣ τ ∣ i ⟧⁺ ρ g a)))
-  | Σ̶ τ υ, i => ƛₛ ρ g p ↦
-    ⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g (Dinf.fstNe p) ⨾
-      ⟦ Δ ∣ υ ∣ i.succ ⟧⁻ (ρ ∷ ⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g (Dinf.fstNe p)) g (Dinf.sndNe p) ⨾
-      Dinf.pair (⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g (Dinf.fstNe p))
-        (⟦ Δ ∣ υ ∣ i.succ ⟧⁻ (ρ ∷ ⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g (Dinf.fstNe p)) g (Dinf.sndNe p))
-  | _, _ => ƛₛ _ _ y ↦ y
-
-end
-
-public theorem Tm.eval_map (τ : Tm s m) (i : Fin m) (θ : Subst m n s) (r : Tm s n) :
-    (∀ u ρ, ⟦ Δ ∣ τ.map i θ r u ⟧ᵈ ρ
-        = ⟦ Δ ∣ τ ∣ i ⟧⁺ (θ.eval Δ ρ) (Dinf.callNe (⟦ Δ ∣ r ⟧ᵈ ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ)) ∧
-      ∀ u ρ, ⟦ Δ ∣ τ.comap i θ r u ⟧ᵈ ρ
-        = ⟦ Δ ∣ τ ∣ i ⟧⁻ (θ.eval Δ ρ) (Dinf.callNe (⟦ Δ ∣ r ⟧ᵈ ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
-  induction τ generalizing n with
-  | app f a =>
-    cases f with
-    | var y =>
-      by_cases hy : y = i <;>
-        refine ⟨fun u ρ => ?_, fun u ρ => ?_⟩ <;> simp [hy, Dinf.callNe]
-    | _ => exact ⟨fun u ρ => by simp, fun u ρ => by simp⟩
-  | pi τ υ ihτ ihυ =>
-    refine ⟨fun u ρ => ?_, fun u ρ => ?_⟩ <;>
-      simp [(ihτ _ _ _).1, (ihτ _ _ _).2, (ihυ _ _ _).1, (ihυ _ _ _).2]
-  | sigma τ υ ihτ ihυ =>
-    refine ⟨fun u ρ => ?_, fun u ρ => ?_⟩ <;>
-      simp [(ihτ _ _ _).1, (ihτ _ _ _).2, (ihυ _ _ _).1, (ihυ _ _ _).2]
-  | _ => exact ⟨fun u ρ => by simp, fun u ρ => by simp⟩
-
-public theorem Tm.mapDen_embed (h : s ≤ s') {Δ : ActionEnv s} {Δ' : ActionEnv s'}
-    (hΔ : ∀ c, Δ' (Fin.castLE h c) = Δ c) (t : Tm s m) (i : Fin m)
-    (ρ : ValEnv m) (g : D∞ →ₛ D∞ →ₛ D∞) (x : D∞) :
-    ⟦ Δ' ∣ t.embed h ∣ i ⟧⁺ ρ g x = ⟦ Δ ∣ t ∣ i ⟧⁺ ρ g x ∧
-      ⟦ Δ' ∣ t.embed h ∣ i ⟧⁻ ρ g x = ⟦ Δ ∣ t ∣ i ⟧⁻ ρ g x := by
-  induction t generalizing x with
-  | app f' a =>
-    cases f' with
-    | var y => by_cases hy : y = i <;> simp [hy, Tm.eval_embed h hΔ]
-    | _ => simp
-  | pi τ υ ihτ ihυ => simp [ihτ, ihυ]
-  | sigma τ υ ihτ ihυ => simp [ihτ, ihυ]
-  | _ => simp
-
-end
-
+@[expose]
+public def Dinf.upFn (g : D∞ →ₛ D∞ →ₛ D∞) : D∞ →ₛ D∞ →ₛ D∞ :=
+  ƛₛ d y ↦ y ⨾ g d y ⨾ Dinf.pair y (g d y)
 
 @[expose]
-public def Entry.actionTm (E : Entry c) (k : Fin E.arity) : Tm c 4 :=
-  (E.body k).map 1 (Subst.pair (# 3) (# 2)) (# 1) (# 0)
+public def Dinf.downFn : D∞ →ₛ D∞ →ₛ D∞ :=
+  ƛₛ _ y ↦ Dinf.fstNe y
+
+@[simp, expose]
+public def FamMap.eval (Δ : ActionEnv s) : FamMap s n → ValEnv n → D∞ →ₛ D∞ →ₛ D∞
+  | .id,       _ => ƛₛ _ y ↦ y
+  | .up r,     ρ => Dinf.upFn (Dinf.callNe (⟦ Δ ∣ r ⟧ᵈ ρ))
+  | .down,     _ => Dinf.downFn
+  | .comp g f, ρ => ƛₛ a y ↦ FamMap.eval Δ g ρ a (FamMap.eval Δ f ρ a y)
+
+@[simp]
+public theorem FamMap.eval_apply (f : FamMap s n) (a u : Tm s n) (ρ : ValEnv n) :
+    ⟦ Δ ∣ f.apply a u ⟧ᵈ ρ = f.eval Δ ρ (⟦ Δ ∣ a ⟧ᵈ ρ) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
+  induction f generalizing u <;> simp_all [Dinf.upFn, Dinf.callNe, Dinf.downFn]
+
+@[simp]
+public theorem FamMap.eval_weaken (f : FamMap s n) (ρ : ValEnv n) (d : D∞) :
+    f.weaken.eval Δ (ρ ∷ d) = f.eval Δ ρ := by
+  induction f <;> simp_all
+
+public abbrev Tm.ActDenTy : Nat → Type
+  | 0 => Unit
+  | m + 1 => Polarity → ValEnv m →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞
+
+@[expose]
+public def Tm.actDenCore (Δ : ActionEnv s) : {n : Nat} → Tm s n → Tm.ActDenTy n
+  | 0, _ => ()
+  | m + 1, .app g a => fun p =>
+      match p with
+      | ⁺ =>
+        match g.var? with
+        | some x =>
+          if x == Fin.last m then
+            match a.strengthenLast? with
+            | some a₀ => ƛₛ ρ f y ↦ f (⟦ Δ ∣ a₀ ⟧ᵈ ρ) y
+            | none => ƛₛ _ _ y ↦ y
+          else ƛₛ _ _ y ↦ y
+        | none => ƛₛ _ _ y ↦ y
+      | ⁻ => ƛₛ _ _ y ↦ y
+  | m + 1, Π̶ τ υ => fun p =>
+      if τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1)) then
+        have argF : ValEnv m →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ := Tm.actDenCore Δ τ p.flip
+        have bodyF : ValEnv (m + 1) →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ := Tm.actDenCore Δ υ p
+        ƛₛ ρ f g ↦
+          bodyF (ρ ∷ Dinf.ne) f (argF ρ f Dinf.ne ⨾ Dinf.appNe g (argF ρ f Dinf.ne)) ⨾
+            Dinf.lam (ƛₛ a ↦ bodyF (ρ ∷ a) f (argF ρ f a ⨾ Dinf.appNe g (argF ρ f a)))
+      else ƛₛ _ _ y ↦ y
+  | m + 1, Σ̶ τ υ => fun p =>
+      if τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1)) then
+        have fstF : ValEnv m →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ := Tm.actDenCore Δ τ p
+        have sndF : ValEnv (m + 1) →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ := Tm.actDenCore Δ υ p
+        ƛₛ ρ f q ↦
+          fstF ρ f (Dinf.fstNe q) ⨾ sndF (ρ ∷ Dinf.fstNe q) f (Dinf.sndNe q) ⨾
+            Dinf.pair (fstF ρ f (Dinf.fstNe q)) (sndF (ρ ∷ Dinf.fstNe q) f (Dinf.sndNe q))
+      else ƛₛ _ _ y ↦ y
+  | _ + 1, _ => fun _ => ƛₛ _ _ y ↦ y
+termination_by structural _ t => t
+
+@[expose]
+public def Tm.actDen (Δ : ActionEnv s) (p : Polarity) (B : Tm s (m + 1)) :
+    ValEnv m →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ :=
+  Tm.actDenCore Δ B p
+
+@[simp]
+public theorem Tm.actDen_app_var (Δ : ActionEnv s) (x : Fin (m + 1)) (a : Tm s (m + 1)) :
+    Tm.actDen Δ ⁺ ((# x) a) =
+      if x == Fin.last m then
+        match a.strengthenLast? with
+        | some a₀ => ƛₛ ρ f y ↦ f (⟦ Δ ∣ a₀ ⟧ᵈ ρ) y
+        | none => ƛₛ _ _ y ↦ y
+      else ƛₛ _ _ y ↦ y := by
+  simp only [Tm.actDen, Tm.actDenCore, Tm.var?]
+
+@[simp]
+public theorem Tm.actDen_pi (Δ : ActionEnv s) (p : Polarity) (τ : Tm s (m + 1))
+    (υ : Tm s (m + 2)) :
+    Tm.actDen Δ p (Π̶ τ υ) =
+      if τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1)) then
+        ƛₛ ρ f g ↦
+          Tm.actDen Δ p υ (ρ ∷ Dinf.ne) f
+              (Tm.actDen Δ p.flip τ ρ f Dinf.ne ⨾
+                Dinf.appNe g (Tm.actDen Δ p.flip τ ρ f Dinf.ne)) ⨾
+            Dinf.lam (ƛₛ a ↦
+              Tm.actDen Δ p υ (ρ ∷ a) f
+                (Tm.actDen Δ p.flip τ ρ f a ⨾
+                  Dinf.appNe g (Tm.actDen Δ p.flip τ ρ f a)))
+      else ƛₛ _ _ y ↦ y := rfl
+
+@[simp]
+public theorem Tm.actDen_sigma (Δ : ActionEnv s) (p : Polarity) (τ : Tm s (m + 1))
+    (υ : Tm s (m + 2)) :
+    Tm.actDen Δ p (Σ̶ τ υ) =
+      if τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1)) then
+        ƛₛ ρ f q ↦
+          Tm.actDen Δ p τ ρ f (Dinf.fstNe q) ⨾
+            Tm.actDen Δ p υ (ρ ∷ Dinf.fstNe q) f (Dinf.sndNe q) ⨾
+            Dinf.pair (Tm.actDen Δ p τ ρ f (Dinf.fstNe q))
+              (Tm.actDen Δ p υ (ρ ∷ Dinf.fstNe q) f (Dinf.sndNe q))
+      else ƛₛ _ _ y ↦ y := rfl
+
+public theorem Tm.actDen_of_not_hasVar (p : Polarity) (B : Tm s (m + 1))
+    (ρ : ValEnv m) (f : D∞ →ₛ D∞ →ₛ D∞) (y : D∞) (h : B.hasVar (Fin.last m) = false) :
+    Tm.actDen Δ p B ρ f y = y := by
+  cases B with
+  | app g a =>
+    cases p with
+    | neg => rfl
+    | pos =>
+      cases g with
+      | var x =>
+        have hx : x ≠ Fin.last m := by simpa using (Bool.or_eq_false_iff.mp h).1
+        simp [hx]
+      | _ => rfl
+  | pi τ υ =>
+    simp only [Tm.hasVar, Fin.succ_last] at h
+    simp [h]
+  | sigma τ υ =>
+    simp only [Tm.hasVar, Fin.succ_last] at h
+    simp [h]
+  | _ => rfl
+
+@[simp]
+public theorem Tm.actDen_rename_castSucc (p : Polarity) (A : Tm s m)
+    (ρ : ValEnv m) (f : D∞ →ₛ D∞ →ₛ D∞) (y : D∞) :
+    Tm.actDen Δ p (A.rename Ren.castSucc) ρ f y = y :=
+  Tm.actDen_of_not_hasVar p _ ρ f y (Tm.hasVar_castSucc A)
+
+public theorem Tm.actDen_rename_liftLast (r : Ren m k) (p : Polarity) (B : Tm s (m + 1))
+    (ρ : ValEnv k) (f : D∞ →ₛ D∞ →ₛ D∞) (y : D∞) :
+    Tm.actDen Δ p (B.rename r.liftLast) ρ f y = Tm.actDen Δ p B (ρ.rename r) f y := by
+  cases B with
+  | app g a =>
+    cases p with
+    | neg => rfl
+    | pos =>
+      cases g with
+      | var x =>
+        induction x using Fin.lastCases with
+        | last => cases ha : a.strengthenLast? <;> simp [ha, Tm.eval_rename]
+        | cast j =>
+          have hne : (r j).castSucc ≠ Fin.last k := fun e =>
+            Nat.ne_of_lt (r j).isLt (congrArg Fin.val e)
+          have hne' : j.castSucc ≠ Fin.last m := fun e =>
+            Nat.ne_of_lt j.isLt (congrArg Fin.val e)
+          simp [hne, hne']
+      | _ => rfl
+  | pi τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false =>
+      simp only [Tm.rename, Tm.actDen_pi, Ren.liftLast_lift, Tm.hasVar_rename_liftLast, hb,
+        Bool.false_eq_true, ↓reduceIte, ScottContinuousF.mk_lam_apply]
+    | true =>
+      simp only [Tm.rename, Tm.actDen_pi, Ren.liftLast_lift, Tm.hasVar_rename_liftLast, hb,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply]
+      have harg : ∀ a, Tm.actDen Δ p.flip (τ.rename r.liftLast) ρ f a =
+          Tm.actDen Δ p.flip τ (ρ.rename r) f a :=
+        fun a => Tm.actDen_rename_liftLast r p.flip τ ρ f a
+      have hbody : ∀ a z, Tm.actDen Δ p (υ.rename r.lift.liftLast) (ρ ∷ a) f z =
+          Tm.actDen Δ p υ (ρ.rename r ∷ a) f z := fun a z => by
+        rw [Tm.actDen_rename_liftLast r.lift p υ (ρ ∷ a) f z, Env.rename_lift_cons]
+      simp only [harg, hbody]
+  | sigma τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false =>
+      simp only [Tm.rename, Tm.actDen_sigma, Ren.liftLast_lift, Tm.hasVar_rename_liftLast, hb,
+        Bool.false_eq_true, ↓reduceIte, ScottContinuousF.mk_lam_apply]
+    | true =>
+      simp only [Tm.rename, Tm.actDen_sigma, Ren.liftLast_lift, Tm.hasVar_rename_liftLast, hb,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply]
+      rw [Tm.actDen_rename_liftLast r p τ ρ f (Dinf.fstNe y),
+        Tm.actDen_rename_liftLast r.lift p υ (ρ ∷ Dinf.fstNe y) f (Dinf.sndNe y),
+        Env.rename_lift_cons]
+  | _ => rfl
+
+@[simp]
+public theorem Tm.actDen_weaken (p : Polarity) (B : Tm s (m + 1))
+    (ρ : ValEnv m) (d : D∞) (f : D∞ →ₛ D∞ →ₛ D∞) (y : D∞) :
+    Tm.actDen Δ p (⇡ B) (ρ ∷ d) f y = Tm.actDen Δ p B ρ f y := by
+  simpa [Tm.weaken, Env.rename_succ_cons] using
+    Tm.actDen_rename_liftLast (Δ := Δ) Ren.succ p B (ρ ∷ d) f y
+
+public theorem Tm.actDen_embed (h : s ≤ s') {Δ : ActionEnv s} {Δ' : ActionEnv s'}
+    (hΔ : ∀ c, Δ' (Fin.castLE h c) = Δ c) (p : Polarity) (B : Tm s (m + 1))
+    (ρ : ValEnv m) (f : D∞ →ₛ D∞ →ₛ D∞) (y : D∞) :
+    Tm.actDen Δ' p (B.embed h) ρ f y = Tm.actDen Δ p B ρ f y := by
+  cases B with
+  | app g a =>
+    cases p with
+    | neg => rfl
+    | pos =>
+      cases g with
+      | var x =>
+        simp only [Tm.embed, Tm.actDen_app_var, Tm.strengthenLast?_embed]
+        split <;> cases ha : a.strengthenLast? <;> simp [Tm.eval_embed h hΔ]
+      | _ => rfl
+  | pi τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false => simp [hb]
+    | true =>
+      simp only [Tm.embed, Tm.actDen_pi, Tm.hasVar_embed, hb, ↓reduceIte,
+        ScottContinuousF.mk_lam_apply]
+      have hτ : ∀ a, Tm.actDen Δ' p.flip (τ.embed h) ρ f a = Tm.actDen Δ p.flip τ ρ f a :=
+        fun a => Tm.actDen_embed h hΔ p.flip τ ρ f a
+      have hυ : ∀ a z, Tm.actDen Δ' p (υ.embed h) (ρ ∷ a) f z = Tm.actDen Δ p υ (ρ ∷ a) f z :=
+        fun a z => Tm.actDen_embed h hΔ p υ (ρ ∷ a) f z
+      simp only [hτ, hυ]
+  | sigma τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false => simp [hb]
+    | true =>
+      simp only [Tm.embed, Tm.actDen_sigma, Tm.hasVar_embed, hb, ↓reduceIte,
+        ScottContinuousF.mk_lam_apply]
+      rw [Tm.actDen_embed h hΔ p τ, Tm.actDen_embed h hΔ p υ]
+  | _ => rfl
+
+public theorem Tm.eval_act (p : Polarity) (B : Tm s (m + 1))
+    (θ : Subst m n s) (f : FamMap s n) (t : Tm s n) (ρ : ValEnv n) :
+    ⟦ Δ ∣ B.act p θ f t ⟧ᵈ ρ = Tm.actDen Δ p B (θ.eval Δ ρ) (f.eval Δ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ) := by
+  cases B with
+  | app g a =>
+    cases p with
+    | neg => rfl
+    | pos =>
+      cases g with
+      | var x =>
+        simp only [Tm.act_app_var, Tm.actDen_app_var]
+        split <;> cases ha : a.strengthenLast? <;> simp
+      | _ => rfl
+  | pi τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false => simp [hb]
+    | true =>
+      simp only [Tm.act_pi, Tm.actDen_pi, hb, ↓reduceIte, Tm.eval, ScottContinuousF.mk_lam_apply]
+      have hstep : ∀ d : D∞,
+          ⟦ Δ ∣ υ.act p θ.lift f.weaken (⇡ t (τ.act p.flip θ.weaken f.weaken # 0)) ⟧ᵈ (ρ ∷ d) =
+            Tm.actDen Δ p υ (θ.eval Δ ρ ∷ d) (f.eval Δ ρ)
+              (Tm.actDen Δ p.flip τ (θ.eval Δ ρ) (f.eval Δ ρ) d ⨾
+                Dinf.appNe (⟦ Δ ∣ t ⟧ᵈ ρ) (Tm.actDen Δ p.flip τ (θ.eval Δ ρ) (f.eval Δ ρ) d)) :=
+        fun d => by
+          rw [Tm.eval_act p υ]
+          simp only [Subst.eval_lift_cons, FamMap.eval_weaken, Tm.eval,
+            ScottContinuousF.mk_lam_apply, Tm.eval_weaken]
+          rw [Tm.eval_act p.flip τ]
+          simp
+      simp only [hstep]
+  | sigma τ υ =>
+    cases hb : (τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1))) with
+    | false => simp [hb]
+    | true =>
+      simp only [Tm.act_sigma, Tm.actDen_sigma, hb, ↓reduceIte, Tm.eval,
+        ScottContinuousF.mk_lam_apply]
+      rw [Tm.eval_act p τ, Tm.eval_act p υ]
+      simp
+  | _ => rfl
+
+public theorem Tm.eval_map (B : Tm s (m + 1)) (θ : Subst m n s) (r t : Tm s n) (ρ : ValEnv n) :
+    ⟦ Δ ∣ B.map θ r t ⟧ᵈ ρ =
+      Tm.actDen Δ ⁺ B (θ.eval Δ ρ) (Dinf.upFn (Dinf.callNe (⟦ Δ ∣ r ⟧ᵈ ρ))) (⟦ Δ ∣ t ⟧ᵈ ρ) :=
+  Tm.eval_act ⁺ B θ (.up r) t ρ
+
+public theorem Tm.eval_comap (B : Tm s (m + 1)) (θ : Subst m n s) (t : Tm s n) (ρ : ValEnv n) :
+    ⟦ Δ ∣ B.comap θ t ⟧ᵈ ρ =
+      Tm.actDen Δ ⁺ B (θ.eval Δ ρ) Dinf.downFn (⟦ Δ ∣ t ⟧ᵈ ρ) :=
+  Tm.eval_act ⁺ B θ .down t ρ
+
+@[expose]
+public def Entry.actionTm (E : Entry c) (k : Fin E.arity) : Tm c 3 :=
+  (E.body k).map (Subst.nil.extend (# 2)) (# 1) (# 0)
 
 @[expose]
 public def Sig.action (Δ : Sig s) (c a : Nat) (k : Fin a) : D∞ →ₛ D∞ →ₛ D∞ →ₛ D∞ :=
   if hc : c < s then
     if ha : a = (Δ ⟨c, hc⟩).arity then
       ƛₛ j r u ↦ ⟦ (fun x : Fin c => Sig.action Δ x.val) ∣ (Δ ⟨c, hc⟩).actionTm (Fin.cast ha k) ⟧ᵈ
-        (∅ ∷ Dinf.strictFam c ∷ j ∷ r ∷ u)
+        (∅ ∷ j ∷ r ∷ u)
     else ƛₛ _ _ u ↦ u
   else ƛₛ _ _ u ↦ u
 termination_by c
@@ -350,22 +507,16 @@ public theorem Sig.eval_recursor (Δ : Sig s) (c : Fin s) (e : Fin Δ[c].arity �
 public theorem Sig.actions_sem (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (i r u : D∞) :
     (Δ : ActionEnv k) c (Δ.prefix hk)[c].arity j i r u
-      = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺ (∅ ∷ Dinf.strictFam c ∷ i) (Dinf.callNe r) u := by
+      = Tm.actDen Δ ⁺ ((Δ (Fin.castLE hk c)).body j) (∅ ∷ i)
+          (Dinf.upFn (Dinf.callNe r)) u := by
   have hc := lt_of_lt_of_le c.isLt hk
   simp only [Sig.actions, Sig.action, dite_eq_left hc,
-    dite_eq_left (show (Δ.prefix hk)[c].arity = (Δ ⟨c, hc⟩).arity from rfl)]
-  have e : (Subst.pair (# 3) (# 2) : Subst 2 4 c).eval (fun x : Fin c => Sig.action Δ x.val)
-      (∅ ∷ Dinf.strictFam c ∷ i ∷ r ∷ u) = ∅ ∷ Dinf.strictFam c ∷ i := Env.ext fun x => by
-    match x with
-    | 0 => rfl
-    | 1 => rfl
-  simp only [ScottContinuousF.mk_lam_apply, Entry.actionTm]
-  refine ((Tm.eval_map _ _ _ _).1 _ _).trans ?_
-  rw [e]
+    dite_eq_left (show (Δ.prefix hk)[c].arity = (Δ ⟨c, hc⟩).arity from rfl),
+    ScottContinuousF.mk_lam_apply, Entry.actionTm]
+  refine (Tm.eval_map ..).trans ?_
+  rw [show (fun x : Fin c => Sig.action Δ x.val) = Δ.actions from rfl]
+  simp
   rfl
-
-
-end
 
 end
 

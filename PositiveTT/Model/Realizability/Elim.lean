@@ -2,7 +2,6 @@ module
 
 public import PositiveTT.Model.Realizability.Body
 import PositiveTT.Model.Realizability.Valid
-import PositiveTT.Syntax.PolarityProperties
 import PositiveTT.Syntax.SignatureProperties
 import PositiveTT.Syntax.SyntaxProperties
 import PositiveTT.Typing.TypingProperties
@@ -11,590 +10,198 @@ namespace Realizability
 
 open Realizability
 
-mutual
+private theorem WfBody.actDen_rel_of_not_hasVar {Δ : Sig s} {c : Fin s}
+    (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
+    {p : Polarity} {Γ : Ctx c.val m} {B : Tm c.val (m + 1)}
+    (hB : WfBody (Δ.prefix (le_of_lt c.isLt)) (Δ c).index (Δ c).level p Γ B)
+    (hvar : B.hasVar (Fin.last m) = false)
+    {ρ₁ ρ₂ : ValEnv m} (hρ : Δ ⊨[Δ.recompute c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ)
+    (X Y : BodyFam Δ c W) {R_X R_Y : PER D∞}
+    (dX : ⊨[X.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend X.fn₁ ρ₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (Env.prepend X.fn₂ ρ₂)
+      ∈[X.level] R_X)
+    (dY : ⊨[Y.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend Y.fn₁ ρ₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (Env.prepend Y.fn₂ ρ₂)
+      ∈[Y.level] R_Y)
+    (f₁ f₂ : D∞ →ₛ D∞ →ₛ D∞) :
+    ∀ u₁ u₂, u₁ ~ u₂ ∈ₚ p.select R_X R_Y →
+      Tm.actDen Δ p B ρ₁ f₁ u₁ ~ Tm.actDen Δ p B ρ₂ f₂ u₂ ∈ₚ p.select R_Y R_X := by
+  obtain rfl := hB.decode_eq_of_not_hasVar ih hW hc hvar hρ X Y dX dY
+  intro u₁ u₂ hu
+  simpa [Tm.actDen_of_not_hasVar Δ p B _ _ _ hvar] using hu
 
-@[simp]
-noncomputable def Tm.normDen (Δ : DescEnv s) (L : D∞ →ₛ D∞ →ₛ D∞) :
-    Tm s m → Fin m → ValEnv m →ₛ D∞ →ₛ D∞
-  | .app # x a, i => if x = i
-    then ƛₛ ρ y ↦ L (⟦ Δ ∣ a ⟧ᵈ ρ) y
-    else ƛₛ _ y ↦ y
-  | Π̶ τ υ, i => ƛₛ ρ f ↦ Dinf.lam (ƛₛ k ↦
-    Tm.normDen Δ L υ i.succ (ρ ∷ Tm.extDen Δ L τ i ρ k) (Dinf.app f (Tm.extDen Δ L τ i ρ k)))
-  | Σ̶ τ υ, i => ƛₛ ρ p ↦
-    Dinf.pair (Tm.normDen Δ L τ i ρ (Dinf.fst p))
-      (Tm.normDen Δ L υ i.succ (ρ ∷ Tm.normDen Δ L τ i ρ (Dinf.fst p)) (Dinf.snd p))
-  | _, _ => ƛₛ _ y ↦ y
+public theorem WfBody.actDen_rel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+    (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
+    {p : Polarity} {Γ : Ctx c.val m} {B : Tm c.val (m + 1)}
+    (hB : WfBody (Δ.prefix (le_of_lt c.isLt)) (Δ c).index (Δ c).level p Γ B)
+    {ρ₁ ρ₂ : ValEnv m} (hρ : Δ ⊨[Δ.recompute c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ)
+    (X Y : BodyFam Δ c W) {R_X R_Y : PER D∞}
+    (dX : ⊨[X.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend X.fn₁ ρ₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (Env.prepend X.fn₂ ρ₂)
+      ∈[X.level] R_X)
+    (dY : ⊨[Y.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend Y.fn₁ ρ₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (Env.prepend Y.fn₂ ρ₂)
+      ∈[Y.level] R_Y)
+    {f₁ f₂ : D∞ →ₛ D∞ →ₛ D∞}
+    (hf : ∀ d₁ d₂ x₁ x₂, d₁ ~ d₂ ∈ₚ Δ.idx c (Δ.stage c W) → x₁ ~ x₂ ∈ₚ X.fam d₁ →
+      f₁ d₁ x₁ ~ f₂ d₂ x₂ ∈ₚ Y.fam d₁) :
+    ∀ u₁ u₂, u₁ ~ u₂ ∈ₚ p.select R_X R_Y →
+      Tm.actDen Δ p B ρ₁ f₁ u₁ ~ Tm.actDen Δ p B ρ₂ f₂ u₂ ∈ₚ p.select R_Y R_X := by
+  induction hB generalizing R_X R_Y with
+  | @const _ _ _ A hA =>
+    exact (WfBody.const hA).actDen_rel_of_not_hasVar ih hW hc (Tm.hasVar_castSucc A)
+      hρ X Y dX dY f₁ f₂
+  | @recur _ _ _ ha =>
+    have rd := ih.term_index_stage hΔ hW hc hρ ha
+    obtain rfl := Decode.left_eq dX (by simpa using X.decodes _ _ rd)
+    obtain rfl := Decode.left_eq dY (by simpa using Y.decodes _ _ rd)
+    intro u₁ u₂ hu
+    simpa using hf _ _ u₁ u₂ rd hu
+  | @piDep m p _ A B' hA hB' ihB =>
+    cases hv : B'.hasVar (Fin.last (m + 1)) with
+    | false =>
+      exact (WfBody.piDep hA hB').actDen_rel_of_not_hasVar ih hW hc
+        (by simp [Tm.hasVar_castSucc, hv]) hρ X Y dX dY f₁ f₂
+    | true =>
+      obtain ⟨A_S, dAS⟩ := ih.type_recompute hW.levels hρ hA
+      obtain ⟨A_X, C_X, domX, codX, rfl⟩ := Decode.pi_inv (by simpa using dX)
+      obtain ⟨A_Y, C_Y, domY, codY, rfl⟩ := Decode.pi_inv (by simpa using dY)
+      obtain rfl := Decode.left_eq domX (by simpa using X.extend_recompute hW hc dAS)
+      obtain rfl := Decode.left_eq domY (by simpa using Y.extend_recompute hW hc dAS)
+      cases p <;> intro u₁ u₂ hu a₁ a₂ ra <;>
+        simpa [hv] using
+          ihB (hρ.cons dAS ra)
+            (by simpa [Env.prepend_cons] using codX a₁ a₂ ra)
+            (by simpa [Env.prepend_cons] using codY a₁ a₂ ra) _ _ (hu a₁ a₂ ra)
+  | @sigmaDep m p _ A B' hA hB' ihB =>
+    cases hv : B'.hasVar (Fin.last (m + 1)) with
+    | false =>
+      exact (WfBody.sigmaDep hA hB').actDen_rel_of_not_hasVar ih hW hc
+        (by simp [Tm.hasVar_castSucc, hv]) hρ X Y dX dY f₁ f₂
+    | true =>
+      obtain ⟨A_S, dAS⟩ := ih.type_recompute hW.levels hρ hA
+      obtain ⟨A_X, C_X, domX, codX, rfl⟩ := Decode.sigma_inv (by simpa using dX)
+      obtain ⟨A_Y, C_Y, domY, codY, rfl⟩ := Decode.sigma_inv (by simpa using dY)
+      obtain rfl := Decode.left_eq domX (by simpa using X.extend_recompute hW hc dAS)
+      obtain rfl := Decode.left_eq domY (by simpa using Y.extend_recompute hW hc dAS)
+      cases p <;> intro u₁ u₂ hu <;>
+        exact ⟨by simpa [hv] using hu.1,
+          by simpa [hv] using
+            ihB (hρ.cons dAS hu.1)
+              (by simpa [Env.prepend_cons] using codX _ _ hu.1)
+              (by simpa [Env.prepend_cons] using codY _ _ hu.1) _ _ hu.2⟩
+  | @piArr m p _ B₁ B₂ hB₁ hB₂ ih₁ ih₂ =>
+    cases hb : (B₁.hasVar (Fin.last m) || B₂.hasVar (Fin.last m)) with
+    | false =>
+      exact (WfBody.piArr hB₁ hB₂).actDen_rel_of_not_hasVar ih hW hc (by simpa using hb)
+        hρ X Y dX dY f₁ f₂
+    | true =>
+      obtain ⟨A_X, C_X, domX, codX, rfl⟩ := Decode.pi_inv (by simpa using dX)
+      obtain ⟨A_Y, C_Y, domY, codY, rfl⟩ := Decode.pi_inv (by simpa using dY)
+      cases p with
+      | pos =>
+        intro u₁ u₂ hu a₁ a₂ ra
+        have raX := ih₁ hρ domX domY a₁ a₂ ra
+        simpa [hb] using
+          ih₂ hρ (by simpa using codX _ _ raX) (by simpa using codY _ _ ra) _ _ (hu _ _ raX)
+      | neg =>
+        intro u₁ u₂ hu a₁ a₂ ra
+        have raY := ih₁ hρ domX domY a₁ a₂ ra
+        simpa [hb] using
+          ih₂ hρ (by simpa using codX _ _ ra) (by simpa using codY _ _ raY) _ _ (hu _ _ raY)
+  | @sigmaProd m p _ B₁ B₂ hB₁ hB₂ ih₁ ih₂ =>
+    cases hb : (B₁.hasVar (Fin.last m) || B₂.hasVar (Fin.last m)) with
+    | false =>
+      exact (WfBody.sigmaProd hB₁ hB₂).actDen_rel_of_not_hasVar ih hW hc (by simpa using hb)
+        hρ X Y dX dY f₁ f₂
+    | true =>
+      obtain ⟨A_X, C_X, domX, codX, rfl⟩ := Decode.sigma_inv (by simpa using dX)
+      obtain ⟨A_Y, C_Y, domY, codY, rfl⟩ := Decode.sigma_inv (by simpa using dY)
+      cases p with
+      | pos =>
+        intro u₁ u₂ hu
+        have r₁ := ih₁ hρ domX domY _ _ hu.1
+        exact ⟨by simpa [hb] using r₁,
+          by simpa [hb] using
+            ih₂ hρ (by simpa using codX _ _ hu.1) (by simpa using codY _ _ r₁) _ _ hu.2⟩
+      | neg =>
+        intro u₁ u₂ hu
+        have r₁ := ih₁ hρ domX domY _ _ hu.1
+        exact ⟨by simpa [hb] using r₁,
+          by simpa [hb] using
+            ih₂ hρ (by simpa using codX _ _ r₁) (by simpa using codY _ _ hu.1) _ _ hu.2⟩
 
-@[simp]
-noncomputable def Tm.extDen (Δ : DescEnv s) (L : D∞ →ₛ D∞ →ₛ D∞) :
-    Tm s m → Fin m → ValEnv m →ₛ D∞ →ₛ D∞
-  | Π̶ τ υ, i => ƛₛ ρ f ↦ Dinf.lam (ƛₛ a ↦
-    Tm.extDen Δ L υ i.succ (ρ ∷ Tm.normDen Δ L τ i ρ a) (Dinf.app f (Tm.normDen Δ L τ i ρ a)))
-  | Σ̶ τ υ, i => ƛₛ ρ p ↦
-    Dinf.pair (Tm.extDen Δ L τ i ρ (Dinf.fst p))
-      (Tm.extDen Δ L υ i.succ (ρ ∷ Tm.extDen Δ L τ i ρ (Dinf.fst p)) (Dinf.snd p))
-  | _, _ => ƛₛ _ y ↦ y
-
-end
-
-theorem Tm.mapDen_app_absent {f a : Tm s m} (h : (f a).VarAbsent i) (ρ : ValEnv m)
-    (g : D∞ →ₛ D∞ →ₛ D∞) (y : D∞) : ⟦ Δ ∣ f a ∣ i ⟧⁺ ρ g y = y ∧ ⟦ Δ ∣ f a ∣ i ⟧⁻ ρ g y = y := by
-  cases f with
-  | var x =>
-    by_cases hx : x = i
-    · subst hx
-      simp [Tm.VarAbsent] at h
-      split_ifs at h
-    · simp [hx]
-  | _ => simp
-
-theorem Tm.normDen_app_absent {f a : Tm s m} (h : (f a).VarAbsent i) (ρ : ValEnv m)
-    (y : D∞) :
-    Tm.normDen Δ L (f a) i ρ y = y ∧ Tm.extDen Δ L (f a) i ρ y = y := by
-  cases f with
-  | var x =>
-    by_cases hx : x = i
-    · subst hx
-      simp [Tm.VarAbsent] at h
-      split_ifs at h
-    · simp [hx]
-  | _ => simp
-
-theorem Tm.normDen_mapDen (hL : ∀ d a b, L d (Dinf.pair a b) = Dinf.pair a b)
-    (A : Tm s' m) : ∀ (i : Fin m) (ρ ρ' : ValEnv m) (g : D∞ →ₛ D∞ →ₛ D∞) (y : D∞),
-      Tm.normDen Δ L A i ρ' (⟦ Δ ∣ A ∣ i ⟧⁺ ρ g y) = ⟦ Δ ∣ A ∣ i ⟧⁺ ρ g y ∧
-      ⟦ Δ ∣ A ∣ i ⟧⁻ ρ g (Tm.extDen Δ L A i ρ' y) = ⟦ Δ ∣ A ∣ i ⟧⁻ ρ g y := by
-  induction A with
-  | app f a _ _ =>
-    intro i ρ ρ' g y
-    cases f with
-    | var x =>
-      by_cases hx : x = i
-      · subst hx
-        simp [hL]
-      · simp [hx]
-    | _ => simp
-  | pi τ υ ihτ ihυ =>
-    intro i ρ ρ' g y
-    constructor
-    · simp
-      apply congrArg Dinf.lam
-      apply ScottContinuousF.ext; intro k
-      simp [(ihτ i ρ ρ' g k).2]
-      exact (ihυ i.succ _ _ g _).1
-    · simp
-      apply congrArg Dinf.lam
-      apply ScottContinuousF.ext; intro a
-      simp [(ihτ i ρ ρ' g a).1]
-      exact (ihυ i.succ _ _ g _).2
-  | sigma τ υ ihτ ihυ =>
-    intro i ρ ρ' g y
-    constructor
-    · simp [(ihτ i ρ ρ' g (Dinf.fst y)).1]
-      exact congrArg _ (ihυ i.succ _ _ g _).1
-    · simp [(ihτ i ρ ρ' g (Dinf.fst y)).2]
-      exact congrArg _ (ihυ i.succ _ _ g _).2
-  | _ =>
-    intro i ρ ρ' g y
-    simp
-
-theorem Tm.normDen_agree (A : Tm s' m) (hA : A.VarPolar i) (ag : Env.Agree i ρ ρ') :
-    Tm.normDen Δ L A i ρ = Tm.normDen Δ L A i ρ' ∧ Tm.extDen Δ L A i ρ = Tm.extDen Δ L A i ρ' := by
-  induction A with
-  | app f a _ _ =>
-    rcases Tm.app_varPolar hA with ⟨rfl, hab, -⟩ | hab
-    · simp [Tm.eval_varAbsent a hab ag]
-    · cases f with
-      | var x =>
-        by_cases hx : x = i
-        · subst hx
-          simp [Tm.VarAbsent] at hab
-          split_ifs at hab
-        · simp [hx]
-      | _ => simp
-  | pi τ υ ihτ ihυ =>
-    obtain ⟨pτ, pυ⟩ := Tm.pi_varPolar hA
-    refine ⟨?_, ?_⟩ <;> apply ScottContinuousF.ext <;> intro x <;>
-      simp [(ihτ pτ ag).1, (ihτ pτ ag).2, (ihυ pυ (ag.cons _)).1, (ihυ pυ (ag.cons _)).2]
-  | sigma τ υ ihτ ihυ =>
-    obtain ⟨pτ, pυ⟩ := Tm.sigma_varPolar hA
-    refine ⟨?_, ?_⟩ <;> apply ScottContinuousF.ext <;> intro x <;>
-      simp [(ihτ pτ ag).1, (ihτ pτ ag).2, (ihυ pυ (ag.cons _)).1, (ihυ pυ (ag.cons _)).2]
-  | _ => exact ⟨rfl, rfl⟩
-
-theorem Tm.comap_map (A : Tm s' m) (i : Fin m) (ρ ρ' : ValEnv m) (g g' : D∞ →ₛ D∞ →ₛ D∞)
-    (h : ⊨[W] ⟦ Δ ∣ A ⟧ᵈ σ₁ ∼ ⟦ Δ ∣ A ⟧ᵈ σ₂ ∈[k] R) (r : x ~ y ∈ₚ R) :
-    ⟦ Δ ∣ A ∣ i ⟧⁻ ρ' g' (⟦ Δ ∣ A ∣ i ⟧⁺ ρ g x) ~ y ∈ₚ R := by
-  induction A generalizing g g' R x y with
-  | app f a _ _ =>
-    cases f with
-    | var x' => by_cases hx : x' = i <;> simpa [hx] using r
-    | _ => simpa using r
-  | pi τ υ ihτ ihυ =>
-    obtain ⟨A, F, dom, cod, rfl⟩ :=
-      Decode.pi_inv (by simpa using h : ⊨[W] Dinf.pi _ _ ∼ Dinf.pi _ _ ∈[_] R)
-    intro a b rab
-    have rc := ihτ i ρ' ρ g' g dom rab
-    simpa using ihυ i.succ (ρ ∷ ⟦ Δ ∣ τ ∣ i ⟧⁻ ρ g (⟦ Δ ∣ τ ∣ i ⟧⁺ ρ' g' a)) (ρ' ∷ a) g g'
-      (cod a b rab) (F.congr (A.trans rc (A.symm rab)) ▸ r _ _ rc)
-  | sigma τ υ ihτ ihυ =>
-    obtain ⟨A, F, dom, cod, rfl⟩ :=
-      Decode.sigma_inv (by simpa using h : ⊨[W] Dinf.sigma _ _ ∼ Dinf.sigma _ _ ∈[_] R)
-    have rc := ihτ i ρ ρ' g g' dom r.1
-    refine ⟨?_, ?_⟩
-    · simpa using rc
-    · simpa [F.congr (A.trans rc (A.symm r.1))] using ihυ i.succ (ρ ∷ Dinf.fst x)
-        (ρ' ∷ ⟦ Δ ∣ τ ∣ i ⟧⁻ ρ' g' (⟦ Δ ∣ τ ∣ i ⟧⁺ ρ g (Dinf.fst x))) g g' (cod _ _ r.1) r.2
-  | _ => simpa using r
-
-theorem Decode.absent_eq (A : Tm s' m) (habs : A.VarAbsent i) (ag : Env.Agree i ρ σ)
-    (hS : ⊨[V] ⟦ Δ ∣ A ⟧ᵈ ρ ∼ u ∈[k] S) (hC : ⊨[V] ⟦ Δ ∣ A ⟧ᵈ σ ∼ v ∈[k'] C) : S = C := by
-  rw [Tm.eval_varAbsent _ habs ag] at hS
-  exact Decode.left_eq hS hC
-
-theorem Tm.decode_graph (A : Tm s' m) (hX : V a = some ⟨l, I, X⟩)
-    (hΓ : V b = some ⟨l, I, Γ⟩)
-    (hleaf : ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ X d → x ~ Dinf.pair y (g d' y) ∈ₚ Γ d)
-    (hρ₁ : ρ₁.get i = Dinf.fam a) (hρ₂ : ρ₂.get i = Dinf.fam a) (hρ₁' : ρ₁'.get i = Dinf.fam b)
-    (ag : Env.Agree i ρ₁ ρ₁') (hS : ⊨[V] ⟦ Δ ∣ A ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ A ⟧ᵈ ρ₂ ∈[k] S)
-    (hC : ⊨[V] ⟦ Δ ∣ A ⟧ᵈ ρ₁' ∼ ⟦ Δ ∣ A ⟧ᵈ ρ₂' ∈[k] C) :
-    (A.VarPositive i → ∀ x y, x ~ y ∈ₚ S → x ~ ⟦ Δ ∣ A ∣ i ⟧⁺ ρ₂ g y ∈ₚ C) ∧
-    (A.VarNegative i → ∀ x y, x ~ y ∈ₚ C → x ~ ⟦ Δ ∣ A ∣ i ⟧⁻ ρ₂ g y ∈ₚ S) := by
-  induction A generalizing S C with
-  | var x =>
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_var (.inl hp)) ag hS hC
-      intro _ _ r
-      simpa using r
-    · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_var (.inr hn)) ag hS hC
-      intro _ _ r
-      simpa using r
-  | app f a' _ _ =>
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · rcases Tm.app_varPolar (.inl hp) with ⟨rfl, habs, -⟩ | habs
-      · have e := Tm.eval_varAbsent (Δ := Δ) a' habs ag
-        simp [hρ₁, hρ₂] at hS
-        simp [hρ₁', ← e] at hC
-        obtain ⟨_, _, _, _, entry, -, index, e', rfl⟩ := DecodeAt.mu_left hS
-        obtain ⟨-, rfl⟩ := Dinf.mu_inj.mp e'
-        obtain ⟨_, _, _, _, entry', -, -, -, rfl⟩ := DecodeAt.mu_left hC
-        cases hX.symm.trans entry
-        cases hΓ.symm.trans entry'
-        intro x y r
-        simpa using hleaf _ _ x y index r
-      · obtain rfl := Decode.absent_eq _ habs ag hS hC
-        intro _ y r
-        rw [(Tm.mapDen_app_absent habs ρ₂ g y).1]
-        exact r
-    · rcases Tm.app_varPolar (.inr hn) with ⟨rfl, -, hneg⟩ | habs
-      · exact absurd hn hneg
-      · obtain rfl := Decode.absent_eq _ habs ag hS hC
-        intro _ y r
-        rw [(Tm.mapDen_app_absent habs ρ₂ g y).2]
-        exact r
-  | pi τ υ ihτ ihυ =>
-    obtain ⟨AS, FS, domS, codS, rfl⟩ :=
-      Decode.pi_inv (by simpa using hS : ⊨[V] Dinf.pi _ _ ∼ Dinf.pi _ _ ∈[_] S)
-    obtain ⟨AC, FC, domC, codC, rfl⟩ :=
-      Decode.pi_inv (by simpa using hC : ⊨[V] Dinf.pi _ _ ∼ Dinf.pi _ _ ∈[_] C)
-    have iτ := ihτ hρ₁ hρ₂ hρ₁' ag domS domC
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain ⟨nτ, pυ⟩ := Tm.varPolarity_pi_le.mp hp
-      intro x y r b b' rb
-      have rc := iτ.2 nτ b b' rb
-      have iυ := ihυ (ρ₂ := ρ₂ ∷ ⟦ Δ ∣ τ ∣ i ⟧⁻ ρ₂ g b')
-        (by simpa using hρ₁) (by simpa using hρ₂) (by simpa using hρ₁')
-        (ag.cons b) (by simpa using codS _ _ rc) (by simpa using codC _ _ rb)
-      simpa using iυ.1 pυ _ _ (r _ _ rc)
-    · obtain ⟨pτ, nυ⟩ := Tm.varPolarity_pi_le.mp hn
-      intro x y r a₁ a₂ ra
-      have rc := iτ.1 pτ a₁ a₂ ra
-      have iυ := ihυ (ρ₂ := ρ₂ ∷ a₂)
-        (by simpa using hρ₁) (by simpa using hρ₂)
-        (by simpa using hρ₁') (ag.cons a₁) (by simpa using codS _ _ ra) (by simpa using codC _ _ rc)
-      simpa using iυ.2 nυ _ _ (r _ _ rc)
-  | sigma τ υ ihτ ihυ =>
-    obtain ⟨AS, FS, domS, codS, rfl⟩ :=
-      Decode.sigma_inv (by simpa using hS : ⊨[V] Dinf.sigma _ _ ∼ Dinf.sigma _ _ ∈[_] S)
-    obtain ⟨AC, FC, domC, codC, rfl⟩ :=
-      Decode.sigma_inv (by simpa using hC : ⊨[V] Dinf.sigma _ _ ∼ Dinf.sigma _ _ ∈[_] C)
-    have iτ := ihτ hρ₁ hρ₂ hρ₁' ag domS domC
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain ⟨pτ, pυ⟩ := Tm.varPolarity_sigma_le.mp hp
-      intro x y r
-      have rc := iτ.1 pτ _ _ r.1
-      have iυ := ihυ (ρ₂ := ρ₂ ∷ Dinf.fst y)
-        (by simpa using hρ₁) (by simpa using hρ₂)
-        (by simpa using hρ₁') (ag.cons _) (by simpa using codS _ _ r.1)
-        (by simpa using codC _ _ rc)
-      constructor
-      · simpa using rc
-      · simpa using iυ.1 pυ _ _ r.2
-    · obtain ⟨nτ, nυ⟩ := Tm.varPolarity_sigma_le.mp hn
-      intro x y r
-      have rc := iτ.2 nτ _ _ r.1
-      have iυ := ihυ (ρ₂ := ρ₂ ∷ ⟦ Δ ∣ τ ∣ i ⟧⁻ ρ₂ g (Dinf.fst y))
-        (by simpa using hρ₁)
-        (by simpa using hρ₂) (by simpa using hρ₁') (ag.cons _) (by simpa using codS _ _ rc)
-        (by simpa using codC _ _ r.1)
-      constructor
-      · simpa using rc
-      · simpa using iυ.2 nυ _ _ r.2
-  | lam => exact (Decode.not_lam hS).elim
-  | pair => exact (Decode.not_pair hS).elim
-  | top | star | «refl» | u =>
-    obtain rfl := Decode.absent_eq _ (by simp [Tm.VarAbsent]) ag hS hC
-    refine ⟨fun _ _ _ r => ?_, fun _ _ _ r => ?_⟩ <;> simpa using r
-  | fst | snd | id | j | topElim | mu | ctor | elim =>
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_rigid rfl (.inl hp)) ag hS hC
-      intro _ _ r
-      simpa using r
-    · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_rigid rfl (.inr hn)) ag hS hC
-      intro _ _ r
-      simpa using r
-
-theorem Tm.decode_graph_set (A : Tm s' 2) {S : World} {X Y : I →ₚ PER D∞} (ha : S a = none)
-    (hb : S b = none) (hab : a ≠ b)
-    (hleaf : ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ X d → x ~ Dinf.pair y (g d' y) ∈ₚ Y d)
-    (pos : A.VarPositive 1)
-    (hS : ⊨[S.set a l I X]
-      ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam a ∷ i₁) ∼ ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam a ∷ i₂) ∈[l] R)
-    (hC : ⊨[S.set b l I Y]
-      ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam b ∷ i₁) ∼ ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam b ∷ i₂) ∈[l] C)
-    (r : x ~ y ∈ₚ R) : x ~ ⟦ Δ ∣ A ∣ 1 ⟧⁺ (∅ ∷ Dinf.fam a ∷ i₂) g y ∈ₚ C := by
-  refine (Tm.decode_graph (l := l) A ?_ ?_ hleaf rfl rfl rfl (by simp)
-    (Decode.set_left hb hab hS) (Decode.set_right ha hab hC)).1 pos _ _ r
-  all_goals simp [World.set_apply, hab]
-
-theorem Tm.decode_norm_self (A : Tm s' m) (hX : V a = some ⟨l, I, X⟩)
-    (hleaf : ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ X d → x ~ L d' y ∈ₚ X d)
-    (hρ₁ : ρ₁.get i = Dinf.fam a) (hρ₂ : ρ₂.get i = Dinf.fam a)
-    (hS : ⊨[V] ⟦ Δ ∣ A ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ A ⟧ᵈ ρ₂ ∈[k] S) :
-    (A.VarPositive i → ∀ x y, x ~ y ∈ₚ S → x ~ Tm.normDen Δ L A i ρ₂ y ∈ₚ S) ∧
-    (A.VarNegative i → ∀ x y, x ~ y ∈ₚ S → x ~ Tm.extDen Δ L A i ρ₂ y ∈ₚ S) := by
-  induction A generalizing S with
-  | var x => exact ⟨fun _ _ _ r => by simpa using r, fun _ _ _ r => by simpa using r⟩
-  | app f a' _ _ =>
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · rcases Tm.app_varPolar (.inl hp) with ⟨rfl, -, -⟩ | habs
-      · simp [hρ₁, hρ₂] at hS
-        obtain ⟨_, _, _, _, entry, -, index, e', rfl⟩ := DecodeAt.mu_left hS
-        obtain ⟨-, rfl⟩ := Dinf.mu_inj.mp e'
-        cases hX.symm.trans entry
-        intro x y r
-        simpa using hleaf _ _ x y index r
-      · intro _ y r
-        rw [(Tm.normDen_app_absent habs ρ₂ y).1]
-        exact r
-    · rcases Tm.app_varPolar (.inr hn) with ⟨rfl, -, hneg⟩ | habs
-      · exact absurd hn hneg
-      · intro _ y r
-        rw [(Tm.normDen_app_absent habs ρ₂ y).2]
-        exact r
-  | pi τ υ ihτ ihυ =>
-    obtain ⟨AS, FS, domS, codS, rfl⟩ :=
-      Decode.pi_inv (by simpa using hS : ⊨[V] Dinf.pi _ _ ∼ Dinf.pi _ _ ∈[_] S)
-    have iτ := ihτ hρ₁ hρ₂ domS
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain ⟨nτ, pυ⟩ := Tm.varPolarity_pi_le.mp hp
-      intro x y r b b' rb
-      have rc := iτ.2 nτ b b' rb
-      have iυ := ihυ (i := i.succ) (ρ₁ := ρ₁ ∷ b) (ρ₂ := ρ₂ ∷ Tm.extDen Δ L τ i ρ₂ b')
-          (by simpa using hρ₁)
-        (by simpa using hρ₂) (by simpa using codS _ _ rc)
-      simpa using iυ.1 pυ _ _ (r _ _ rc)
-    · obtain ⟨pτ, nυ⟩ := Tm.varPolarity_pi_le.mp hn
-      intro x y r a₁ a₂ ra
-      have rc := iτ.1 pτ a₁ a₂ ra
-      have iυ := ihυ (i := i.succ) (ρ₁ := ρ₁ ∷ a₁) (ρ₂ := ρ₂ ∷ Tm.normDen Δ L τ i ρ₂ a₂)
-          (by simpa using hρ₁)
-        (by simpa using hρ₂) (by simpa using codS _ _ rc)
-      simpa using iυ.2 nυ _ _ (r _ _ rc)
-  | sigma τ υ ihτ ihυ =>
-    obtain ⟨AS, FS, domS, codS, rfl⟩ :=
-      Decode.sigma_inv (by simpa using hS : ⊨[V] Dinf.sigma _ _ ∼ Dinf.sigma _ _ ∈[_] S)
-    have iτ := ihτ hρ₁ hρ₂ domS
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain ⟨pτ, pυ⟩ := Tm.varPolarity_sigma_le.mp hp
-      intro x y r
-      have rc := iτ.1 pτ _ _ r.1
-      have iυ := ihυ (i := i.succ) (ρ₁ := ρ₁ ∷ Dinf.fst x)
-        (ρ₂ := ρ₂ ∷ Tm.normDen Δ L τ i ρ₂ (Dinf.fst y)) (by simpa using hρ₁) (by simpa using hρ₂)
-        (by simpa using codS _ _ rc)
-      constructor
-      · simpa using rc
-      · simpa using iυ.1 pυ _ _ r.2
-    · obtain ⟨nτ, nυ⟩ := Tm.varPolarity_sigma_le.mp hn
-      intro x y r
-      have rc := iτ.2 nτ _ _ r.1
-      have iυ := ihυ (i := i.succ) (ρ₁ := ρ₁ ∷ Dinf.fst x)
-        (ρ₂ := ρ₂ ∷ Tm.extDen Δ L τ i ρ₂ (Dinf.fst y)) (by simpa using hρ₁) (by simpa using hρ₂)
-        (by simpa using codS _ _ rc)
-      constructor
-      · simpa using rc
-      · simpa using iυ.2 nυ _ _ r.2
-  | lam => exact (Decode.not_lam hS).elim
-  | pair => exact (Decode.not_pair hS).elim
-  | _ => exact ⟨fun _ _ _ r => by simpa using r, fun _ _ _ r => by simpa using r⟩
-
-theorem Tm.decode_norm (A : Tm s' m) (hX : V a = some ⟨l, I, X⟩)
-    (hT : V b = some ⟨l, I, T⟩)
-    (hleaf : ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ X d → L d x ~ L d' y ∈ₚ T d)
-    (hX' : ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ X d → x ~ L d' y ∈ₚ X d)
-    (hT' : ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ T d → x ~ L d' y ∈ₚ T d)
-    (hρ₁ : ρ₁.get i = Dinf.fam a) (hρ₂ : ρ₂.get i = Dinf.fam a)
-    (hσ₁ : σ₁.get i = Dinf.fam b) (hσ₂ : σ₂.get i = Dinf.fam b)
-    (ag₁ : Env.Agree i ρ₁ σ₁) (ag₂ : Env.Agree i ρ₂ σ₂)
-    (hS : ⊨[V] ⟦ Δ ∣ A ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ A ⟧ᵈ ρ₂ ∈[k] S)
-    (hC : ⊨[V] ⟦ Δ ∣ A ⟧ᵈ σ₁ ∼ ⟦ Δ ∣ A ⟧ᵈ σ₂ ∈[k] C) :
-    (A.VarPositive i → ∀ x y, x ~ y ∈ₚ S →
-      Tm.normDen Δ L A i ρ₁ x ~ Tm.normDen Δ L A i ρ₂ y ∈ₚ C) ∧
-    (A.VarNegative i → ∀ x y, x ~ y ∈ₚ C →
-      Tm.extDen Δ L A i ρ₁ x ~ Tm.extDen Δ L A i ρ₂ y ∈ₚ S) := by
-  induction A generalizing S C with
-  | var x =>
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_var (.inl hp)) ag₁ hS hC
-      intro _ _ r
-      simpa using r
-    · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_var (.inr hn)) ag₁ hS hC
-      intro _ _ r
-      simpa using r
-  | app f a' _ _ =>
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · rcases Tm.app_varPolar (.inl hp) with ⟨rfl, habs, -⟩ | habs
-      · have e := Tm.eval_varAbsent (Δ := Δ) a' habs ag₁
-        simp [hρ₁, hρ₂] at hS
-        simp [hσ₁, ← e] at hC
-        obtain ⟨_, _, _, _, entry, -, index, e', rfl⟩ := DecodeAt.mu_left hS
-        obtain ⟨-, rfl⟩ := Dinf.mu_inj.mp e'
-        obtain ⟨_, _, _, _, entry', -, -, -, rfl⟩ := DecodeAt.mu_left hC
-        cases hX.symm.trans entry
-        cases hT.symm.trans entry'
-        intro x y r
-        simpa using hleaf _ _ x y index r
-      · obtain rfl := Decode.absent_eq _ habs ag₁ hS hC
-        intro x y r
-        rw [(Tm.normDen_app_absent habs ρ₁ x).1, (Tm.normDen_app_absent habs ρ₂ y).1]
-        exact r
-    · rcases Tm.app_varPolar (.inr hn) with ⟨rfl, -, hneg⟩ | habs
-      · exact absurd hn hneg
-      · obtain rfl := Decode.absent_eq _ habs ag₁ hS hC
-        intro x y r
-        rw [(Tm.normDen_app_absent habs ρ₁ x).2, (Tm.normDen_app_absent habs ρ₂ y).2]
-        exact r
-  | pi τ υ ihτ ihυ =>
-    obtain ⟨AS, FS, domS, codS, rfl⟩ :=
-      Decode.pi_inv (by simpa using hS : ⊨[V] Dinf.pi _ _ ∼ Dinf.pi _ _ ∈[_] S)
-    obtain ⟨AC, FC, domC, codC, rfl⟩ :=
-      Decode.pi_inv (by simpa using hC : ⊨[V] Dinf.pi _ _ ∼ Dinf.pi _ _ ∈[_] C)
-    have iτ := ihτ hρ₁ hρ₂ hσ₁ hσ₂ ag₁ ag₂ domS domC
-    have selfS := Tm.decode_norm_self τ hX hX' hρ₁ hρ₂ domS
-    have selfS' := Tm.decode_norm_self τ hX hX' hρ₂ hρ₁ (Decode.symm domS)
-    have selfC := Tm.decode_norm_self τ hT hT' hσ₁ hσ₂ domC
-    have selfC' := Tm.decode_norm_self τ hT hT' hσ₂ hσ₁ (Decode.symm domC)
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain ⟨nτ, pυ⟩ := Tm.varPolarity_pi_le.mp hp
-      have e₁ := (Tm.normDen_agree (Δ := Δ) (L := L) τ (.inr nτ) ag₁).2
-      have e₂ := (Tm.normDen_agree (Δ := Δ) (L := L) τ (.inr nτ) ag₂).2
-      intro x y r k k' rk
-      have ke : k' ~ Tm.extDen Δ L τ i ρ₁ k ∈ₚ AC := e₁ ▸ selfC'.2 nτ _ _ (AC.symm rk)
-      have ke' : k ~ Tm.extDen Δ L τ i ρ₂ k' ∈ₚ AC := e₂ ▸ selfC.2 nτ _ _ rk
-      have rc := iτ.2 nτ k k' rk
-      have rce := AC.trans (AC.symm ke) (AC.trans (AC.symm rk) ke')
-      have iυ := ihυ (by simpa using hρ₁) (by simpa using hρ₂)
-        (by simpa using hσ₁) (by simpa using hσ₂) (ag₁.cons _) (ag₂.cons _)
-        (by simpa using codS _ _ rc) (by simpa using codC _ _ rce)
-      have e : FC _ = FC _ := FC.respRelation _ _ (AC.trans rk ke)
-      rw [e]
-      simpa using iυ.1 pυ _ _ (r _ _ rc)
-    · obtain ⟨pτ, nυ⟩ := Tm.varPolarity_pi_le.mp hn
-      intro x y r a₁ a₂ ra
-      have an : a₂ ~ Tm.normDen Δ L τ i ρ₁ a₁ ∈ₚ AS := selfS'.1 pτ _ _ (AS.symm ra)
-      have an' : a₁ ~ Tm.normDen Δ L τ i ρ₂ a₂ ∈ₚ AS := selfS.1 pτ _ _ ra
-      have rn := iτ.1 pτ a₁ a₂ ra
-      have rsn := AS.trans (AS.symm an) (AS.trans (AS.symm ra) an')
-      have iυ := ihυ (by simpa using hρ₁) (by simpa using hρ₂)
-        (by simpa using hσ₁) (by simpa using hσ₂) (ag₁.cons _) (ag₂.cons _)
-        (by simpa using codS _ _ rsn) (by simpa using codC _ _ rn)
-      have e : FS _ = FS _ := FS.respRelation _ _ (AS.trans ra an)
-      rw [e]
-      simpa using iυ.2 nυ _ _ (r _ _ rn)
-  | sigma τ υ ihτ ihυ =>
-    obtain ⟨AS, FS, domS, codS, rfl⟩ :=
-      Decode.sigma_inv (by simpa using hS : ⊨[V] Dinf.sigma _ _ ∼ Dinf.sigma _ _ ∈[_] S)
-    obtain ⟨AC, FC, domC, codC, rfl⟩ :=
-      Decode.sigma_inv (by simpa using hC : ⊨[V] Dinf.sigma _ _ ∼ Dinf.sigma _ _ ∈[_] C)
-    have iτ := ihτ hρ₁ hρ₂ hσ₁ hσ₂ ag₁ ag₂ domS domC
-    have selfS := Tm.decode_norm_self τ hX hX' hρ₁ hρ₂ domS
-    have selfS' := Tm.decode_norm_self τ hX hX' hρ₂ hρ₁ (Decode.symm domS)
-    have selfC := Tm.decode_norm_self τ hT hT' hσ₁ hσ₂ domC
-    have selfC' := Tm.decode_norm_self τ hT hT' hσ₂ hσ₁ (Decode.symm domC)
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain ⟨pτ, pυ⟩ := Tm.varPolarity_sigma_le.mp hp
-      intro x y r
-      have an : Dinf.fst y ~ Tm.normDen Δ L τ i ρ₁ (Dinf.fst x) ∈ₚ AS :=
-        selfS'.1 pτ _ _ (AS.symm r.1)
-      have an' : Dinf.fst x ~ Tm.normDen Δ L τ i ρ₂ (Dinf.fst y) ∈ₚ AS := selfS.1 pτ _ _ r.1
-      have rn := iτ.1 pτ _ _ r.1
-      have rsn := AS.trans (AS.symm an) (AS.trans (AS.symm r.1) an')
-      have iυ := ihυ (by simpa using hρ₁) (by simpa using hρ₂)
-        (by simpa using hσ₁) (by simpa using hσ₂) (ag₁.cons _) (ag₂.cons _)
-        (by simpa using codS _ _ rsn) (by simpa using codC _ _ rn)
-      have r₂ := r.2
-      have e : FS _ = FS _ := FS.respRelation _ _ (AS.trans r.1 an)
-      rw [e] at r₂
-      constructor
-      · simpa using rn
-      · simpa using iυ.1 pυ _ _ r₂
-    · obtain ⟨nτ, nυ⟩ := Tm.varPolarity_sigma_le.mp hn
-      have e₁ := (Tm.normDen_agree (Δ := Δ) (L := L) τ (.inr nτ) ag₁).2
-      have e₂ := (Tm.normDen_agree (Δ := Δ) (L := L) τ (.inr nτ) ag₂).2
-      intro x y r
-      have ke : Dinf.fst y ~ Tm.extDen Δ L τ i ρ₁ (Dinf.fst x) ∈ₚ AC :=
-        e₁ ▸ selfC'.2 nτ _ _ (AC.symm r.1)
-      have ke' : Dinf.fst x ~ Tm.extDen Δ L τ i ρ₂ (Dinf.fst y) ∈ₚ AC :=
-        e₂ ▸ selfC.2 nτ _ _ r.1
-      have rc := iτ.2 nτ _ _ r.1
-      have rce := AC.trans (AC.symm ke) (AC.trans (AC.symm r.1) ke')
-      have iυ := ihυ (by simpa using hρ₁) (by simpa using hρ₂)
-        (by simpa using hσ₁) (by simpa using hσ₂) (ag₁.cons _) (ag₂.cons _)
-        (by simpa using codS _ _ rc) (by simpa using codC _ _ rce)
-      have r₂ := r.2
-      have e : FC _ = FC _ := FC.respRelation _ _ (AC.trans r.1 ke)
-      rw [e] at r₂
-      constructor
-      · simpa using rc
-      · simpa using iυ.2 nυ _ _ r₂
-  | lam => exact (Decode.not_lam hS).elim
-  | pair => exact (Decode.not_pair hS).elim
-  | top | star | «refl» | u =>
-    obtain rfl := Decode.absent_eq _ (by simp [Tm.VarAbsent]) ag₁ hS hC
-    refine ⟨fun _ _ _ r => ?_, fun _ _ _ r => ?_⟩ <;> simpa using r
-  | fst | snd | id | j | topElim | mu | ctor | elim =>
-    refine ⟨fun hp => ?_, fun hn => ?_⟩
-    · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_rigid rfl (.inl hp)) ag₁ hS hC
-      intro _ _ r
-      simpa using r
-    · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_rigid rfl (.inr hn)) ag₁ hS hC
-      intro _ _ r
-      simpa using r
-
-theorem Tm.decode_norm_set (A : Tm s' 2) {S : World} {X Y : I →ₚ PER D∞} (ha : S a = none)
-    (hb : S b = none) (hab : a ≠ b)
-    (hleaf : ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ X d → L d x ~ L d' y ∈ₚ Y d)
-    (hX : ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ X d → x ~ L d' y ∈ₚ X d)
-    (hY : ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ Y d → x ~ L d' y ∈ₚ Y d)
-    (pos : A.VarPositive 1)
-    (hS : ⊨[S.set a l I X]
-      ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam a ∷ i₁) ∼ ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam a ∷ i₂) ∈[l] R)
-    (hC : ⊨[S.set b l I Y]
-      ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam b ∷ i₁) ∼ ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam b ∷ i₂) ∈[l] C)
-    (r : x ~ y ∈ₚ R) :
-    Tm.normDen Δ L A 1 (∅ ∷ Dinf.fam a ∷ i₁) x ~
-      Tm.normDen Δ L A 1 (∅ ∷ Dinf.fam a ∷ i₂) y ∈ₚ C := by
-  refine (Tm.decode_norm (l := l) A ?_ ?_ hleaf hX hY rfl rfl rfl rfl (by simp) (by simp)
-    (Decode.set_left hb hab hS) (Decode.set_right ha hab hC)).1 pos _ _ r
-  all_goals simp [World.set_apply, hab]
-
-theorem Tm.decode_absent_extend (A : Tm s' m) (habs : A.VarAbsent i)
-    (hbdd : BddAbove ({W₁, W₂} : Set World)) (hag₁₂ : ∀ ℓ < k, World.Agree ℓ W₁ W₂)
-    (hM : W₁ ⊓ W₂ = M) (hle : M ≤ W) (hag : ∀ ℓ < k, World.Agree ℓ M W) (hkK : k ≤ K)
-    (e₁ : Env.Agree i ρ₁ ρ₁') (e₂ : Env.Agree i ρ₂ ρ₂')
-    (f₁ : Env.Agree i ρ₁ σ₁) (f₂ : Env.Agree i ρ₂ σ₂)
-    (h₁ : ⊨[W₁] ⟦ Δ ∣ A ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ A ⟧ᵈ ρ₂ ∈[k] R)
-    (h₂ : ⊨[W₂] ⟦ Δ ∣ A ⟧ᵈ ρ₁' ∼ ⟦ Δ ∣ A ⟧ᵈ ρ₂' ∈[k] R') :
-    ⊨[W] ⟦ Δ ∣ A ⟧ᵈ σ₁ ∼ ⟦ Δ ∣ A ⟧ᵈ σ₂ ∈[K] R := by
-  rw [← Tm.eval_varAbsent A habs e₁, ← Tm.eval_varAbsent A habs e₂] at h₂
-  rw [← Tm.eval_varAbsent A habs f₁, ← Tm.eval_varAbsent A habs f₂]
-  subst hM
-  exact (Decode.extend hle hag (Decode.meet hbdd hag₁₂ h₁ h₂)).cumul hkK
-
-theorem Tm.decode_transfer (A : Tm s' m) (hA : A.VarPolar i) (hle : M ≤ W)
-    (hag : ∀ ℓ < k, World.Agree ℓ M W) (hkK : k ≤ K)
-    (hF : ∀ d d', d ~ d' ∈ₚ I → ⊨[W] Dinf.app F₁ d ∼ Dinf.app F₂ d' ∈[K] T d)
-    (hbdd : BddAbove ({W₁, W₂} : Set World)) (hag₁₂ : ∀ ℓ < k, World.Agree ℓ W₁ W₂)
-    (hM : W₁ ⊓ W₂ = M) (hX₁ : W₁ a₁ = some ⟨l, I, T⟩) (hX₂ : W₂ a₂ = some ⟨l, I, T⟩)
-    (e₁ : Env.Differ i ρ₁ ρ₁' (Dinf.fam a₁) (Dinf.fam a₂))
-    (e₂ : Env.Differ i ρ₂ ρ₂' (Dinf.fam a₁) (Dinf.fam a₂))
-    (f₁ : Env.Differ i ρ₁ σ₁ (Dinf.fam a₁) F₁) (f₂ : Env.Differ i ρ₂ σ₂ (Dinf.fam a₁) F₂)
-    (h₁ : ⊨[W₁] ⟦ Δ ∣ A ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ A ⟧ᵈ ρ₂ ∈[k] R)
-    (h₂ : ⊨[W₂] ⟦ Δ ∣ A ⟧ᵈ ρ₁' ∼ ⟦ Δ ∣ A ⟧ᵈ ρ₂' ∈[k] R') :
-    ⊨[W] ⟦ Δ ∣ A ⟧ᵈ σ₁ ∼ ⟦ Δ ∣ A ⟧ᵈ σ₂ ∈[K] R := by
-  induction A generalizing W₁ W₂ a₁ a₂ R R' with
-  | var x =>
-    exact Tm.decode_absent_extend _ (Tm.varAbsent_of_var hA) hbdd hag₁₂ hM hle hag hkK
-      e₁.agree e₂.agree f₁.agree f₂.agree h₁ h₂
-  | app f a _ _ =>
-    rcases Tm.app_varPolar hA with ⟨rfl, habs, -⟩ | habs
-    · simp [e₁.left, e₂.left] at h₁
-      obtain ⟨_, _, _, _, entry, -, index, e, rfl⟩ := DecodeAt.mu_left h₁
-      obtain ⟨-, rfl⟩ := Dinf.mu_inj.mp e
-      cases hX₁.symm.trans entry
-      simp [f₁.right, f₂.right]
-      rw [← Tm.eval_varAbsent a habs f₁.agree, ← Tm.eval_varAbsent a habs f₂.agree]
-      exact hF _ _ index
-    · exact Tm.decode_absent_extend _ habs hbdd hag₁₂ hM hle hag hkK
-        e₁.agree e₂.agree f₁.agree f₂.agree h₁ h₂
-  | pi τ υ ihτ ihυ =>
-    obtain ⟨pτ, pυ⟩ := Tm.pi_varPolar hA
-    obtain ⟨A₁, G₁, dom₁, cod₁, rfl⟩ :=
-      Decode.pi_inv (by simpa using h₁ : ⊨[W₁] Dinf.pi _ _ ∼ Dinf.pi _ _ ∈[_] R)
-    obtain ⟨A₂, G₂, dom₂, cod₂, rfl⟩ :=
-      Decode.pi_inv (by simpa using h₂ : ⊨[W₂] Dinf.pi _ _ ∼ Dinf.pi _ _ ∈[_] R')
-    have hbdd' : BddAbove ({W₂, W₁} : Set World) := by rwa [Set.pair_comm]
-    have d := ihτ pτ hbdd hag₁₂ hM hX₁ hX₂ e₁ e₂ f₁ f₂ dom₁ dom₂
-    have d' := ihτ pτ hbdd' (fun ℓ lt => (hag₁₂ ℓ lt).symm) ((inf_comm W₂ W₁).trans hM)
-      hX₂ hX₁ e₁.symm e₂.symm (e₁.trans f₁) (e₂.trans f₂) dom₂ dom₁
-    obtain rfl := Decode.left_eq d d'
-    simp
-    apply DecodeAt.pi d
-    intro a a' r
-    simp
-    exact ihυ pυ hbdd hag₁₂ hM hX₁ hX₂ (e₁.cons a) (e₂.cons a') (f₁.cons a) (f₂.cons a')
-      (by simpa using cod₁ a a' r) (by simpa using cod₂ a a' r)
-  | sigma τ υ ihτ ihυ =>
-    obtain ⟨pτ, pυ⟩ := Tm.sigma_varPolar hA
-    obtain ⟨A₁, G₁, dom₁, cod₁, rfl⟩ :=
-      Decode.sigma_inv (by simpa using h₁ : ⊨[W₁] Dinf.sigma _ _ ∼ Dinf.sigma _ _ ∈[_] R)
-    obtain ⟨A₂, G₂, dom₂, cod₂, rfl⟩ :=
-      Decode.sigma_inv (by simpa using h₂ : ⊨[W₂] Dinf.sigma _ _ ∼ Dinf.sigma _ _ ∈[_] R')
-    have hbdd' : BddAbove ({W₂, W₁} : Set World) := by rwa [Set.pair_comm]
-    have d := ihτ pτ hbdd hag₁₂ hM hX₁ hX₂ e₁ e₂ f₁ f₂ dom₁ dom₂
-    have d' := ihτ pτ hbdd' (fun ℓ lt => (hag₁₂ ℓ lt).symm) ((inf_comm W₂ W₁).trans hM)
-      hX₂ hX₁ e₁.symm e₂.symm (e₁.trans f₁) (e₂.trans f₂) dom₂ dom₁
-    obtain rfl := Decode.left_eq d d'
-    simp
-    apply DecodeAt.sigma d
-    intro a a' r
-    simp
-    exact ihυ pυ hbdd hag₁₂ hM hX₁ hX₂ (e₁.cons a) (e₂.cons a') (f₁.cons a) (f₂.cons a')
-      (by simpa using cod₁ a a' r) (by simpa using cod₂ a a' r)
-  | lam => exact (Decode.not_lam h₁).elim
-  | pair => exact (Decode.not_pair h₁).elim
-  | top | star | «refl» | u =>
-    exact Tm.decode_absent_extend _ (by simp [Tm.VarAbsent]) hbdd hag₁₂ hM hle hag hkK
-      e₁.agree e₂.agree f₁.agree f₂.agree h₁ h₂
-  | fst | snd | id | j | topElim | mu | ctor | elim =>
-    exact Tm.decode_absent_extend _ (Tm.varAbsent_of_rigid rfl hA) hbdd hag₁₂ hM hle hag hkK
-      e₁.agree e₂.agree f₁.agree f₂.agree h₁ h₂
-
-theorem Tm.decode_transfer_set (A : Tm s' 2) {S : World} (hA : A.VarPolar 1)
-    (ha : S a = none) (hb : S b = none) (hab : a ≠ b) (hle : S ≤ W)
-    (hag : ∀ ℓ < l, World.Agree ℓ S W)
-    (hlK : l ≤ K) (hF : ∀ d d', d ~ d' ∈ₚ I → ⊨[W] Dinf.app F₁ d ∼ Dinf.app F₂ d' ∈[K] T d)
-    (h₁ : ⊨[S.set a l I T]
-      ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam a ∷ i₁) ∼ ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam a ∷ i₂) ∈[l] R)
-    (h₂ : ⊨[S.set b l I T]
-      ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam b ∷ i₁) ∼ ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ Dinf.fam b ∷ i₂) ∈[l] R') :
-    ⊨[W] ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ F₁ ∷ i₁) ∼ ⟦ Δ ∣ A ⟧ᵈ (∅ ∷ F₂ ∷ i₂) ∈[K] R := by
-  refine Tm.decode_transfer (l := l) A hA hle hag hlK hF (World.bddAbove_set ha hb hab I I T T) ?_
-    (World.inf_set ha hb hab I I T T) ?_ ?_ ⟨rfl, rfl, by simp⟩ ⟨rfl, rfl, by simp⟩
-    ⟨rfl, rfl, by simp⟩ ⟨rfl, rfl, by simp⟩ h₁ h₂
-  · exact fun _ hℓ => (World.upTo_set ha hℓ I T).trans (World.upTo_set hb hℓ I T).symm
-  all_goals simp [World.set_apply]
+public theorem WfBody.actDen_cancel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+    (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
+    {p : Polarity} {Γ : Ctx c.val m} {B : Tm c.val (m + 1)}
+    (hB : WfBody (Δ.prefix (le_of_lt c.isLt)) (Δ c).index (Δ c).level p Γ B)
+    {ρ₁ ρ₂ : ValEnv m} (hρ : Δ ⊨[Δ.recompute c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ)
+    (X : BodyFam Δ c W) {R : PER D∞}
+    (dX : ⊨[X.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend X.fn₁ ρ₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (Env.prepend X.fn₂ ρ₂)
+      ∈[X.level] R)
+    {f g : D∞ →ₛ D∞ →ₛ D∞}
+    (hfg : ∀ d₁ d₂ x₁ x₂, d₁ ~ d₂ ∈ₚ Δ.idx c (Δ.stage c W) → x₁ ~ x₂ ∈ₚ X.fam d₁ →
+      g d₁ (f d₁ x₁) ~ x₂ ∈ₚ X.fam d₁) :
+    ∀ u₁ u₂, u₁ ~ u₂ ∈ₚ R →
+      Tm.actDen Δ p B ρ₁ (p.select g f) (Tm.actDen Δ p B ρ₁ (p.select f g) u₁) ~ u₂ ∈ₚ R := by
+  induction hB generalizing R with
+  | const =>
+    intro u₁ u₂ hu
+    simpa using hu
+  | recur ha =>
+    have rd := ih.term_index_stage hΔ hW hc hρ ha
+    obtain rfl := Decode.left_eq dX (by simpa using X.decodes _ _ rd)
+    intro u₁ u₂ hu
+    simpa using hfg _ _ u₁ u₂ rd hu
+  | @piDep m p _ A B' hA _ ihB =>
+    cases hv : B'.hasVar (Fin.last (m + 1)) with
+    | false =>
+      intro u₁ u₂ hu
+      simpa [hv] using hu
+    | true =>
+      obtain ⟨A_S, dAS⟩ := ih.type_recompute hW.levels hρ hA
+      obtain ⟨A_X, C_X, domX, codX, rfl⟩ := Decode.pi_inv (by simpa using dX)
+      obtain rfl := Decode.left_eq domX (by simpa using X.extend_recompute hW hc dAS)
+      intro u₁ u₂ hu a₁ a₂ ra
+      simpa [hv] using ihB (hρ.cons dAS ra)
+        (by simpa [Env.prepend_cons] using codX a₁ a₂ ra) _ _ (hu a₁ a₂ ra)
+  | @sigmaDep m p _ A B' hA _ ihB =>
+    cases hv : B'.hasVar (Fin.last (m + 1)) with
+    | false =>
+      intro u₁ u₂ hu
+      simpa [hv] using hu
+    | true =>
+      obtain ⟨A_S, dAS⟩ := ih.type_recompute hW.levels hρ hA
+      obtain ⟨A_X, C_X, domX, codX, rfl⟩ := Decode.sigma_inv (by simpa using dX)
+      obtain rfl := Decode.left_eq domX (by simpa using X.extend_recompute hW hc dAS)
+      intro u₁ u₂ hu
+      exact ⟨by simpa [hv] using hu.1,
+        by simpa [hv] using ihB (hρ.cons dAS hu.1)
+            (by simpa [Env.prepend_cons] using codX _ _ hu.1) _ _ hu.2⟩
+  | @piArr m p _ B₁ B₂ _ _ ih₁ ih₂ =>
+    cases hb : (B₁.hasVar (Fin.last m) || B₂.hasVar (Fin.last m)) with
+    | false =>
+      intro u₁ u₂ hu
+      simpa [hb] using hu
+    | true =>
+      obtain ⟨A_X, C_X, domX, codX, rfl⟩ := Decode.pi_inv (by simpa using dX)
+      intro u₁ u₂ hu a₁ a₂ ra
+      have ha := ih₁ hρ domX a₁ a₂ ra
+      rw [Polarity.select_flip, Polarity.select_flip] at ha
+      have hC : C_X a₁ = C_X _ := C_X.respRelation _ _ (A_X.trans ra (A_X.symm ha))
+      rw [hC]
+      simpa [hb] using ih₂ hρ (by simpa using codX _ _ ha) _ _ (hu _ _ ha)
+  | @sigmaProd m p _ B₁ B₂ _ _ ih₁ ih₂ =>
+    cases hb : (B₁.hasVar (Fin.last m) || B₂.hasVar (Fin.last m)) with
+    | false =>
+      intro u₁ u₂ hu
+      simpa [hb] using hu
+    | true =>
+      obtain ⟨A_X, C_X, domX, codX, rfl⟩ := Decode.sigma_inv (by simpa using dX)
+      intro u₁ u₂ hu
+      have r₁ := ih₁ hρ domX _ _ hu.1
+      refine ⟨by simpa [hb] using r₁, ?_⟩
+      simp only [Tm.actDen_sigma, Tm.hasVar_weaken_last, hb, ↓reduceIte,
+        ScottContinuousF.mk_lam_apply, Dinf.fst_pair, Dinf.snd_pair, Tm.actDen_weaken]
+      have hC : C_X _ = C_X (Dinf.fst u₁) := C_X.respRelation _ _ (A_X.trans r₁ (A_X.symm hu.1))
+      rw [hC]
+      exact ih₂ hρ (by simpa using codX _ _ hu.1) _ _ hu.2
 
 @[expose]
 public noncomputable def Sig.recFam {I : PER D∞} (Fx : I →ₚ PER D∞) (W : World) (o : ι)
@@ -647,6 +254,24 @@ public noncomputable def Sig.recFam {I : PER D∞} (Fx : I →ₚ PER D∞) (W :
     · rintro ⟨x, y⟩
       refine ⟨by simpa [e] using x, fun a b i₀ i₁ h₀ h₁ => ?_⟩
       exact y a b i₀ i₁ (I.trans (I.symm hd) h₀) (I.trans (I.symm hd) h₁)
+
+@[simp]
+public theorem Sig.mem_recFam {I : PER D∞} (Fx : I →ₚ PER D∞) (W : World) (o : ι)
+    (P r : ι → D∞ → D∞ → D∞)
+    (hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
+      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R)
+    (i v v' : D∞) :
+    v ~ v' ∈ₚ Sig.recFam Fx W o P r hP i ↔
+      (v ~ v' ∈ₚ Fx i) ∧ ∀ a b i₀ i₁, i ~ i₀ ∈ₚ I → i ~ i₁ ∈ₚ I →
+        r a i₀ v ~ r b i₁ v' ∈ₚ Decode.per W (P a i₀ v) (P b i₁ v') :=
+  Iff.rfl
+
+public theorem Sig.recFam_le {I : PER D∞} {Fx : I →ₚ PER D∞} {W : World} {o : ι}
+    {P r : ι → D∞ → D∞ → D∞}
+    {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
+      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R} :
+    Sig.recFam Fx W o P r hP ≤ Fx :=
+  fun _ _ _ g => g.1
 
 public structure Sig.ElimData (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (Γ : Ctx k n) (P : Tm k (n + 2))
     (ℓ : Nat) (e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (W : World)
@@ -729,6 +354,28 @@ theorem Sig.ElimData.tot_dec {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   rw [Sig.ElimData.tot, Decodes.fib_eq h.decodes rd e₁, Decode.left_eq e₁ e₀, Decode.mid_eq e₀ e]
   exact e
 
+noncomputable def Sig.ElimData.totFam {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+    {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
+    (a b : Bool) : BodyFam Δ (Fin.castLE hk c) W where
+  world    := W
+  level    := max Δ[Fin.castLE hk c].level ℓ
+  fn₁      := ⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ a)
+  fn₂      := ⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ b)
+  fam      := h.tot
+  le       := Δ.stage_le (Fin.castLE hk c) W
+  agree    := Δ.stage_agree h.adm.levels (Fin.castLE hk c)
+  level_ge := le_max_left _ ℓ
+  decodes _ _ rd := h.tot_dec a b rd
+
+theorem Sig.ElimData.arg_dec {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+    {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
+    (a b : Bool) (j : Fin (Δ (Fin.castLE hk c)).arity)
+    (r : i₀ ~ i₁ ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) :
+    ∃ R, ⊨[W] Δ.bodyVal (Fin.castLE hk c) j (⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ a)) i₀
+      ∼ Δ.bodyVal (Fin.castLE hk c) j (⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ b)) i₁
+      ∈[max Δ[Fin.castLE hk c].level ℓ] R :=
+  h.sound.body h.wf h.adm c.isLt (h.totFam a b) j r
+
 theorem Sig.ElimData.tot_fib {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
     (a b : Bool) (r : d ~ d' ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
@@ -746,18 +393,6 @@ noncomputable def Sig.ElimData.pred {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     (fun a i v => ⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v)) (fun a i v => Δ.recVal hk c (e a) (ρ a) i v)
     fun a b _ _ _ _ r x => have ⟨R, d⟩ := h.motive_dec a b r x; ⟨ℓ, R, d⟩
 
-theorem Sig.ElimData.tot_leaf {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
-    {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
-    (hy : x ~ y ∈ₚ h.tot d) (r : D∞ →ₛ D∞ →ₛ D∞) (d' : D∞) : Dinf.graphLeaf r d' y = y := by
-  obtain ⟨_, R, dd, xy⟩ := hy
-  simp [Decl.total] at dd
-  obtain ⟨A, F, dom, -, rfl⟩ := Decode.sigma_inv dd
-  obtain ⟨_, _, _, _, entry, -, -, -, rfl⟩ := DecodeAt.mu_left dom
-  cases (h.adm.fixed (Fin.castLE hk c) c.isLt).symm.trans entry
-  obtain ⟨j, u, eu⟩ := Sig.fix_tagged (PER.symm _ xy.1)
-  have hp := Dinf.tagOf_of_fst (eu ▸ Dinf.tagOf_inj j u : (Dinf.fst y).tagOf = some (.inj j))
-  exact Dinf.graphLeaf_of_pair hp r d'
-
 theorem Sig.ElimData.closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ) :
     Δ.Closed (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) h.pred := by
@@ -767,80 +402,44 @@ theorem Sig.ElimData.closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   have hc : (Fin.castLE hk c).val < k := c.isLt
   set c₀ := Fin.castLE hk c
   set S := Δ.stage c₀ W
-  set lv := Δ[c₀].level
   set I := Δ.idx c₀ S
   set G := h.pred
-  set T := h.tot
-  set L := Dinf.graphLeaf (Δ.recVal hk c (e false) (ρ false))
-  set M := Sig.mixFam T L
   intro i x y hr
   refine ⟨Sig.fix_closed hΔ ih hW hc i x y ?_, fun a b i₀ i₁ hi₀ hi₁ => ?_⟩
-  · exact Sig.read_mono (X := G) hΔ ih hW hc (fun _ _ _ g => g.1) i x y hr
+  · exact Sig.read_mono (X := G) hΔ ih hW hc Sig.recFam_le i x y hr
   obtain ⟨i', j, u, u', r, rfl, rfl, m⟩ := hr
-  have := c₀.isLt
   have i₀₁ : i₀ ~ i₁ ∈ₚ I := I.trans (I.symm hi₀) hi₁
-  have pos := Sig.body_varPositive hΔ c₀ j
-  have hfin := hW.finite.stage Δ c₀
-  have body : ∀ a' (Z : I →ₚ PER D∞), W.Fresh c₀ a' → c₀.val ≤ a' → ∀ d d', d ~ d' ∈ₚ I →
-      ∃ R, ⊨[S.set a' lv I Z]
-        Δ.bodyVal c₀ j (Dinf.fam a') d ∼ Δ.bodyVal c₀ j (Dinf.fam a') d' ∈[lv] R := by
-    intro a' Z fresh ha d d' rd
-    obtain ⟨sv, lev⟩ := Δ.stageLike_set hW.levels fresh I Z
-    exact ih.body hΔ hW hc sv lev (hfin.set _ _ _ _) ha Z (by simp [World.set_apply, I, S]) j rd
-  obtain ⟨N, hN⟩ := hW.finite
-  have fG : W.Fresh c₀ c₀ := .inl rfl
-  have fM : W.Fresh c₀ (max N s) := .inr ⟨le_max_right _ _, hN _ (le_max_left _ _)⟩
-  have fT : W.Fresh c₀ (max N s + 1) := .inr ⟨by omega, hN _ (by omega)⟩
-  have fT' : W.Fresh c₀ (max N s + 2) := .inr ⟨by omega, hN _ (by omega)⟩
-  obtain ⟨RG, dG⟩ := body c₀ G fG le_rfl _ _ i₀₁
-  obtain ⟨_, dG₀⟩ := body c₀ G fG le_rfl _ _ (I.refl_left i₀₁)
-  obtain ⟨RM, dM⟩ := body _ M fM (by omega) _ _ i₀₁
-  obtain ⟨_, dM₀⟩ := body _ M fM (by omega) _ _ (I.refl_left i₀₁)
-  obtain ⟨RT, dT⟩ := body _ T fT (by omega) _ _ i₀₁
-  obtain ⟨_, dT'⟩ := body _ T fT' (by omega) _ _ i₀₁
-  obtain rfl := Decode.left_eq dG dG₀
-  obtain rfl := Decode.left_eq dM dM₀
+  let hG := BodyFam.set Δ c₀ W G
+  obtain ⟨RG, dG⟩ := ih.body hΔ hW hc hG j i₀₁
+  have hsh := (ih.decodes hΔ hW hc hG j).shift r hi₁ i₀₁
+  dsimp only [hG, BodyFam.set] at dG hsh
   have mG := m
-  obtain ⟨svG, levG⟩ := Δ.stageLike_set hW.levels fG I G
-  have shift := (ih.decodes hΔ hW hc svG levG (hfin.set _ _ _ _) le_rfl G
-    (by simp [World.set_apply, I, S]) j).shift r hi₁ i₀₁
-  rw [shift, Decode.per_eq dG] at mG
-  have leaf : ∀ g : Bool, ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ G d →
-      x ~ Dinf.pair y (Δ.recVal hk c (e g) (ρ g) d' y) ∈ₚ M d := by
-    intro g d d' x y rd xy d₀ d₁ h₀ h₁
-    obtain ⟨j', u₀, rfl⟩ := Sig.fix_tagged xy.1
-    have eT : T _ = T _ := T.respRelation _ _ h₀
-    have eF : Δ.fix c₀ S _ = Δ.fix c₀ S _ := (Δ.fix c₀ S).respRelation _ _ h₀
-    have xF := xy.1
-    rw [eF] at xF
-    rw [Dinf.graphLeaf_pair, Dinf.graphLeaf_inj, eT]
-    exact (h.tot_fib false g (I.trans (I.symm h₀) rd) xF).2 (xy.2 false g d₀ d' h₀ rd)
-  have graph₁ := Tm.decode_graph_set _ (Δ.stage_none fG) (Δ.stage_none fM) (by omega) (leaf b)
-    pos dG dM mG
-  have graph₀ := Tm.decode_graph_set _ (Δ.stage_none fG) (Δ.stage_none fM) (by omega) (leaf a)
-    pos dG₀ dM₀ (RG.refl_left mG)
-  have norm := Tm.decode_norm_set _ (Δ.stage_none fM) (Δ.stage_none fT) (by omega)
-    (X := M)
-    (fun d d' x y rd xy => xy d d' (I.refl_left rd) rd)
-    (fun d d' x y rd xy d₀ d₁ h₀ h₁ => by rw [Dinf.graphLeaf_idem]; exact xy d₀ d' h₀ rd)
-    (fun d d' x y rd xy => by rw [h.tot_leaf xy]; exact xy)
-    pos dM dT (RM.trans (RM.symm graph₀) graph₁)
-  rw [(Tm.normDen_mapDen (fun _ _ _ => Dinf.graphLeaf_pair _ _ _ _) _ _ _ _ _ _).1,
-    (Tm.normDen_mapDen (fun _ _ _ => Dinf.graphLeaf_pair _ _ _ _) _ _ _ _ _ _).1] at norm
-  have dTot := Tm.decode_transfer_set _ (.inl pos) (Δ.stage_none fT) (Δ.stage_none fT')
-    (by omega) (Δ.stage_le c₀ W) (Δ.stage_agree hW.levels c₀) (le_max_left lv ℓ)
-    (fun _ _ rd => h.tot_dec a b rd) dT dT'
+  rw [hsh, Decode.per_eq dG] at mG
+  obtain ⟨RT, dT⟩ := h.arg_dec a b j i₀₁
+  have hact := (Sig.body_wf hΔ c₀ j).actDen_rel hΔ ih hW hc (ih.models_index hΔ hW hc i₀₁)
+    hG (h.totFam a b) (by simpa [Sig.bodyVal, hG, BodyFam.set] using dG)
+    (by simpa [Sig.bodyVal, Sig.ElimData.totFam] using dT)
+    (f₁ := Dinf.up (Δ.recVal hk c (e a) (ρ a))) (f₂ := Dinf.up (Δ.recVal hk c (e b) (ρ b)))
+    (fun d₁ d₂ v₁ v₂ rd hv => (h.tot_fib a b rd hv.1).2 (hv.2 a b d₁ d₂ (I.refl_left rd) rd))
+    u u' mG
   have hρ := ((h.models a b).cons (τ := (Δ.prefix hk)[c].indexTy)
     (by simpa [Sig.eval_indexTy] using h.index) i₀₁).cons
-    (by rwa [Sig.eval_argTotal Δ hk c j P (ρ a), Sig.eval_argTotal Δ hk c j P (ρ b)]) norm
+    (by rwa [Sig.eval_argTotal Δ hk c j P (ρ a), Sig.eval_argTotal Δ hk c j P (ρ b)]) hact
   obtain ⟨_, _, dm, xm⟩ := h.methods a b j _ _ hρ
   rw [Sig.eval_methodTy Δ hk c j P (ρ a), Sig.eval_methodTy Δ hk c j P (ρ b)] at dm
   obtain ⟨RB, dB, mB⟩ :=
-    Sig.read_fix (X := G) hΔ ih hW hc (fun _ _ _ g => g.1) j r hi₁ i₀₁ m
-  have t₁ := Sig.fix_intro hΔ ih hW hc j i₀₁ dB (Tm.comap_map _ 1 (∅ ∷ Dinf.fam c₀ ∷ i₀)
-    (∅ ∷ Dinf.fam c₀ ∷ i₀) (Δ.recVal hk c (e a) (ρ a)) (Dinf.call Dinf.star) dB mB)
-  have t₂ := Sig.fix_intro hΔ ih hW hc j i₀₁ dB (Tm.comap_map _ 1 (∅ ∷ Dinf.fam c₀ ∷ i₁)
-    (∅ ∷ Dinf.fam c₀ ∷ i₁) (Δ.recVal hk c (e b) (ρ b)) (Dinf.call Dinf.star) dB (RB.symm mB))
+    Sig.read_fix (X := G) hΔ ih hW hc Sig.recFam_le j r hi₁ i₀₁ m
+  let hF := BodyFam.fix hW hc
+  have h₁ := (Sig.body_wf hΔ c₀ j).actDen_cancel hΔ ih hW hc (ih.models_index hΔ hW hc i₀₁)
+    hF (by simpa [Sig.bodyVal, hF, BodyFam.fix] using dB)
+    (f := Dinf.up (Δ.recVal hk c (e a) (ρ a))) (g := Dinf.down)
+    (fun _ _ _ _ _ hv => by simpa using hv) u u' mB
+  have t₁ := Sig.fix_intro hΔ ih hW hc j i₀₁ dB h₁
+  have h₂ := (Sig.body_wf hΔ c₀ j).actDen_cancel hΔ ih hW hc (ih.models_index hΔ hW hc (I.symm i₀₁))
+    hF (by simpa [Sig.bodyVal, hF, BodyFam.fix] using dB.symm)
+    (f := Dinf.up (Δ.recVal hk c (e b) (ρ b))) (g := Dinf.down)
+    (fun _ _ _ _ _ hv => by simpa using hv) u' u (RB.symm mB)
+  have t₂ := Sig.fix_intro hΔ ih hW hc j i₀₁ dB h₂
   have t₃ := Sig.fix_intro hΔ ih hW hc j i₀₁ dB mB
   obtain ⟨_, dP₀⟩ := h.motive_dec a b i₀₁
     (PER.trans _ t₁ (PER.trans _ (PER.symm _ t₃) (PER.symm _ t₂)))
@@ -874,17 +473,19 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
     (ρ : Bool → ValEnv n) :
     Δ.Closed (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) (Δ.etaFam hk c hW ρ) := by
   have hc : (Fin.castLE hk c).val < k := c.isLt
+  set c₀ := Fin.castLE hk c
   intro i x y hr
   refine ⟨Sig.fix_closed hΔ ih hW hc i x y ?_, fun a b i₀ i₁ hi₀ hi₁ => ?_⟩
-  · exact Sig.read_mono (X := Δ.etaFam hk c hW ρ) hΔ ih hW hc (fun _ _ _ g => g.1) i x y hr
+  · exact Sig.read_mono (X := Δ.etaFam hk c hW ρ) hΔ ih hW hc Sig.recFam_le i x y hr
   obtain ⟨i', j, u, u', r, rfl, rfl, m⟩ := hr
   have i₀₁ := PER.trans _ (PER.symm _ hi₀) hi₁
   obtain ⟨RB, dB, mB⟩ :=
-    Sig.read_fix (X := Δ.etaFam hk c hW ρ) hΔ ih hW hc (fun _ _ _ g => g.1) j r hi₁ i₀₁ m
+    Sig.read_fix (X := Δ.etaFam hk c hW ρ) hΔ ih hW hc Sig.recFam_le j r hi₁ i₀₁ m
+  let hF := BodyFam.fix hW hc
   have t₃ := Sig.fix_intro hΔ ih hW hc j i₀₁ dB mB
-  have dmu : ⊨[W] Dinf.mu c i₀ ∼ Dinf.mu c i₁ ∈[Δ[Fin.castLE hk c].level]
-      (Δ.fix (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) i₀ :=
-    Decode.mu (hW.fixed (Fin.castLE hk c) c.isLt) le_rfl i₀₁
+  have dmu : ⊨[W] Dinf.mu c i₀ ∼ Dinf.mu c i₁ ∈[Δ[c₀].level]
+      (Δ.fix c₀ (Δ.stage c₀ W)) i₀ :=
+    Decode.mu (hW.fixed c₀ c.isLt) le_rfl i₀₁
   beta_reduce
   rw [Decode.per_eq dmu]
   refine PER.trans _ ?_ (PER.trans _ (PER.symm _ t₃) ?_)
@@ -893,16 +494,20 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
     | some b =>
       rw [Option.elim_some, Sig.recVal_fix Δ hk c _ (ρ b) j]
       simp [Sig.eval_down Δ hk c j]
-      exact Sig.fix_intro hΔ ih hW hc j i₀₁ dB (Tm.comap_map _ 1 (∅ ∷ Dinf.fam c ∷ i₀)
-        (∅ ∷ Dinf.fam c ∷ i₀) _ (Dinf.call Dinf.star) dB mB)
+      exact Sig.fix_intro hΔ ih hW hc j i₀₁ dB <|
+        (Sig.body_wf hΔ c₀ j).actDen_cancel hΔ ih hW hc (ih.models_index hΔ hW hc i₀₁)
+          hF (by simpa [Sig.bodyVal, hF, BodyFam.fix] using dB)
+          (g := Dinf.down) (fun _ _ _ _ _ hv => by simpa using hv) u u' mB
   · cases b with
     | none => exact t₃
     | some b =>
       rw [Option.elim_some, Sig.recVal_fix Δ hk c _ (ρ b) j]
       simp [Sig.eval_down Δ hk c j]
       refine PER.symm _ (Sig.fix_intro hΔ ih hW hc j i₀₁ dB ?_)
-      exact Tm.comap_map _ 1 (∅ ∷ Dinf.fam c ∷ i₁) (∅ ∷ Dinf.fam c ∷ i₁) _ (Dinf.call Dinf.star)
-        dB (PER.symm _ mB)
+      exact (Sig.body_wf hΔ c₀ j).actDen_cancel hΔ ih hW hc
+        (ih.models_index hΔ hW hc (PER.symm _ i₀₁))
+        hF (by simpa [Sig.bodyVal, hF, BodyFam.fix] using dB.symm)
+        (g := Dinf.down) (fun _ _ _ _ _ hv => by simpa using hv) u' u (RB.symm mB)
 
 public theorem Sig.ElimData.ofPair {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     {e₁ e₂ : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (hΔ : ⊢ Δ)
@@ -929,6 +534,5 @@ public theorem Sig.ElimData.ofPair {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     · exact ve j
     · exact (ve j).symm
     · exact (ve j).symm.trans (ve j)
-
 
 end Realizability

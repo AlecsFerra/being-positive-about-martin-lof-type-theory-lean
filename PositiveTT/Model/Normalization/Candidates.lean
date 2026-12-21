@@ -6,8 +6,6 @@ import PositiveTT.OperationalSemantics.ReductionProperties
 
 namespace Normalization
 
-open Normalization
-
 noncomputable section
 
 @[expose]

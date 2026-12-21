@@ -151,30 +151,27 @@ theorem Cand.elim {Δ : Sig s} {c : Fin s} {U : Fin a → D∞ →ₛ D∞ →�
   exact Cand.of_isLUB (directedOn_range_of_monotone (hcont.monotone.comp hmono)) hlub
     (by rintro _ ⟨k, rfl⟩; exact iter k e he j t I T hj ht)
 
-theorem Cand.fam {Δ : Sig s} (c : Fin s) : Δ ⊢ (ƛ (μ c # 0) : Tm s m) ⊩ Dinf.strictFam c := by
-  have h := Cand.lam (Δ := Δ) (b := (μ c # 0 : Tm s (m + 1))) (g := ƛₛ d ↦ d ⨾ Dinf.mu c d) fun a d ha => by
-    simpa [Tm.subst1] using Cand.mu ha
-  simpa [Dinf.strictFam] using h
-
 theorem Sig.up_eq (Δ : Sig s) (c : Fin s) (κ : Fin Δ[c].arity) (e : Fin Δ[c].arity → Tm s (m + 2))
     (j u : Tm s m) :
     Δ[c].up κ e j u = (((Δ c).actionTm κ).embed (Nat.le_of_lt c.isLt)).subst
-      ((((Subst.nil.extend (ƛ (μ c # 0))).extend j).extend (Δ[c].recursor e)).extend u) := by
+      (((Subst.nil.extend j).extend (Δ[c].recursor e)).extend u) := by
   rw [Decl.up, Sig.decl_body_zero]
   unfold Entry.actionTm
-  rw [(Tm.map_comap_embed ..).1, (Tm.map_comap_subst ..).1]
+  rw [Tm.map_embed, Tm.map_subst]
   congr 1
-  exact Subst.ext_two _ _ rfl rfl
+  funext i
+  match i with
+  | 0 => rfl
 
 theorem Cand.elimArg {Δ : Sig s} (c : Fin s)
-    (hF : ∀ (t : Tm c 4) {σ : Subst 4 m s} {ρ : ValEnv 4}, CandSubst Δ σ ρ →
+    (hF : ∀ (t : Tm c 3) {σ : Subst 3 m s} {ρ : ValEnv 3}, CandSubst Δ σ ρ →
       Δ ⊢ (t.embed (Nat.le_of_lt c.isLt)).subst σ ⊩ ⟦ (Δ : ActionEnv c) ∣ t ⟧ᵈ ρ)
     (κ : Fin a) (e : Fin a → Tm s (m + 2)) {j u : Tm s m} {I R V : D∞} (hj : Δ ⊢ j ⊩ I)
     (hr : Δ ⊢ ƛ (ƛ (Tm.elim c a (fun k => (e k).weakenUnder2) # 1 # 0)) ⊩ R) (hu : Δ ⊢ u ⊩ V) :
     Δ ⊢ Δ.elimArg c a κ e j u ⊩ Δ.action c a κ I R V := by
   by_cases ha : a = (Δ c).arity
   · subst ha
-    have h := hF ((Δ c).actionTm κ) ((((CandSubst.nil.extend (Cand.fam c)).extend hj).extend hr).extend hu)
+    have h := hF ((Δ c).actionTm κ) (((CandSubst.nil.extend hj).extend hr).extend hu)
     rw [Sig.elimArg, dite_eq_left (show (Δ c).arity = Δ[c].arity from rfl), Sig.action,
       dite_eq_left c.isLt, dite_eq_left (show (Δ c).arity = (Δ ⟨c, c.isLt⟩).arity from rfl)]
     rw [Sig.up_eq]

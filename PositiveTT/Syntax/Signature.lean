@@ -2,28 +2,140 @@ module
 
 public import PositiveTT.Syntax.Syntax
 
-mutual
+public inductive Polarity where
+  | pos
+  | neg
+  deriving DecidableEq
+
+notation:max "⁺" => Polarity.pos
+notation:max "⁻" => Polarity.neg
 
 @[simp, expose]
-public def Tm.map : Tm s m → Fin m → Subst m m' s → Tm s m' → Tm s m' → Tm s m'
-  | .app # x a, i, θ, r, t => if x = i then ⸨ t , r (a.subst θ) t ⸩ else t
-  | Π̶ τ υ, i, θ, r, t =>
-      ƛ (υ.map i.succ (θ.weaken.extend (τ.comap i θ.weaken ⇡ r # 0)) ⇡ r
-        (⇡ t (τ.comap i θ.weaken ⇡ r # 0)))
-  | Σ̶ τ υ, i, θ, r, t =>
-      ⸨ τ.map i θ r (pr₁ t) , υ.map i.succ (θ.extend (pr₁ t)) r (pr₂ t) ⸩
-  | _, _, _, _, t => t
+public def Polarity.flip : Polarity → Polarity
+  | ⁺ => ⁻
+  | ⁻ => ⁺
 
 @[simp, expose]
-public def Tm.comap : Tm s m → Fin m → Subst m m' s → Tm s m' → Tm s m' → Tm s m'
-  | .app # x _, i, _, _, t => if x = i then pr₁ t else t
-  | Π̶ τ υ, i, θ, r, t =>
-      ƛ (υ.comap i.succ θ.lift ⇡ r (⇡ t (τ.map i θ.weaken ⇡ r # 0)))
-  | Σ̶ τ υ, i, θ, r, t =>
-      ⸨ τ.comap i θ r (pr₁ t) , υ.comap i.succ (θ.extend (τ.comap i θ r (pr₁ t))) r (pr₂ t) ⸩
-  | _, _, _, _, t => t
+public def Polarity.select (p : Polarity) (x y : α) : α :=
+  match p with
+  | ⁺ => x
+  | ⁻ => y
 
-end
+public inductive FamMap (s n : Nat) where
+  | id
+  | up (r : Tm s n)
+  | down
+  | comp (g f : FamMap s n)
+
+@[simp, expose]
+public def FamMap.apply : FamMap s n → Tm s n → Tm s n → Tm s n
+  | .id,       _, u => u
+  | .up r,     a, u => ⸨ u , r a u ⸩
+  | .down,     _, u => pr₁ u
+  | .comp g f, a, u => g.apply a (f.apply a u)
+
+@[simp, expose]
+public def FamMap.rename (r : Ren n m) : FamMap s n → FamMap s m
+  | .id       => .id
+  | .up t     => .up (t.rename r)
+  | .down     => .down
+  | .comp g f => .comp (g.rename r) (f.rename r)
+
+@[simp, expose]
+public def FamMap.weaken : FamMap s n → FamMap s (n + 1)
+  | .id       => .id
+  | .up t     => .up (⇡ t)
+  | .down     => .down
+  | .comp g f => .comp g.weaken f.weaken
+
+@[simp, expose]
+public def FamMap.subst (σ : Subst n m s) : FamMap s n → FamMap s m
+  | .id       => .id
+  | .up t     => .up (t.subst σ)
+  | .down     => .down
+  | .comp g f => .comp (g.subst σ) (f.subst σ)
+
+@[simp, expose]
+public def FamMap.embed (h : s ≤ s') : FamMap s n → FamMap s' n
+  | .id       => .id
+  | .up t     => .up (t.embed h)
+  | .down     => .down
+  | .comp g f => .comp (g.embed h) (f.embed h)
+
+@[simp, expose]
+public def Tm.var? : Tm s n → Option (Fin n)
+  | .var x => some x
+  | _      => none
+
+@[expose]
+public def Tm.actCore : {n : Nat} → Tm s n →
+    match n with
+    | 0 => Unit
+    | m + 1 => {m' : Nat} → Polarity → Subst m m' s → FamMap s m' → Tm s m' → Tm s m'
+  | 0, _ => ()
+  | m + 1, .app g a => fun p θ f t =>
+      match p with
+      | ⁺ =>
+        match g.var? with
+        | some x =>
+          if x == Fin.last m then
+            match a.strengthenLast? with
+            | some a₀ => f.apply (a₀.subst θ) t
+            | none => t
+          else t
+        | none => t
+      | ⁻ => t
+  | m + 1, Π̶ τ υ => fun p θ f t =>
+      if τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1)) then
+        ƛ (υ.actCore p θ.lift f.weaken (⇡ t (τ.actCore p.flip θ.weaken f.weaken # 0)))
+      else t
+  | m + 1, Σ̶ τ υ => fun p θ f t =>
+      if τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1)) then
+        ⸨ τ.actCore p θ f (pr₁ t) , υ.actCore p (θ.extend (pr₁ t)) f (pr₂ t) ⸩
+      else t
+  | _ + 1, _ => fun _ _ _ t => t
+termination_by structural _ t => t
+
+@[expose]
+public def Tm.act (p : Polarity) (B : Tm s (m + 1)) (θ : Subst m m' s)
+    (f : FamMap s m') (t : Tm s m') : Tm s m' :=
+  B.actCore p θ f t
+
+@[simp]
+public theorem Tm.act_app_var (x : Fin (m + 1)) (a : Tm s (m + 1)) (θ : Subst m m' s)
+    (f : FamMap s m') (t : Tm s m') :
+    ((# x) a).act ⁺ θ f t =
+      if x == Fin.last m then
+        match a.strengthenLast? with
+        | some a₀ => f.apply (a₀.subst θ) t
+        | none => t
+      else t := by
+  simp only [Tm.act, Tm.actCore, Tm.var?]
+  cases a.strengthenLast? <;> rfl
+
+@[simp]
+public theorem Tm.act_pi (p : Polarity) (τ : Tm s (m + 1)) (υ : Tm s (m + 2)) (θ : Subst m m' s)
+    (f : FamMap s m') (t : Tm s m') :
+    (Π̶ τ υ).act p θ f t =
+      if τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1)) then
+        ƛ (υ.act p θ.lift f.weaken (⇡ t (τ.act p.flip θ.weaken f.weaken # 0)))
+      else t := rfl
+
+@[simp]
+public theorem Tm.act_sigma (p : Polarity) (τ : Tm s (m + 1)) (υ : Tm s (m + 2)) (θ : Subst m m' s)
+    (f : FamMap s m') (t : Tm s m') :
+    (Σ̶ τ υ).act p θ f t =
+      if τ.hasVar (Fin.last m) || υ.hasVar (Fin.last (m + 1)) then
+        ⸨ τ.act p θ f (pr₁ t) , υ.act p (θ.extend (pr₁ t)) f (pr₂ t) ⸩
+      else t := rfl
+
+@[simp, expose]
+public def Tm.map (B : Tm s (m + 1)) (θ : Subst m m' s) (r t : Tm s m') : Tm s m' :=
+  B.act ⁺ θ (.up r) t
+
+@[simp, expose]
+public def Tm.comap (B : Tm s (m + 1)) (θ : Subst m m' s) (t : Tm s m') : Tm s m' :=
+  B.act ⁺ θ .down t
 
 public structure Entry (s : Nat) where
   level : Nat
@@ -63,11 +175,11 @@ public def Decl.recursor (D : Decl s) (e : Fin D.arity → Tm s (n + 2)) : Tm s 
 @[expose]
 public def Decl.up (D : Decl s) (k : Fin D.arity) (e : Fin D.arity → Tm s (n + 2))
     (j t : Tm s n) : Tm s n :=
-  (D.body k).map 1 (Subst.pair (ƛ (μ D.code # 0)) j) (D.recursor e) t
+  (D.body k).map (Subst.nil.extend j) (D.recursor e) t
 
 @[expose]
 public def Decl.down (D : Decl s) (k : Fin D.arity) (j t : Tm s n) : Tm s n :=
-  (D.body k).comap 1 (Subst.pair (ƛ (μ D.code # 0)) j) ⋆ t
+  (D.body k).comap (Subst.nil.extend j) t
 
 @[expose]
 public def Decl.methodTy (D : Decl s) (k : Fin D.arity) (P : Tm s (n + 2)) : Tm s (n + 2) :=

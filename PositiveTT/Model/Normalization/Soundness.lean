@@ -4,12 +4,6 @@ public import PositiveTT.Model.Normalization.Elim
 import PositiveTT.Model.Normalization.Valid
 import PositiveTT.Syntax.SyntaxProperties
 
-namespace Normalization
-
-open Normalization
-
-end Normalization
-
 open Normalization in
 private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     (hlow : ∀ c : Fin s, c.val < k → Δ.Sound c (le_of_lt c.isLt)) (hk : k ≤ s)
@@ -316,7 +310,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     rw [Sig.eval_elim, Dinf.seq_of_ne_bot hM,
       Dinf.seq_of_ne_bot (Dinf.seq_ne_bot hR'.left_ne_bot.1).1,
       ← Decode.per_eq (Decode.mu entry level index)]
-    exact (show _ ∧ _ from x _ ⟨good, Sig.eta_closed hΔ (hlow _ hc) hW _⟩).2
+    exact (Sig.mem_recFam.mp (x _ ⟨good, Sig.eta_closed hΔ (hlow _ hc) hW _⟩)).2
       (some false) none _ _ (PER.refl_left _ index) index
 
 namespace Normalization
@@ -340,8 +334,8 @@ public theorem Sig.sound {Δ : Sig s} (hΔ : ⊢ Δ) : Δ.Sound s le_rfl :=
   Sig.sound_step hΔ (Sig.sound_below hΔ s le_rfl) le_rfl
 
 public theorem Sig.admissible (Δ : Sig s) : ∃ W, Δ.Admissible s W :=
-  ⟨_, Sig.recompute_admissible Δ s (fun _ _ h => by simp at h)
-    ⟨0, fun _ _ => rfl⟩ (fun _ _ _ _ h => by simp at h)⟩
+  ⟨_, Sig.recompute_admissible (V := fun _ => none) Δ s (fun _ _ h => by simp at h)
+    (fun _ _ _ _ h => by simp at h)⟩
 
 public theorem DefEq.sound {Δ : Sig s} (hΔ : ⊢ Δ) (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ)
     (hW : Δ.Admissible s W) (hρ : Δ ⊨[W] ρ₁ ≡ ρ₂ ∶ Γ) :

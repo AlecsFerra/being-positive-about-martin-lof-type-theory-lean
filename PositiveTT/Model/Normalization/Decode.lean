@@ -25,8 +25,6 @@ public inductive DecodeAt (ℓ : Nat) (U : (ℓ' : Nat) → ℓ' < ℓ → PER D
   | top : DecodeAt ℓ U W Dinf.top Dinf.top TopRel.mixNe
   | ne : DecodeAt ℓ U W Dinf.ne Dinf.ne NeRel
 
-open Classical
-
 namespace DecodeAt
 
 public theorem univ_left (h : DecodeAt ℓ U W (Dinf.univ ℓ') t₂ τ) :
@@ -87,10 +85,6 @@ public theorem ne_left (h : DecodeAt ℓ U W Dinf.ne t₂ τ) : t₂ = Dinf.ne �
   cases h with
   | ne => exact ⟨rfl, rfl⟩
   | _ => simpa using congrArg Dinf.tagOf e
-
-end DecodeAt
-
-namespace DecodeAt
 
 theorem decides (h : DecodeAt ℓ U W t₁ t₂ τ) : ∀ t₂' τ', DecodeAt ℓ U W t₁ t₂' τ' → τ = τ' := by
   induction h with
@@ -301,14 +295,6 @@ public theorem sigma_inv (h : ⊨[W] Dinf.sigma t₁ υ₁ ∼ Dinf.sigma t₂ �
   obtain ⟨rfl, rfl⟩ := Dinf.sigma_inj.mp e
   exact ⟨A, F, dom, cod, rfl⟩
 
-public theorem not_lam (h : ⊨[W] Dinf.lam b ∼ t₂ ∈[ℓ] τ) : False := by
-  generalize e : Dinf.lam b = t₁ at h
-  cases h <;> simpa using congrArg Dinf.tagOf e
-
-public theorem not_pair (h : ⊨[W] Dinf.pair a b ∼ t₂ ∈[ℓ] τ) : False := by
-  generalize e : Dinf.pair a b = t₁ at h
-  cases h <;> simpa using congrArg Dinf.tagOf e
-
 end Decode
 
 public theorem Universe.cumul (h : t₁ ~ t₂ ∈ₚ Universe W ℓ) (hle : ℓ ≤ ℓ') :
@@ -414,6 +400,13 @@ public theorem Decodes.fib_eq (h : Decodes W A U₁ U₂) (r : a₁ ~ a₂ ∈�
   obtain ⟨_, _, d'⟩ := h _ _ (A.refl_left r)
   exact (Decode.per_left d' d).trans (Decode.per_eq d)
 
+public theorem Decodes.shift (h : Decodes W A U₁ U₂) (r : a₁ ~ a₂ ∈ₚ A) (r' : a₁ ~ a₂' ∈ₚ A)
+    (r₀ : a₀ ~ a₂' ∈ₚ A) : Decode.per W (U₁ a₁) (U₂ a₂) = Decode.per W (U₁ a₀) (U₂ a₂') := by
+  obtain ⟨_, _, d⟩ := h _ _ r
+  obtain ⟨_, _, d'⟩ := h _ _ r'
+  obtain ⟨_, _, d₀⟩ := h _ _ r₀
+  rw [Decode.per_left d d', Decode.per_right d' d₀]
+
 public theorem DecodeAt.seq_both (hx : x ≠ ⊥ ∧ x' ≠ ⊥) (h : DecodeAt ℓ U W y y' τ) :
     DecodeAt ℓ U W (x ⨾ y) (x' ⨾ y') τ := by
   rwa [Dinf.seq_of_ne_bot hx.1, Dinf.seq_of_ne_bot hx.2]
@@ -427,44 +420,5 @@ public theorem Decode.unseq_right (h : ⊨[W] z ∼ x ⨾ y ∈[ℓ] R) : ⊨[W]
 public theorem Decode.per_ne_bot (hW : W.Good) (r : x ~ y ∈ₚ Decode.per W t₁ t₂) : x ≠ ⊥ := by
   obtain ⟨_, _, d, r⟩ := r
   exact (d.ne_bot hW r).1
-
-public theorem Decode.meet (hb : BddAbove ({W₁, W₂} : Set World))
-    (hag : ∀ ℓ' < ℓ, World.Agree ℓ' W₁ W₂)
-    (h₁ : ⊨[W₁] t₁ ∼ t₂ ∈[ℓ] τ) (h₂ : ⊨[W₂] t₁ ∼ t₂ ∈[ℓ] τ') : ⊨[W₁ ⊓ W₂] t₁ ∼ t₂ ∈[ℓ] τ := by
-  induction h₁ generalizing τ' with
-  | univ lt =>
-    rw [← Universe.agree ((hag _ lt).inf.trans (hag _ lt).symm)]
-    exact DecodeAt.univ lt
-  | mu hentry level index =>
-    obtain ⟨_, _, _, _, entry₂, -, -, -, -⟩ := DecodeAt.mu_left h₂
-    obtain ⟨V, hV⟩ := hb
-    have e₁ := hV (Set.mem_insert _ _) _ _ hentry
-    have e₂ := hV (Set.mem_insert_of_mem _ rfl) _ _ entry₂
-    cases e₁.symm.trans e₂
-    exact DecodeAt.mu (by simp [World.inf_apply, hentry, entry₂]) level index
-  | pi _ _ ihdom ihcod =>
-    obtain ⟨_, _, _, _, e, dom₂, cod₂, -⟩ := DecodeAt.pi_left h₂
-    obtain ⟨rfl, rfl⟩ := Dinf.pi_inj.mp e
-    have d := ihdom dom₂
-    obtain rfl := Decode.left_eq (Decode.extend inf_le_right (fun ℓ' lt => (hag ℓ' lt).inf) d) dom₂
-    exact DecodeAt.pi d fun a₁ a₂ r => ihcod a₁ a₂ r (cod₂ a₁ a₂ r)
-  | sigma _ _ ihdom ihcod =>
-    obtain ⟨_, _, _, _, e, dom₂, cod₂, -⟩ := DecodeAt.sigma_left h₂
-    obtain ⟨rfl, rfl⟩ := Dinf.sigma_inj.mp e
-    have d := ihdom dom₂
-    obtain rfl := Decode.left_eq (Decode.extend inf_le_right (fun ℓ' lt => (hag ℓ' lt).inf) d) dom₂
-    exact DecodeAt.sigma d fun a₁ a₂ r => ihcod a₁ a₂ r (cod₂ a₁ a₂ r)
-  | id _ lhs rhs ih =>
-    obtain ⟨_, _, _, _, e, ty₂, -, -, -⟩ := DecodeAt.id_left h₂
-    obtain ⟨rfl, rfl, rfl⟩ := Dinf.id_inj.mp e
-    exact DecodeAt.id (ih ty₂) lhs rhs
-  | top => exact DecodeAt.top
-  | ne => exact DecodeAt.ne
-
-public theorem Decode.meet_eq (hb : BddAbove ({W₁, W₂} : Set World))
-    (hag : ∀ ℓ' < ℓ, World.Agree ℓ' W₁ W₂) (h₁ : ⊨[W₁] t₁ ∼ t₂ ∈[ℓ] τ)
-    (h₂ : ⊨[W₂] t₁ ∼ t₂ ∈[ℓ] τ') : τ = τ' :=
-  Decode.left_eq (Decode.extend inf_le_right (fun ℓ' lt => (hag ℓ' lt).inf) (Decode.meet hb hag h₁ h₂)) h₂
-
 
 end Normalization

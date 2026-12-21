@@ -96,21 +96,3 @@ public theorem IdRel.congr (ha : a ~ a' ∈ₚ T) (hb : b ~ b' ∈ₚ T) :
     exact ⟨hp, hq, T.trans (T.symm ha) (T.trans r hb)⟩
   · rintro ⟨hp, hq, r⟩
     exact ⟨hp, hq, T.trans ha (T.trans r (T.symm hb))⟩
-
-@[expose]
-public def Sig.mixFam {I : PER D∞} (T : I →ₚ PER D∞) (L : D∞ →ₛ D∞ →ₛ D∞) : I →ₚ PER D∞ where
-  toFun d :=
-    { rel x y := ∀ d₀ d₁, d ~ d₀ ∈ₚ I → d ~ d₁ ∈ₚ I → L d₀ x ~ L d₁ y ∈ₚ T d
-      sym := ⟨fun _ _ h d₀ d₁ h₀ h₁ => (T d).symm (h d₁ d₀ h₁ h₀)⟩
-      tra := ⟨fun _ _ _ h h' d₀ d₁ h₀ h₁ =>
-        (T d).trans (h d₀ d h₀ (I.refl_left h₀)) (h' d d₁ (I.refl_left h₀) h₁)⟩ }
-  respCarrier _ _ _ := rfl
-  respRelation _ _ hd := by
-    have e : T _ = T _ := T.respRelation _ _ hd
-    show _ = _
-    ext x y
-    constructor
-    · intro h d₀ d₁ h₀ h₁
-      simpa [e] using h d₀ d₁ (I.trans hd h₀) (I.trans hd h₁)
-    · intro h d₀ d₁ h₀ h₁
-      simpa [e] using h d₀ d₁ (I.trans (I.symm hd) h₀) (I.trans (I.symm hd) h₁)

@@ -6,8 +6,6 @@ import PositiveTT.Syntax.SyntaxProperties
 
 namespace Normalization
 
-open Normalization
-
 public theorem DefEq.sn {Δ : Sig s} {Γ : Ctx s n} (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ t ∶ τ) :
     SN Δ t := by
   have hσ : CandSubst Δ (Subst.id : Subst n n s) (neEnv n) := fun i => by

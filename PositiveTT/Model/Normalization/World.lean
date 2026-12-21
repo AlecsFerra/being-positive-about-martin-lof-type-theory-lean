@@ -43,7 +43,6 @@ public noncomputable def Sig.entry (Δ : Sig s) (c : Fin s) (W : World) : World.
 public structure Sig.Admissible (Δ : Sig s) (k : Nat) (W : World) : Prop where
   fixed  : ∀ c : Fin s, c.val < k → W c = some (Sig.entry Δ c W)
   levels : Δ.Levels W
-  finite : W.Finite
   good   : W.Good
 
 @[expose]
@@ -81,29 +80,6 @@ public theorem Sig.fix_le (Δ : Sig s) (c : Fin s) (S : World) {X : Sig.idx Δ c
     (hX : GoodFam X) (hc : Sig.Closed Δ c S X) : Sig.fix Δ c S ≤ X :=
   sInf_le ⟨hX, hc⟩
 
-public theorem Sig.fix_cases {Δ : Sig s} {c : Fin s} {S : World} (h : x ~ y ∈ₚ (Sig.fix Δ c S) i) :
-    (x = Dinf.ne ∧ y = Dinf.ne) ∨ ∃ (k : Nat) (u u' : D∞), x = Dinf.inj k u ∧ y = Dinf.inj k u' := by
-  have tag : ∀ {k k' : Nat} {u u'}, Dinf.inj k u = Dinf.inj k' u' → k = k' := fun e => by
-    simpa using congrArg Dinf.tagOf e
-  let T : PER D∞ :=
-    { rel x y := (x = Dinf.ne ∧ y = Dinf.ne) ∨
-        ∃ (k : Nat) (u u' : D∞), x = Dinf.inj k u ∧ y = Dinf.inj k u'
-      sym := ⟨fun _ _ h => h.imp (fun ⟨a, b⟩ => ⟨b, a⟩) fun ⟨k, u, u', a, b⟩ => ⟨k, u', u, b, a⟩⟩
-      tra := by
-        constructor
-        rintro _ _ _ (⟨rfl, rfl⟩ | ⟨k, u, u', rfl, rfl⟩) (⟨h₁, rfl⟩ | ⟨k', v, v', h₁, rfl⟩)
-        · exact .inl ⟨rfl, rfl⟩
-        · exact absurd (congrArg Dinf.tagOf h₁) (by simp)
-        · exact absurd (congrArg Dinf.tagOf h₁) (by simp)
-        · obtain rfl := tag h₁
-          exact .inr ⟨k, u, v', rfl, rfl⟩ }
-  have good : GoodFam (PERRespND.const (Sig.idx Δ c S) T) := fun _ _ =>
-    ⟨.inl ⟨rfl, rfl⟩, fun x _ h => by rcases h with ⟨rfl, -⟩ | ⟨_, _, _, rfl, -⟩ <;> simp⟩
-  have closed : Sig.Closed Δ c S (PERRespND.const _ T) := by
-    rintro _ _ _ ⟨_, k, u, u', -, rfl, rfl, -⟩
-    exact .inr ⟨k, u, u', rfl, rfl⟩
-  exact h _ ⟨good, closed⟩
-
 theorem Sig.entry_congr (Δ : Sig s) (h : Δ.stage c W = Δ.stage c W') : Sig.entry Δ c W = Sig.entry Δ c W' := by
   rw [Sig.entry, Sig.entry, h]
 
@@ -113,8 +89,8 @@ theorem Sig.recEntry_level (Δ : Sig s) (k : Nat) (V : World) (m : Fin s) :
   rfl
 
 public theorem Sig.recompute_admissible (Δ : Sig s) (k : Nat) (hlev : Δ.Levels V)
-    (hfin : V.Finite) (hgood : V.Good) : Δ.Admissible k (Sig.recompute Δ k V) := by
-  refine ⟨fun c hc => ?_, fun c e he => ?_, ?_, fun c l A F he => ?_⟩
+    (hgood : V.Good) : Δ.Admissible k (Sig.recompute Δ k V) := by
+  refine ⟨fun c hc => ?_, fun c e he => ?_, fun c l A F he => ?_⟩
   · have e : Sig.recompute Δ k V c = some (Sig.recEntry Δ k V c) := by simp [Sig.recompute, hc]
     rw [e, Sig.recEntry]
     refine congrArg some (Sig.entry_congr Δ (funext fun m => ?_)).symm
@@ -128,10 +104,6 @@ public theorem Sig.recompute_admissible (Δ : Sig s) (k : Nat) (hlev : Δ.Levels
       rw [← he]
       exact Sig.recEntry_level Δ k V c
     · exact hlev c e (by simpa [Sig.recompute, hc] using he)
-  · obtain ⟨N, hN⟩ := hfin
-    refine ⟨max N s, fun n hn => ?_⟩
-    have h : ¬ (n < s ∧ n < k) := by omega
-    simp [Sig.recompute, h, hN n (le_of_max_le_left hn)]
   · by_cases h : c < s ∧ c < k
     · simp only [Sig.recompute, h, and_self, dite_true, Option.some.injEq] at he
       rw [Sig.recEntry] at he
@@ -141,7 +113,8 @@ public theorem Sig.recompute_admissible (Δ : Sig s) (k : Nat) (hlev : Δ.Levels
       exact hgood c l A F he
 
 theorem Sig.recEntry_eq {Δ : Sig s} (hW : Δ.Admissible k W) (hc : c.val < k)
-    (hV : Δ.StageLike c W V) (m : Fin s) (hm : Δ.Prec m c) : Sig.recEntry Δ c V m = Sig.entry Δ m W := by
+    (m : Fin s) (hm : Δ.Prec m c) :
+    Sig.recEntry Δ c (Δ.stage c W) m = Sig.entry Δ m W := by
   rw [Sig.recEntry]
   refine Sig.entry_congr Δ (funext fun m' => ?_)
   by_cases hs : m' < s
@@ -149,32 +122,34 @@ theorem Sig.recEntry_eq {Δ : Sig s} (hW : Δ.Admissible k W) (hc : c.val < k)
     · have hpc := hp.trans hm
       by_cases hlt : m' < c.val
       · simp [Sig.stage, hs, hp, hlt, hW.fixed ⟨m', hs⟩ (hlt.trans hc),
-          Sig.recEntry_eq hW hc hV ⟨m', hs⟩ hpc]
-      · have hne : m' ≠ c.val := fun h => hpc.ne (Fin.ext h)
-        simp [Sig.stage, hs, hp, hlt, hV.code m' hs hne, hpc]
+          Sig.recEntry_eq hW hc ⟨m', hs⟩ hpc]
+      · simp [Sig.stage, hs, hp, hlt, hpc]
     · simp [Sig.stage, hs, hp]
   · have hle := hm.level_le
-    have e := hV.fresh m' (by omega)
-    simp [Sig.stage, hs] at e ⊢
-    cases hv : V m' <;> cases hw : W m' <;> simp_all [Option.filter]
-    · exact hle.trans e
-    · exact hle.trans e
-    · split_ifs at e ⊢ <;> simp_all <;> omega
+    simp only [Sig.stage, hs, ↓reduceDIte, false_and]
+    cases hw : W m' with
+    | none => rfl
+    | some e =>
+      simp only [Option.filter]
+      split_ifs <;> simp_all
+      omega
 termination_by (Δ[m].level, m.val)
 decreasing_by exact Prod.lex_def.mpr hp
 
-public theorem Sig.recompute_agree {Δ : Sig s} (hW : Δ.Admissible k W) (hc : c.val < k)
-    (hV : Δ.StageLike c W V) : World.Agree Δ[c].level (Sig.recompute Δ c V) V := by
+public theorem Sig.recompute_agree {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k) :
+    World.Agree Δ[c].level (Sig.recompute Δ c (Δ.stage c W)) (Δ.stage c W) := by
   unfold World.Agree
   funext n
   unfold World.upTo
   by_cases h : n < s ∧ n < c.val
-  · have hn : Sig.recompute Δ c V n = some (Sig.recEntry Δ c V ⟨n, h.1⟩) := by simp [Sig.recompute, h]
-    rw [hn, hV.code n h.1 (Nat.ne_of_lt h.2)]
+  · have hn : Sig.recompute Δ c (Δ.stage c W) n =
+        some (Sig.recEntry Δ c (Δ.stage c W) ⟨n, h.1⟩) := by
+      simp [Sig.recompute, h]
+    rw [hn]
     by_cases hp : Δ.Prec ⟨n, h.1⟩ c
-    · rw [Sig.recEntry_eq hW hc hV _ hp, ← hW.fixed ⟨n, h.1⟩ (h.2.trans hc)]
+    · rw [Sig.recEntry_eq hW hc _ hp, ← hW.fixed ⟨n, h.1⟩ (h.2.trans hc)]
       simp [Sig.stage, h.1, hp]
-    · have hl := Sig.recEntry_level Δ c V ⟨n, h.1⟩
+    · have hl := Sig.recEntry_level Δ c (Δ.stage c W) ⟨n, h.1⟩
       have hgt : Δ[c].level < Δ[(⟨n, h.1⟩ : Fin s)].level := by grind [Sig.Prec]
       simp [Sig.stage, h.1, hp, Option.filter, hl]
       omega
@@ -204,24 +179,5 @@ public theorem World.Good.set {W : World} {A : PER D∞} {X : A →ₚ PER D∞}
   · cases h
     exact hX
   · exact hW m l' A' F h
-
-namespace Decode
-
-public theorem set (ha : W a = none) (hk : k ≤ l) (A : PER D∞) (F : A →ₚ PER D∞)
-    (d : ⊨[W] u ∼ v ∈[k] R) : ⊨[W.set a l A F] u ∼ v ∈[k] R :=
-  Decode.extend (World.le_set ha A F)
-    (fun _ hℓ => (World.upTo_set ha (lt_of_lt_of_le hℓ hk) A F).symm) d
-
-public theorem set_left {S : World} (hb : S b = none) (hab : a ≠ b)
-    (d : ⊨[S.set a l I X] t₁ ∼ t₂ ∈[l] τ) : ⊨[(S.set a l I X).set b l I Y] t₁ ∼ t₂ ∈[l] τ :=
-  Decode.set (by simp [World.set_apply, Ne.symm hab, hb]) le_rfl I Y d
-
-public theorem set_right {S : World} (ha : S a = none) (hab : a ≠ b)
-    (d : ⊨[S.set b l I Y] t₁ ∼ t₂ ∈[l] τ) : ⊨[(S.set a l I X).set b l I Y] t₁ ∼ t₂ ∈[l] τ := by
-  rw [World.set_comm S hab I X I Y]
-  exact Decode.set (by simp [World.set_apply, hab, ha]) le_rfl I X d
-
-end Decode
-
 
 end Normalization

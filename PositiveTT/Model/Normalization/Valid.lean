@@ -92,14 +92,6 @@ public theorem ValidIn.ne_bot (h : Δ ∣ Γ ⊨[W] t ≡ t' ∶ τ) (hW : W.Goo
   obtain ⟨_, _, d, r⟩ := h ρ₁ ρ₂ hρ
   exact d.ne_bot hW r
 
-public theorem Models.ne (hW : W.Good) (hΓ : ∀ i τ, (Γ ∋ i ∶ τ) →
-      ∃ k R, ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ ⟧ᵈ ρ₂ ∈[k] R)
-    (h₁ : ∀ i, ρ₁.get i = Dinf.ne) (h₂ : ∀ i, ρ₂.get i = Dinf.ne) :
-    Δ ⊨[W] ρ₁ ≡ ρ₂ ∶ Γ := by
-  intro i τ hl
-  obtain ⟨k, R, d⟩ := hΓ i τ hl
-  exact ⟨k, R, d, by simpa [h₁ i, h₂ i] using d.ne_mem hW⟩
-
 public theorem Decode.strict_pi_inv {Δ : ActionEnv s}
     (h : ⊨[W] ⟦ Δ ∣ Π̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Π̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] R) :
     ∃ A, ∃ F : A →ₚ PER D∞, (⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A) ∧

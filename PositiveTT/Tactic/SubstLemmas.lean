@@ -2,6 +2,7 @@ module
 
 public import PositiveTT.Typing.Substitution
 public import Mathlib.Tactic.FinCases
+public import Mathlib.Data.Fintype.Fin
 public import PositiveTT.Syntax.SyntaxProperties
 public import PositiveTT.Syntax.SignatureProperties
 

@@ -22,7 +22,9 @@ meta def constructors : List Name :=
 meta def substitutions : List Name := [``Tm.weaken, ``Tm.rename, ``Tm.subst, ``Tm.subst1, ``Tm.subst2]
 
 meta def signatureOps : List Name :=
-  [``Tm.embed, ``Tm.ofClosed, ``Tm.weakenUnder2, ``Tm.map, ``Tm.comap,
+  [``Tm.embed, ``Tm.ofClosed, ``Tm.weakenUnder2, ``Tm.hasVar, ``Fin.anyBool,
+   ``Tm.unrename?, ``Tm.strengthenLast?, ``Tm.strengthenZero?, ``Tm.act, ``Tm.actCore,
+   ``Tm.map, ``Tm.comap, ``FamMap.apply, ``FamMap.weaken,
    ``Decl.body, ``Decl.indexTy, ``Decl.methodTy, ``Decl.down, ``Decl.total, ``Decl.up]
 
 meta def opaqueOps : List Name := [``Tm.weaken, ``Tm.rename, ``Tm.subst, ``Decl.recursor]
@@ -134,7 +136,8 @@ meta partial def nfStep (e : Expr) : MetaM Simp.Result := do
     let some k ← finLit? i | return same e
     return same (mkApp e.appFn! (← mkNumeral (← inferType i) k))
   | (n, args) =>
-    if constructors.contains n then congr e.getAppFn (← args.mapM nfArg)
+    if e.isHeadBetaTarget then nf e.headBeta
+    else if constructors.contains n then congr e.getAppFn (← args.mapM nfArg)
     else if n.getPrefix == `Subst then evalSubst e
     else if signatureOps.contains n then evalOp e
     else if e.getAppFn.isConst then congr e.getAppFn (← args.mapM nfArg)
@@ -224,6 +227,17 @@ meta def nfJudgement (g : MVarId) : MetaM MVarId := do
     #[same s, same n, same Δ, ← nfCtx Γ, ← nfHead t₁, ← nfHead t₂, ← nfHead T]
   if r.expr == ty then return g
   retarget g r
+
+meta def nfWfBody (g : MVarId) : MetaM MVarId := do
+  let ty ← judgement g
+  let (``WfBody, #[s, Δ, I, ℓ, p, m, Γ, B]) := ty.getAppFnArgs | return g
+  let r ← congr ty.getAppFn
+    #[same s, same Δ, same I, same ℓ, same p, same m, ← nfCtx Γ, ← nfHead B false]
+  if r.expr == ty then return g
+  retarget g r
+
+meta def canStrengthenLast (t : Expr) : MetaM Bool := do
+  return (← whnf (← mkAppM ``Tm.strengthenLast? #[t])).isAppOf ``Option.some
 
 meta def closeEquation (g : MVarId) : MetaM (List MVarId) := do
   let ty ← instantiateMVars (← g.getType)
@@ -679,8 +693,23 @@ meta def sideStep (ty : Expr) : TacticM Step := do
   | (``WfSig, #[s, _]) =>
     match ← (evalNat (← whnf s)).run with
     | some 0 => applyRule ``WfSig.empty
-    | some _ => rule `(tactic| refine WfSig.decl ?_ ?_ ?_ (by decide))
+    | some _ => applyRule ``WfSig.decl
     | none => return .stuck
+  | (``WfBody, #[_, _, _, _, _, _, _, B]) =>
+    let B := (← nfHead B false).expr
+    if ← canStrengthenLast B then
+      return ← applyRule ``TC.body_const
+    match B.getAppFnArgs with
+    | (``Tm.pi, #[_, _, τ, _]) =>
+      if ← canStrengthenLast τ then applyRule ``TC.body_piDep
+      else applyRule ``TC.body_piArr
+    | (``Tm.sigma, #[_, _, τ, _]) =>
+      if ← canStrengthenLast τ then applyRule ``TC.body_sigmaDep
+      else applyRule ``TC.body_sigmaProd
+    | (``Tm.app, #[_, _, f, _]) =>
+      if (← nfHead f false).expr.isAppOf ``Tm.var then applyRule ``TC.body_rec
+      else return .stuck
+    | _ => return .stuck
   | _ =>
     let .forallE _ dom _ _ := ty | return .stuck
     let (``Fin, _) := (← whnfR dom).getAppFnArgs | return .stuck
@@ -733,6 +762,10 @@ meta partial def solve (cfg : Config) (g : MVarId) : TacticM (List MVarId) := g.
   let ty ← judgement g
   match ty.getAppFnArgs with
   | (``DefEq, _) => solveTyping cfg g
+  | (``WfBody, _) => do
+    let g ← nfWfBody (← rewritten cfg g)
+    g.withContext do
+      run cfg g (← sideStep (← judgement g))
   | (``Eq, _) => closeEquation (← rewritten cfg g)
   | (``TC.Conv, _) =>
     let s ← saveState
