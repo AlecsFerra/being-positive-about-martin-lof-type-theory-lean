@@ -214,7 +214,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     have z := D.induction ri x false true
     rw [Decode.per_left Da dT, Decode.per_eq dT] at z
     exact ⟨_, RT, by simpa [Tm.eval_subst2] using dT, by simpa [Sig.recVal] using z⟩
-  | .ctorβ (c := c) (k := κ) (e := e) (j := ix) (u := arg) hP he hj hu =>
+  | .ctorβ (c := c) (k := κ) (P := P) (e := e) (j := ix) (u := arg) hP he hj hu =>
     fun W hW ρ₁ ρ₂ hρ => by
     have vP := hP.valid hΔ hlow hk hpre W hW
     have ve := fun κ => (he κ).valid hΔ hlow hk hpre W hW
@@ -231,8 +231,8 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨RT, dT⟩ := D.motive_dec false true ri tx
     have z := D.induction ri tx false true
     rw [Decode.per_eq dT] at z
-    have eq : ∀ ρ, ⟦ Δ ∣ e κ [/ ix , (Δ.prefix hk)[c].up κ e ix arg ] ⟧ᵈ ρ =
-        ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity e ix (Tm.ctor c κ arg) ⟧ᵈ ρ := fun ρ => by
+    have eq : ∀ ρ, ⟦ Δ ∣ e κ [/ ix , (Δ.prefix hk)[c].up κ P e ix arg ] ⟧ᵈ ρ =
+        ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity P e ix (Tm.ctor c κ arg) ⟧ᵈ ρ := fun ρ => by
       rw [Tm.eval_subst2, Sig.eval_up Δ hk c κ, Sig.eval_elim]
       exact (Sig.recVal_fix Δ hk c e ρ κ _ _).symm
     refine ⟨_, RT, by simpa [Tm.eval_subst2] using dT, ?_⟩

@@ -79,7 +79,7 @@ public def extractMethod : Fin 2 → Tm 4 (n + 2)
 
 -- Sect. 3: extract
 @[expose]
-public def extract : Tm 4 n := Δ[2].recursor extractMethod ⋆
+public def extract : Tm 4 n := Δ[2].recursor ListN extractMethod ⋆
 
 @[expose]
 public def extractPair (c : Tm 4 n) : Tm 4 n := ⸨ c , extract c ⸩
@@ -92,7 +92,7 @@ term_lemmas rou : Rou in 4
 term_lemmas rouFam : RouFam in 4
 term_lemmas rouTotal : RouTotal i in 4
 term_lemmas takeResult : takeResult in 4
-recursor_lemmas extract : Δ[2] extractMethod in 4
+recursor_lemmas extract : Δ[2] ListN extractMethod in 4
 term_lemmas extract : extract in 4
 term_lemmas extractPair : extractPair c in 4
 term_lemmas precompExtractPair : precompExtractPair k in 4
@@ -133,12 +133,12 @@ theorem extractMethod_typed (k : Fin 2) :
   tc
 
 public theorem extract_typed : Δ ∣ Γ ⊢ extract ∶ Cont := by
-  apply TC.recursor (P := ListN)
+  apply TC.recursor
   tc
 
 -- Sect. 3: extract Over = []
 public theorem extract_over : Δ ∣ Γ ⊢ extract Over ≡ nil ∶ ListN := by
-  apply TC.iota (P := ListN)
+  apply TC.iota
   tc
 
 theorem extractPair_typed (hc : Δ ∣ Γ ⊢ c ∶ Rou) :
@@ -154,13 +154,13 @@ theorem precompExtractPair_takeResult :
   tc [extract_typed]
 
 theorem up_next (h : 1 < Δ[2].arity) (f : Tm 4 n) :
-    Δ[2].up ⟨1, h⟩ extractMethod ⋆ f = ƛ (⇡ f (precompExtractPair # 0)) := by
+    Δ[2].up ⟨1, h⟩ ListN extractMethod ⋆ f = ƛ (⇡ f (precompExtractPair # 0)) := by
   tc [precompExtractPair, extractPair, extract]
 
 -- Sect. 3: extract (Next f) = f extract
 public theorem extract_next (hf : Δ ∣ Γ ⊢ f ∶ Functional) :
     Δ ∣ Γ ⊢ extract (Next f) ≡ f extract ∶ ListN := by
-  apply TC.iota (Δ := Δ) (c := 2) (i := ⋆) (P := ListN) (he := extractMethod_typed)
+  apply TC.iota (Δ := Δ) (c := 2) (i := ⋆) (he := extractMethod_typed)
   tc [extract_typed, takeResult_typed (i := ⋆)]
 
 @[expose]
@@ -172,7 +172,7 @@ public def unfoldMethod : Fin 2 → Tm 4 (n + 2)
   | 1 => ƛ (# 1 (ƛ (# 1 (pr₁ # 0))))
 
 @[expose]
-public def unfold : Tm 4 n := Δ[2].recursor unfoldMethod ⋆
+public def unfold : Tm 4 n := Δ[2].recursor unfoldMotive unfoldMethod ⋆
 
 @[expose]
 public def unfoldPair (c : Tm 4 n) : Tm 4 n := ⸨ c , unfold c ⸩
@@ -190,7 +190,7 @@ term_lemmas cont : Cont in 4
 term_lemmas over : Over in 4
 term_lemmas unfoldMotive : unfoldMotive in 4
 term_lemmas unfoldTotal : UnfoldTotal i in 4
-recursor_lemmas unfold : Δ[2] unfoldMethod in 4
+recursor_lemmas unfold : Δ[2] unfoldMotive unfoldMethod in 4
 term_lemmas unfold : unfold in 4
 term_lemmas unfoldPair : unfoldPair c in 4
 term_lemmas precompUnfoldPair : precompUnfoldPair k in 4
@@ -209,15 +209,15 @@ theorem unfoldMethod_typed (k : Fin 2) :
   tc
 
 public theorem unfold_typed : Δ ∣ Γ ⊢ unfold ∶ Π̶ Rou unfoldMotive := by
-  apply TC.recursor (P := unfoldMotive)
+  apply TC.recursor
   tc
 
 theorem unfoldUp_next (h : 1 < Δ[2].arity) (f : Tm 4 n) :
-    Δ[2].up ⟨1, h⟩ unfoldMethod ⋆ f = ƛ (⇡ f (precompUnfoldPair # 0)) := by
+    Δ[2].up ⟨1, h⟩ unfoldMotive unfoldMethod ⋆ f = ƛ (⇡ f (precompUnfoldPair # 0)) := by
   tc [precompUnfoldPair, unfoldPair, unfold]
 
 theorem unfold_over_step : Δ ∣ Γ ⊢ unfold Over ≡ ƛ (# 0 Over) ∶ unfoldMotive := by
-  apply TC.iota (P := unfoldMotive)
+  apply TC.iota
   tc
 
 public theorem unfold_over (hk : Δ ∣ Γ ⊢ k ∶ Cont) : Δ ∣ Γ ⊢ unfold Over k ≡ k Over ∶ ListN := by
@@ -255,7 +255,7 @@ public theorem unfold_next (hf : Δ ∣ Γ ⊢ f ∶ Functional) (hk : Δ ∣ Γ
     Δ ∣ Γ ⊢ unfold (Next f) k ≡ f k ∶ ListN := by
   apply TC.head_step
   case hf =>
-    apply TC.iota (Δ := Δ) (c := 2) (i := ⋆) (P := unfoldMotive) (he := unfoldMethod_typed)
+    apply TC.iota (Δ := Δ) (c := 2) (i := ⋆) (he := unfoldMethod_typed)
     tc [unfoldUp_next, unfoldNextMethod_body_typed]
   tc [unfoldNextMethod_body_typed, precompFst_typed, precompUnfoldPair_typed,
     precompUnfoldPair_precompFst]
@@ -305,7 +305,7 @@ public def brMethod : Fin 2 → Tm 4 (n + 2)
 
 -- Sect. 3: br
 @[expose]
-public def br : Tm 4 n := Δ[3].recursor brMethod ⋆
+public def br : Tm 4 n := Δ[3].recursor RouEndo brMethod ⋆
 
 @[expose]
 public def TreeTotal (i : Tm 4 n) : Tm 4 n := Δ[3].total RouEndo i
@@ -331,11 +331,11 @@ theorem brNext_subst (σ : Subst n m 4) (a c : Tm 4 n) (q : Tm 4 (n + 1)) :
   tc
 
 term_lemmas brStep : brStep a q in 4
-recursor_lemmas br : Δ[3] brMethod in 4
+recursor_lemmas br : Δ[3] RouEndo brMethod in 4
 term_lemmas br : br in 4
 term_lemmas breadthfirst : breadthfirst in 4
 
-theorem brUp_leaf (h : 0 < Δ[3].arity) (a : Tm 4 n) : Δ[3].up ⟨0, h⟩ brMethod ⋆ a = a := by
+theorem brUp_leaf (h : 0 < Δ[3].arity) (a : Tm 4 n) : Δ[3].up ⟨0, h⟩ RouEndo brMethod ⋆ a = a := by
   tc
 
 -- each subtree of a node paired with its image under br
@@ -343,7 +343,7 @@ theorem brUp_leaf (h : 0 < Δ[3].arity) (a : Tm 4 n) : Δ[3].up ⟨0, h⟩ brMet
 public def nodeUp (t : Tm 4 n) : Tm 4 n :=
   ⸨ ⸨ pr₁ t , br (pr₁ t) ⸩ , ⸨ pr₁ (pr₂ t) , ⸨ pr₂ (pr₂ t) , br (pr₂ (pr₂ t)) ⸩ ⸩ ⸩
 
-theorem brUp_node (h : 1 < Δ[3].arity) (t : Tm 4 n) : Δ[3].up ⟨1, h⟩ brMethod ⋆ t = nodeUp t := by
+theorem brUp_node (h : 1 < Δ[3].arity) (t : Tm 4 n) : Δ[3].up ⟨1, h⟩ RouEndo brMethod ⋆ t = nodeUp t := by
   tc [br, nodeUp]
 
 theorem natN_typed : Δ ∣ Γ ⊢ NatN ∶ 𝓤 0 := by
@@ -390,7 +390,7 @@ theorem brMethod_typed (k : Fin 2) :
   tc [brStep_congr]
 
 public theorem br_typed : Δ ∣ Γ ⊢ br ∶ Π̶ Tree RouEndo := by
-  apply TC.recursor (P := RouEndo)
+  apply TC.recursor
   tc [brStep_congr]
 
 theorem rouEndo_app (hf : Δ ∣ Γ ⊢ f₁ ≡ f₂ ∶ RouEndo) (hc : Δ ∣ Γ ⊢ c₁ ≡ c₂ ∶ Rou) :
@@ -401,7 +401,7 @@ public theorem br_leaf (ha : Δ ∣ Γ ⊢ a ∶ NatN) (hc : Δ ∣ Γ ⊢ c ∶
     Δ ∣ Γ ⊢ br (Leaf a) c ≡ brNext a c (# 0) ∶ Rou := by
   apply TC.head_step
   case hf =>
-    apply TC.iota (Δ := Δ) (c := 3) (i := ⋆) (P := RouEndo) (he := brMethod_typed)
+    apply TC.iota (Δ := Δ) (c := 3) (i := ⋆) (he := brMethod_typed)
     tc [unfold_typed]
   tc [brNext_congr]
 
@@ -425,7 +425,7 @@ public theorem br_node (hl : Δ ∣ Γ ⊢ l ∶ Tree) (ha : Δ ∣ Γ ⊢ a ∶
     Δ ∣ Γ ⊢ br (Node l a l') c ≡ brNext a c (compose (br ⇡ l) (br ⇡ l') # 0) ∶ Rou := by
   apply TC.head_step (f' := brStep a (compose (br l) (br l')))
   case hf =>
-    apply TC.iota (Δ := Δ) (c := 3) (i := ⋆) (P := RouEndo) (he := brMethod_typed)
+    apply TC.iota (Δ := Δ) (c := 3) (i := ⋆) (he := brMethod_typed)
     tc [br_typed, brStep_congr]
   tc [br_typed, brNext_congr]
 

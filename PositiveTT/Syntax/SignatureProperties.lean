@@ -62,9 +62,10 @@ public theorem Decl.total_subst (D : Decl s) (P : Tm s (n + 2)) (σ : Subst n m 
   simp [Decl.total]
 
 @[simp]
-public theorem Decl.recursor_subst (D : Decl s) (e : Fin D.arity → Tm s (n + 2))
-    (σ : Subst n m s) :
-    (D.recursor e).subst σ = D.recursor (fun k => (e k).subst σ.lift.lift) := by
+public theorem Decl.recursor_subst (D : Decl s) (P : Tm s (n + 2))
+    (e : Fin D.arity → Tm s (n + 2)) (σ : Subst n m s) :
+    (D.recursor P e).subst σ
+      = D.recursor (P.subst σ.lift.lift) (fun k => (e k).subst σ.lift.lift) := by
   simp [Decl.recursor, Tm.weakenUnder2_subst]
 
 @[simp]
@@ -74,10 +75,11 @@ public theorem Decl.down_subst (D : Decl s) (k : Fin D.arity) (j t : Tm s n)
   simp [Decl.down]
 
 @[simp]
-public theorem Decl.up_subst (D : Decl s) (k : Fin D.arity)
+public theorem Decl.up_subst (D : Decl s) (k : Fin D.arity) (P : Tm s (n + 2))
     (e : Fin D.arity → Tm s (n + 2)) (j t : Tm s n) (σ : Subst n m s) :
-    (D.up k e j t).subst σ
-      = D.up k (fun k => (e k).subst σ.lift.lift) (j.subst σ) (t.subst σ) := by
+    (D.up k P e j t).subst σ
+      = D.up k (P.subst σ.lift.lift) (fun k => (e k).subst σ.lift.lift) (j.subst σ)
+          (t.subst σ) := by
   simp [Decl.up]
 
 @[simp]

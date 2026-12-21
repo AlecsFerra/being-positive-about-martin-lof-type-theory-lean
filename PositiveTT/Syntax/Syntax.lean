@@ -14,17 +14,17 @@ public inductive Tm (s : Nat) : Nat → Type where
 -- Identity
 | id   : Tm s n → Tm s n → Tm s n → Tm s n
 | refl : Tm s n
-| j    : Tm s n → Tm s n → Tm s n
+| j    : Tm s (n + 2) → Tm s n → Tm s n → Tm s n
 -- Unit
 | top  : Tm s n
 | star : Tm s n
-| topElim : Tm s n → Tm s n → Tm s n
+| topElim : Tm s (n + 1) → Tm s n → Tm s n → Tm s n
 -- Universe
 | u  : Nat → Tm s n
 -- Inductive types
 | mu   : Fin s → Tm s n → Tm s n
 | ctor : Fin s → Nat → Tm s n → Tm s n
-| elim : Fin s → (k : Nat) → (Fin k → Tm s (n + 2)) → Tm s n → Tm s n → Tm s n
+| elim : Fin s → (k : Nat) → Tm s (n + 2) → (Fin k → Tm s (n + 2)) → Tm s n → Tm s n → Tm s n
 
 prefix:max "#" => Tm.var
 
@@ -83,14 +83,14 @@ public def Tm.rename (r : Ren n m) : Tm s n → Tm s m
 | .pair a b  => .pair (a.rename r) (b.rename r)
 | .fst p     => .fst (p.rename r)
 | .snd p     => .snd (p.rename r)
-| .topElim d t => .topElim (d.rename r) (t.rename r)
+| .topElim C d t => .topElim (C.rename r.lift) (d.rename r) (t.rename r)
 | .id τ a b  => .id (τ.rename r) (a.rename r) (b.rename r)
 | .refl      => .refl
-| .j d p     => .j (d.rename r) (p.rename r)
+| .j C d p   => .j (C.rename r.lift.lift) (d.rename r) (p.rename r)
 | .u ℓ       => .u ℓ
 | .mu c a    => .mu c (a.rename r)
 | .ctor c k t => .ctor c k (t.rename r)
-| .elim c k e ix t => .elim c k (fun i => (e i).rename r.lift.lift)
+| .elim c k P e ix t => .elim c k (P.rename r.lift.lift) (fun i => (e i).rename r.lift.lift)
     (ix.rename r) (t.rename r)
 
 @[expose]
@@ -130,14 +130,14 @@ public def Tm.subst (σ : Subst n m s) : Tm s n → Tm s m
 | .pair a b  => .pair (a.subst σ) (b.subst σ)
 | .fst p     => .fst (p.subst σ)
 | .snd p     => .snd (p.subst σ)
-| .topElim d t => .topElim (d.subst σ) (t.subst σ)
+| .topElim C d t => .topElim (C.subst σ.lift) (d.subst σ) (t.subst σ)
 | .id τ a b  => .id (τ.subst σ) (a.subst σ) (b.subst σ)
 | .refl      => .refl
-| .j d p     => .j (d.subst σ) (p.subst σ)
+| .j C d p   => .j (C.subst σ.lift.lift) (d.subst σ) (p.subst σ)
 | .u ℓ       => .u ℓ
 | .mu c a    => .mu c (a.subst σ)
 | .ctor c k t => .ctor c k (t.subst σ)
-| .elim c k e ix t => .elim c k (fun i => (e i).subst σ.lift.lift)
+| .elim c k P e ix t => .elim c k (P.subst σ.lift.lift) (fun i => (e i).subst σ.lift.lift)
     (ix.subst σ) (t.subst σ)
 
 @[expose]
@@ -155,14 +155,14 @@ public def Tm.embed (h : s ≤ s') : Tm s n → Tm s' n
 | .pair a b  => .pair (a.embed h) (b.embed h)
 | .fst p     => .fst (p.embed h)
 | .snd p     => .snd (p.embed h)
-| .topElim d t => .topElim (d.embed h) (t.embed h)
+| .topElim C d t => .topElim (C.embed h) (d.embed h) (t.embed h)
 | .id τ a b  => .id (τ.embed h) (a.embed h) (b.embed h)
 | .refl      => .refl
-| .j d p     => .j (d.embed h) (p.embed h)
+| .j C d p   => .j (C.embed h) (d.embed h) (p.embed h)
 | .u ℓ       => .u ℓ
 | .mu c a    => .mu (Fin.castLE h c) (a.embed h)
 | .ctor c k t => .ctor (Fin.castLE h c) k (t.embed h)
-| .elim c k e ix t => .elim (Fin.castLE h c) k (fun i => (e i).embed h)
+| .elim c k P e ix t => .elim (Fin.castLE h c) k (P.embed h) (fun i => (e i).embed h)
     (ix.embed h) (t.embed h)
 
 @[simp, expose]

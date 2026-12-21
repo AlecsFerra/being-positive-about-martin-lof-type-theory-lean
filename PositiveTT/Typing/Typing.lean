@@ -69,16 +69,16 @@ public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → 
     -------------
     Δ ∣ Γ ⊢ ⋆ ∶ ⊤̶
 | topElim :
-    Δ ∣ Γ ∷ ⊤̶ ⊢ C ∶ 𝓤 ℓ
- → Δ ∣ Γ ⊢ d₁ ≡ d₂ ∶ C [/ ⋆ ]
+    Δ ∣ Γ ∷ ⊤̶ ⊢ C₁ ≡ C₂ ∶ 𝓤 ℓ
+ → Δ ∣ Γ ⊢ d₁ ≡ d₂ ∶ C₁ [/ ⋆ ]
  → Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ ⊤̶
-    -----------------------------------------------------------
- → Δ ∣ Γ ⊢ Tm.topElim d₁ t₁ ≡ Tm.topElim d₂ t₂ ∶ C [/ t₁ ]
+    ------------------------------------------------------------------
+ → Δ ∣ Γ ⊢ Tm.topElim C₁ d₁ t₁ ≡ Tm.topElim C₂ d₂ t₂ ∶ C₁ [/ t₁ ]
 | topβ :
     Δ ∣ Γ ∷ ⊤̶ ⊢ C ∶ 𝓤 ℓ
  → Δ ∣ Γ ⊢ d ∶ C [/ ⋆ ]
     ---------------------------------------
- → Δ ∣ Γ ⊢ Tm.topElim d ⋆ ≡ d ∶ C [/ ⋆ ]
+ → Δ ∣ Γ ⊢ Tm.topElim C d ⋆ ≡ d ∶ C [/ ⋆ ]
 | topη :
     Δ ∣ Γ ⊢ t ∶ ⊤̶
     -----------------
@@ -154,18 +154,18 @@ public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → 
     ---------------------------------
  → Δ ∣ Γ ⊢ refl ≡ refl ∶ Id τ a a
 | j {a : Tm s n} :
-    Δ ∣ Γ ∷ τ ∷ Id ⇡ τ ⇡ a # 0 ⊢ C ∶ 𝓤 ℓ
- → Δ ∣ Γ ⊢ d₁ ≡ d₂ ∶ C [/ a , refl ]
+    Δ ∣ Γ ∷ τ ∷ Id ⇡ τ ⇡ a # 0 ⊢ C₁ ≡ C₂ ∶ 𝓤 ℓ
+ → Δ ∣ Γ ⊢ d₁ ≡ d₂ ∶ C₁ [/ a , refl ]
  → Δ ∣ Γ ⊢ p₁ ≡ p₂ ∶ Id τ a b
-    ----------------------------------------
- → Δ ∣ Γ ⊢ J d₁ p₁ ≡ J d₂ p₂ ∶ C [/ b , p₁ ]
+    ----------------------------------------------
+ → Δ ∣ Γ ⊢ J C₁ d₁ p₁ ≡ J C₂ d₂ p₂ ∶ C₁ [/ b , p₁ ]
 | jβ :
     Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ
  → Δ ∣ Γ ⊢ a ∶ τ
  → Δ ∣ Γ ∷ τ ∷ Id ⇡ τ ⇡ a # 0 ⊢ C ∶ 𝓤 ℓ'
  → Δ ∣ Γ ⊢ d ∶ C [/ a , refl ]
     ------------------------------------------
- → Δ ∣ Γ ⊢ J d refl ≡ d ∶ C [/ a , refl ]
+ → Δ ∣ Γ ⊢ J C d refl ≡ d ∶ C [/ a , refl ]
 | mu :
     Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ Δ[c].indexTy
     --------------------------------------
@@ -176,12 +176,12 @@ public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → 
     --------------------------------------------------------------
  → Δ ∣ Γ ⊢ Tm.ctor c k t ≡ Tm.ctor c k t' ∶ μ c j
 | elim {Δ : Sig s} {Γ : Ctx s n} {c : Fin s} {e₁ e₂ : Fin Δ[c].arity → Tm s (n + 2)} :
-    Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ
- → (∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P)
+    Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P₁ ≡ P₂ ∶ 𝓤 ℓ
+ → (∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P₁) , # 0 ]) ⊢ e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P₁)
  → Δ ∣ Γ ⊢ j₁ ≡ j₂ ∶ Δ[c].indexTy
  → Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ μ c j₁
     ---------------------------------------------------------------------------------------
- → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity e₁ j₁ t₁ ≡ Tm.elim c Δ[c].arity e₂ j₂ t₂ ∶ P [/ j₁ , t₁ ]
+ → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity P₁ e₁ j₁ t₁ ≡ Tm.elim c Δ[c].arity P₂ e₂ j₂ t₂ ∶ P₁ [/ j₁ , t₁ ]
 | ctorβ {Δ : Sig s} {Γ : Ctx s n} {c : Fin s} {k : Fin Δ[c].arity}
     {e : Fin Δ[c].arity → Tm s (n + 2)} :
     Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ
@@ -189,11 +189,11 @@ public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → 
  → Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy
  → Δ ∣ Γ ⊢ u ∶ Δ[c].body k [/ ƛ (μ c # 0) , j ]
     --------------------------------------------------------------------------------------------------------------
- → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity e j (Tm.ctor c k u) ≡ e k [/ j , Δ[c].up k e j u ] ∶ P [/ j , Tm.ctor c k u ]
+ → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity P e j (Tm.ctor c k u) ≡ e k [/ j , Δ[c].up k P e j u ] ∶ P [/ j , Tm.ctor c k u ]
 | elimη :
     Δ ∣ Γ ⊢ t ∶ μ c j
     -------------------------------------------------------------------------------------------------------------
- → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity (fun k => Tm.ctor c k (Δ[c].down k # 1 # 0)) j t ≡ t ∶ μ c j
+ → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity (μ c # 1) (fun k => Tm.ctor c k (Δ[c].down k # 1 # 0)) j t ≡ t ∶ μ c j
 end
 
 public inductive WfCtx (Δ : Sig s) : {n : Nat} → Ctx s n → Prop where

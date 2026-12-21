@@ -54,7 +54,7 @@ public def matchMethod : Fin 1 → Tm 1 (n + 2)
 
 -- §3.1: match = rec(λz.Φ(π₁)(z))
 @[expose]
-public def match' : Tm 1 n := Δ[0].recursor matchMethod ⋆
+public def match' : Tm 1 n := Δ[0].recursor ΦA matchMethod ⋆
 
 @[expose]
 public def pairMatch (c : Tm 1 n) : Tm 1 n := ⸨ c , match' c ⸩
@@ -68,7 +68,7 @@ term_lemmas φA : ΦA in 1
 term_lemmas aFam : AFam in 1
 term_lemmas aTotal : ATotal in 1
 term_lemmas precompFst : precompFst y in 1
-recursor_lemmas «match» : Δ[0] matchMethod in 1
+recursor_lemmas «match» : Δ[0] ΦA matchMethod in 1
 term_lemmas «match» : match' in 1
 term_lemmas pairMatch : pairMatch c in 1
 term_lemmas precompPairMatch : precompPairMatch k in 1
@@ -79,12 +79,12 @@ public theorem intro_typed (hz : Δ ∣ Γ ⊢ z ∶ ΦA) : Δ ∣ Γ ⊢ intro 
 theorem point_typed : Δ ∣ Γ ⊢ (intro (ƛ ⊤̶)) ∶ A := by tc
 
 public theorem match_typed : Δ ∣ Γ ⊢ match' ∶ Π̶ A ΦA := by
-  apply TC.recursor (P := ΦA)
+  apply TC.recursor
   tc
 
 -- §3.1: match(intro(z)) = z
 public theorem match_intro (hz : Δ ∣ Γ ⊢ z ∶ ΦA) : Δ ∣ Γ ⊢ match' (intro z) ≡ z ∶ ΦA := by
-  apply TC.iota (P := ΦA)
+  apply TC.iota
   case h =>
     tc
     apply TC.lamβ (τ := Π̶ ATotal (𝓤 0))

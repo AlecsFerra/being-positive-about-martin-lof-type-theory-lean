@@ -372,41 +372,47 @@ public theorem Cand.snd (hp : Δ ⊢ p ⊩ P) : Δ ⊢ pr₂ p ⊩ Dinf.sndNe P 
     | sndPair a b => exact Cand.snd_pair hp
     | snd h => exact ih _ h (hp.steps h.steps)
 
-public theorem Cand.j (hd : Δ ⊢ d ⊩ x) (hp : Δ ⊢ p ⊩ P) :
-    Δ ⊢ J d p ⊩ x ⨾ Dinf.whenRefl P x := by
+public theorem Cand.j (hC : SN Δ C) (hd : Δ ⊢ d ⊩ x) (hp : Δ ⊢ p ⊩ P) :
+    Δ ⊢ J C d p ⊩ x ⨾ Dinf.whenRefl P x := by
   by_cases hv : x ⨾ Dinf.whenRefl P x = ⊥
   · exact hv ▸ Cand.bot
   obtain ⟨hx, hW⟩ := Dinf.seq_ne_bot hv
   have hP : P ≠ ⊥ := fun e => hW (by simp [e])
-  refine SN.induction₂
-    (P := fun d p => Δ ⊢ d ⊩ x → Δ ⊢ p ⊩ P → Δ ⊢ J d p ⊩ x ⨾ Dinf.whenRefl P x)
-    ?_ (hd.sn hx) (hp.sn hP) hd hp
-  intro d p _ _ ihd ihp hd hp
-  refine Cand.expand nofun fun t' hs => ?_
-  cases hs with
-  | jRefl d =>
-    rw [show Dinf.whenRefl P x = x by simp [Dinf.whenRefl, Cand.refl_inv hp hP],
-      Dinf.seq_of_ne_bot hx]
-    exact hd
-  | jBase h => exact ihd _ h (hd.steps h.steps) hp
-  | jPath h => exact ihp _ h hd (hp.steps h.steps)
+  induction hC generalizing d p with
+  | intro C _ ihC =>
+    refine SN.induction₂
+      (P := fun d p => Δ ⊢ d ⊩ x → Δ ⊢ p ⊩ P → Δ ⊢ J C d p ⊩ x ⨾ Dinf.whenRefl P x)
+      ?_ (hd.sn hx) (hp.sn hP) hd hp
+    intro d p _ _ ihd ihp hd hp
+    refine Cand.expand nofun fun t' hs => ?_
+    cases hs with
+    | jRefl C d =>
+      rw [show Dinf.whenRefl P x = x by simp [Dinf.whenRefl, Cand.refl_inv hp hP],
+        Dinf.seq_of_ne_bot hx]
+      exact hd
+    | jMotive h => exact ihC _ h hd hp
+    | jBase h => exact ihd _ h (hd.steps h.steps) hp
+    | jPath h => exact ihp _ h hd (hp.steps h.steps)
 
-public theorem Cand.topElim (hd : Δ ⊢ d ⊩ x) (ht : Δ ⊢ t ⊩ T) :
-    Δ ⊢ Tm.topElim d t ⊩ Dinf.whenStar T x := by
+public theorem Cand.topElim (hC : SN Δ C) (hd : Δ ⊢ d ⊩ x) (ht : Δ ⊢ t ⊩ T) :
+    Δ ⊢ Tm.topElim C d t ⊩ Dinf.whenStar T x := by
   by_cases hv : Dinf.whenStar T x = ⊥
   · exact hv ▸ Cand.bot
   obtain ⟨hT, hw⟩ := Dinf.whenStar_ne_bot hv
   have hx : x ≠ ⊥ := hw ▸ hv
   rw [hw]
-  refine SN.induction₂
-    (P := fun d t => Δ ⊢ d ⊩ x → Δ ⊢ t ⊩ T → Δ ⊢ Tm.topElim d t ⊩ x)
-    ?_ (hd.sn hx) (ht.sn hT) hd ht
-  intro d t _ _ ihd iht hd ht
-  refine Cand.expand nofun fun t' hs => ?_
-  cases hs with
-  | topElimStar d => exact hd
-  | topElimBase h => exact ihd _ h (hd.steps h.steps) ht
-  | topElimTarget h => exact iht _ h hd (ht.steps h.steps)
+  induction hC generalizing d t with
+  | intro C _ ihC =>
+    refine SN.induction₂
+      (P := fun d t => Δ ⊢ d ⊩ x → Δ ⊢ t ⊩ T → Δ ⊢ Tm.topElim C d t ⊩ x)
+      ?_ (hd.sn hx) (ht.sn hT) hd ht
+    intro d t _ _ ihd iht hd ht
+    refine Cand.expand nofun fun t' hs => ?_
+    cases hs with
+    | topElimStar C d => exact hd
+    | topElimMotive h => exact ihC _ h hd ht
+    | topElimBase h => exact ihd _ h (hd.steps h.steps) ht
+    | topElimTarget h => exact iht _ h hd (ht.steps h.steps)
 
 end
 

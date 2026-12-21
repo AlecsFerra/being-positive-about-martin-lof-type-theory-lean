@@ -995,7 +995,7 @@ public theorem tot_leaf (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ)
 public noncomputable def pred (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
     Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) →ₚ PER D∞ :=
   Sig.recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) W false
-    (fun a i v => ⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v)) (fun a i v => Sig.recVal Δ hk c (e a) (ρ a) i v)
+    (fun a i v => ⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v)) (fun a i v => Sig.recVal Δ hk c P (e a) (ρ a) i v)
     fun a b _ _ _ _ r x => have ⟨R, d⟩ := h.motive_dec a b r x; ⟨ℓ, R, d⟩
 
 public theorem pred_good (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) : GoodFam h.pred :=
@@ -1043,15 +1043,24 @@ theorem arg_models (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (j : Fin (Δ.prefi
   rw [Sig.eval_argTotal, Sig.eval_argTotal]
   exact h.arg_dec j a b r
 
+public theorem models_ne (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a b : Bool) :
+    Δ ⊨[W] ρ a ∷ Dinf.ne ∷ Dinf.ne ≡ ρ b ∷ Dinf.ne ∷ Dinf.ne
+      ∶ Γ ∷ (Δ.prefix hk)[c].indexTy ∷ μ c # 0 :=
+  ((h.models a b).cons (h.index_dec a b) h.ne_idx).cons (h.mu_dec a b h.ne_idx)
+    ((Sig.fix_good Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) _ h.ne_idx).1)
+
 public theorem methods_def (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a : Bool) :
-    Sig.methodsVal Δ hk c (e a) (ρ a) ≠ ⊥ := by
+    Sig.methodsVal Δ hk c P (e a) (ρ a) ≠ ⊥ := by
+  obtain ⟨_, dP⟩ := h.motive_dec a a h.ne_idx
+    ((Sig.fix_good Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) _ h.ne_idx).1)
   rw [Sig.methodsVal, Dinf.methodsTest, ScottContinuousF.mk_lam_apply,
+    Dinf.seq_of_ne_bot (Decode.left_ne_bot dP).1,
     Dinf.seqFin_of_ne_bot fun j => ((h.methods a a j).ne_bot h.adm.good (h.arg_models j a a h.ne_idx
       ((h.arg_dec j a a h.ne_idx).ne_mem h.adm.good))).1]
   simp
 
 public theorem recFn_eq (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a : Bool) (d x : D∞) :
-    Sig.recFn Δ hk c (e a) (ρ a) d x = d ⨾ x ⨾ Sig.recVal Δ hk c (e a) (ρ a) d x := by
+    Sig.recFn Δ hk c P (e a) (ρ a) d x = d ⨾ x ⨾ Sig.recVal Δ hk c P (e a) (ρ a) d x := by
   rw [Sig.recFn_apply, Dinf.seq_of_ne_bot (h.methods_def a)]
 
 end Sig.ElimData
@@ -1081,7 +1090,7 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
   set I := Sig.idx Δ c₀ S
   set G := h.pred
   set T := h.tot
-  set L := Dinf.graphLeafNe (Sig.recFn Δ hk c (e false) (ρ false))
+  set L := Dinf.graphLeafNe (Sig.recFn Δ hk c P (e false) (ρ false))
   set M := Sig.mixFam T L
   have hS : S.Good := hW.good.stage Δ c₀
   have gG : GoodFam G := h.pred_good
@@ -1091,10 +1100,10 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
   have fixG : ∀ d x y, x ~ y ∈ₚ G d → x ~ y ∈ₚ Sig.fix Δ c₀ S d :=
     fun _ _ _ g => (show _ ∧ _ from g).1
   have recDef : ∀ g d x y, d ~ d ∈ₚ I → x ~ y ∈ₚ G d →
-      Sig.recVal Δ hk c (e g) (ρ g) d x ≠ ⊥ := fun g d x y rd xy =>
+      Sig.recVal Δ hk c P (e g) (ρ g) d x ≠ ⊥ := fun g d x y rd xy =>
     Decode.per_ne_bot hW.good ((show _ ∧ _ from xy).2 g g d d rd rd)
   have recEq : ∀ g d x y, d ~ d ∈ₚ I → x ~ y ∈ₚ G d →
-      Sig.recFn Δ hk c (e g) (ρ g) d x = Sig.recVal Δ hk c (e g) (ρ g) d x := fun g d x y rd xy => by
+      Sig.recFn Δ hk c P (e g) (ρ g) d x = Sig.recVal Δ hk c P (e g) (ρ g) d x := fun g d x y rd xy => by
     rw [h.recFn_eq, Dinf.seq_of_ne_bot (h.idx_ne_bot rd).1,
       Dinf.seq_of_ne_bot ((gG d rd).2 _ _ xy)]
   intro i x y hr
@@ -1123,7 +1132,7 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
     rw [Decode.per_left d₁ d₂, Decode.per_right d₂ dG, Decode.per_eq dG] at m
     exact m
   have leaf : ∀ g : Bool, ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ G d →
-      x ~ y ⨾ Sig.recFn Δ hk c (e g) (ρ g) d' y ⨾ Dinf.pair y (Sig.recFn Δ hk c (e g) (ρ g) d' y)
+      x ~ y ⨾ Sig.recFn Δ hk c P (e g) (ρ g) d' y ⨾ Dinf.pair y (Sig.recFn Δ hk c P (e g) (ρ g) d' y)
         ∈ₚ M d := by
     intro g d d' x y rd xy d₀ d₁ h₀ h₁
     have xF := fixG _ _ _ xy
@@ -1168,7 +1177,7 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
   obtain ⟨_, _, dm, xm⟩ := h.methods a b j _ _ (h.arg_models j a b i₀₁ (Decode.per_eq dTot ▸ norm))
   rw [Sig.eval_methodTy Δ hk c j P (ρ a), Sig.eval_methodTy Δ hk c j P (ρ b)] at dm
   have hgDef : ∀ g : Bool, ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ G d →
-      Sig.recFn Δ hk c (e g) (ρ g) d x ≠ ⊥ := fun g d d' x y rd xy => by
+      Sig.recFn Δ hk c P (e g) (ρ g) d x ≠ ⊥ := fun g d d' x y rd xy => by
     rw [recEq g d x y (I.refl_left rd) xy]
     exact recDef g d x y (I.refl_left rd) xy
   have hset : (S.set c₀ lv I G) c₀ = some ⟨lv, I, G⟩ := by simp [World.set_apply]
@@ -1184,11 +1193,11 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
   have t₃ := fixIn mG
   have ea : ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ i₀)
       (Dinf.callNe Dinf.star) = ⟦ Δ ∣ (Δ c₀).body j ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c₀ ∷ i₀)
-        (Sig.recFn Δ hk c (e a) (ρ a)) :=
+        (Sig.recFn Δ hk c P (e a) (ρ a)) :=
     (Tm.mapDen_indep _ 1).1 pos _ _ _ _
   have eb : ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ i₁)
       (Dinf.callNe Dinf.star) = ⟦ Δ ∣ (Δ c₀).body j ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c₀ ∷ i₁)
-        (Sig.recFn Δ hk c (e b) (ρ b)) :=
+        (Sig.recFn Δ hk c P (e b) (ρ b)) :=
     (Tm.mapDen_indep _ 1).1 pos _ _ _ _
   rw [ea, eb, Dinf.seq_of_ne_bot (dG.ne_bot hSG cm₁).1, Dinf.seq_of_ne_bot (dG.ne_bot hSG cm₂).1]
     at dm
@@ -1204,7 +1213,7 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
 public theorem induction (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ)
     (r : i ~ i' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
     (x : v ~ v' ∈ₚ Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) i) (a b : Bool) :
-    Sig.recVal Δ hk c (e a) (ρ a) i v ~ Sig.recVal Δ hk c (e b) (ρ b) i' v' ∈ₚ
+    Sig.recVal Δ hk c P (e a) (ρ a) i v ~ Sig.recVal Δ hk c P (e b) (ρ b) i' v' ∈ₚ
       Decode.per W (⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v)) (⟦ Δ ∣ P ⟧ᵈ (ρ b ∷ i' ∷ v')) :=
   (show _ ∧ _ from Sig.fix_le _ _ _ h.pred_good h.closed i x).2 a b i i' (PER.refl_left _ r) r
 
@@ -1252,7 +1261,7 @@ public theorem Sig.eval_etaMethods (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 public theorem Sig.etaMethods_def {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
     (ih : Δ.Sound (Fin.castLE hk c) (le_of_lt (Fin.castLE hk c).isLt))
     (hW : Δ.Admissible k W) (ρ : ValEnv n) :
-    Sig.methodsVal Δ hk c (Sig.etaMethods Δ hk c) ρ ≠ ⊥ := by
+    Sig.methodsVal Δ hk c (μ c # 1) (Sig.etaMethods Δ hk c) ρ ≠ ⊥ := by
   have hc : (Fin.castLE hk c).val < k := c.isLt
   have gF := Sig.fix_good Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)
   have hne : ∀ κ, ⟦ Δ ∣ Sig.etaMethods Δ hk c κ ⟧ᵈ (ρ ∷ Dinf.ne ∷ Dinf.ne) ≠ ⊥ := fun κ => by
@@ -1267,7 +1276,7 @@ public theorem Sig.etaMethods_def {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ :
     rw [Sig.eval_etaMethods, Dinf.seq_of_ne_bot (dB.ne_bot hV hD).1]
     simp
   rw [Sig.methodsVal, Dinf.methodsTest, ScottContinuousF.mk_lam_apply, Dinf.seqFin_of_ne_bot hne]
-  simp
+  simp [Dinf.seq_of_ne_bot]
 
 @[expose]
 public noncomputable def Sig.etaFam (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
@@ -1275,7 +1284,7 @@ public noncomputable def Sig.etaFam (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) →ₚ PER D∞ :=
   Sig.recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) W none
     (fun _ i _ => Dinf.mu c i)
-    (fun a i v => a.elim v fun b => Sig.recVal Δ hk c (Sig.etaMethods Δ hk c) (ρ b) i v)
+    (fun a i v => a.elim v fun b => Sig.recVal Δ hk c (μ c # 1) (Sig.etaMethods Δ hk c) (ρ b) i v)
     fun _ _ _ _ _ _ r _ => ⟨_, _, Decode.mu (hW.fixed (Fin.castLE hk c) c.isLt) le_rfl r⟩
 
 public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
@@ -1294,7 +1303,7 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
   have fixG : ∀ d x y, x ~ y ∈ₚ G d → x ~ y ∈ₚ Sig.fix Δ (Fin.castLE hk c) S d :=
     fun _ _ _ g => (show _ ∧ _ from g).1
   have hgDef : ∀ g : Bool, ∀ d d' x y, d ~ d' ∈ₚ I → x ~ y ∈ₚ G d →
-      Sig.recFn Δ hk c (Sig.etaMethods Δ hk c) (ρ g) d x ≠ ⊥ := fun g d d' x y rd xy => by
+      Sig.recFn Δ hk c (μ c # 1) (Sig.etaMethods Δ hk c) (ρ g) d x ≠ ⊥ := fun g d d' x y rd xy => by
     obtain ⟨_, _, dR, rR⟩ := (show _ ∧ _ from xy).2 (some g) (some g) d d (I.refl_left rd) (I.refl_left rd)
     rw [Sig.recFn_apply, Dinf.seq_of_ne_bot (Sig.etaMethods_def hΔ ih hW _),
       Dinf.seq_of_ne_bot ((ih.index_stage hΔ hW hc).ne_bot hS rd).1,

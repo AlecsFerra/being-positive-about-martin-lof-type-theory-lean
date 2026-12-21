@@ -57,13 +57,14 @@ public def Decl.indexTy (D : Decl s) : Tm s n := D.index.ofClosed
 public def Decl.total (D : Decl s) (P : Tm s (n + 2)) : Tm s n := ƛ (Σ̶ (μ D.code # 0) P)
 
 @[expose]
-public def Decl.recursor (D : Decl s) (e : Fin D.arity → Tm s (n + 2)) : Tm s n :=
-  ƛ (ƛ (Tm.elim D.code D.arity (fun k => (e k).weakenUnder2) # 1 # 0))
+public def Decl.recursor (D : Decl s) (P : Tm s (n + 2)) (e : Fin D.arity → Tm s (n + 2)) :
+    Tm s n :=
+  ƛ (ƛ (Tm.elim D.code D.arity P.weakenUnder2 (fun k => (e k).weakenUnder2) # 1 # 0))
 
 @[expose]
-public def Decl.up (D : Decl s) (k : Fin D.arity) (e : Fin D.arity → Tm s (n + 2))
-    (j t : Tm s n) : Tm s n :=
-  (D.body k).map 1 (Subst.pair (ƛ (μ D.code # 0)) j) (D.recursor e) t
+public def Decl.up (D : Decl s) (k : Fin D.arity) (P : Tm s (n + 2))
+    (e : Fin D.arity → Tm s (n + 2)) (j t : Tm s n) : Tm s n :=
+  (D.body k).map 1 (Subst.pair (ƛ (μ D.code # 0)) j) (D.recursor P e) t
 
 @[expose]
 public def Decl.down (D : Decl s) (k : Fin D.arity) (j t : Tm s n) : Tm s n :=

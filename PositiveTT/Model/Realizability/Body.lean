@@ -39,7 +39,7 @@ public theorem Sig.recVal_fix (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 
 theorem Sig.eval_recursor (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n) :
-    Dinf.call (⟦ Δ ∣ (Δ.prefix hk)[c].recursor e ⟧ᵈ ρ) = Δ.recVal hk c e ρ := by
+    Dinf.call (⟦ Δ ∣ (Δ.prefix hk)[c].recursor P e ⟧ᵈ ρ) = Δ.recVal hk c e ρ := by
   refine ScottContinuousF.ext fun d => ScottContinuousF.ext fun x => ?_
   simp [Decl.recursor, Sig.recVal, Dinf.call_apply]
   exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => f d x)
@@ -47,7 +47,7 @@ theorem Sig.eval_recursor (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 
 public theorem Sig.eval_elim (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ix t : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity e ix t ⟧ᵈ ρ
+    ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity P e ix t ⟧ᵈ ρ
       = Δ.recVal hk c e ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ) := by
   simp [Sig.recVal]
 
@@ -73,7 +73,7 @@ public theorem Sig.eval_argTotal (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 public theorem Sig.eval_up (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix hk)[c].arity)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ix u : Tm k n)
     (ρ : ValEnv n) :
-    ⟦ Δ ∣ (Δ.prefix hk)[c].up j e ix u ⟧ᵈ ρ
+    ⟦ Δ ∣ (Δ.prefix hk)[c].up j P e ix u ⟧ᵈ ρ
       = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ Fin.last 1 ⟧⁺ (∅ ∷ Dinf.fam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ)
           (Δ.recVal hk c e ρ) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
   rw [Decl.up, Sig.decl_code, (Tm.eval_map _ _ _ _).1, Subst.eval_pair, Sig.eval_fam,

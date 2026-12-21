@@ -111,13 +111,14 @@ theorem DefEq.subst_of_lift {Δ : Sig s}
       have h' := DefEq.subst_of_lift hvar hlift h hσ
       simp at hj' h' ⊢
       exact DefEq.ctor hj' h'
-  | .elim (c := c) (P := P) (e₁ := e₁) (e₂ := e₂) (ℓ := ℓ) hP he hj ht => by
-      have hP' : Δ ∣ Γ' ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P.subst σ.lift.lift ∶ 𝓤 ℓ :=
+  | .elim (c := c) (P₁ := P₁) (P₂ := P₂) (e₁ := e₁) (e₂ := e₂) (ℓ := ℓ) hP he hj ht => by
+      have hP' : Δ ∣ Γ' ∷ Δ[c].indexTy ∷ μ c # 0
+          ⊢ P₁.subst σ.lift.lift ≡ P₂.subst σ.lift.lift ∶ 𝓤 ℓ :=
         DefEq.subst_of_lift hvar hlift hP (hlift (hlift hσ (by simp)) (by simp))
       have he' : ∀ k, Δ ∣ Γ' ∷ Δ[c].indexTy
-          ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst σ.lift.lift)) , # 0 ])
+          ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P₁.subst σ.lift.lift)) , # 0 ])
           ⊢ (e₁ k).subst σ.lift.lift ≡ (e₂ k).subst σ.lift.lift
-          ∶ (Δ[c].methodTy k P).subst σ.lift.lift := fun k =>
+          ∶ (Δ[c].methodTy k P₁).subst σ.lift.lift := fun k =>
         DefEq.subst_of_lift hvar hlift (he k) (hlift (hlift hσ (by simp)) (by simp))
       have hj' := DefEq.subst_of_lift hvar hlift hj hσ
       have ht' := DefEq.subst_of_lift hvar hlift ht hσ

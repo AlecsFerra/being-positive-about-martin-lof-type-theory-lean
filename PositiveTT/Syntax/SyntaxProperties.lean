@@ -349,9 +349,11 @@ public theorem Tm.weakenUnder2_subst_double (t : Tm s (n + 2)) (x y : Tm s n) :
     | zero => rfl
     | succ i => rfl
 
-public theorem Tm.recursor_body (c : Fin s) (e : Fin a → Tm s (n + 2)) (x y : Tm s n) :
-    (Tm.elim c a (fun k => (e k).weakenUnder2) # 1 # 0).subst (Subst.single x).lift [/ y ]
-      = Tm.elim c a e x y := by
+public theorem Tm.recursor_body (c : Fin s) (P : Tm s (n + 2)) (e : Fin a → Tm s (n + 2))
+    (x y : Tm s n) :
+    (Tm.elim c a P.weakenUnder2 (fun k => (e k).weakenUnder2) # 1 # 0).subst
+        (Subst.single x).lift [/ y ]
+      = Tm.elim c a P e x y := by
   rw [Tm.subst1, Tm.subst_subst, Subst.lift_comp_single,
     show (Subst.single x).extend y = Subst.double x y from rfl, Tm.subst]
   simp only [Tm.weakenUnder2_subst_double]

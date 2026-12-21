@@ -11,6 +11,11 @@ public import PositiveTT.Tactic.SubstLemmas
 
 open Lean Elab Tactic Meta
 
+register_option tc.unused : Bool := {
+  defValue := false
+  descr := "warn about the lemmas of a `tc` list that do not occur in its proof"
+}
+
 namespace TC
 
 section Syntax
@@ -811,15 +816,26 @@ end
 
 end Solver
 
+meta def reportUnused (g : MVarId) (ls : Array Lemma) : TacticM Unit := do
+  unless (← getOptions).getBool `tc.unused do return
+  let used := (← instantiateMVars (mkMVar g)).getUsedConstants
+  for l in ls do
+    let (_, _, e) ← openAbstractMVarsResult l.proof
+    let some n := e.getAppFn.constName? | continue
+    unless used.contains n do logWarningAt l.stx m!"tc: unused lemma {n}"
+
 meta def check (ls : Array Term) : TacticM Unit := do
   let memo ← IO.mkRef {}
-  let lemmas ← (← getMainGoal).withContext do return (← hypotheses) ++ (← ls.mapM elabLemma)
+  let g ← getMainGoal
+  let given ← g.withContext <| ls.mapM elabLemma
+  let lemmas ← g.withContext do return (← hypotheses) ++ given
   let bare : Config := { lemmas := #[], memo, rewrites := none }
-  let names ← (← getMainGoal).withContext <| lemmas.filterMapM (foldedBy bare)
+  let names ← g.withContext <| lemmas.filterMapM (foldedBy bare)
   let opts := Options.set (← getOptions) `tc.folded (",".intercalate (names.toList.map toString))
   let rewrites ← rewriteSet lemmas
   withOptions (fun _ => opts) do
     setGoals (← solveAll { lemmas, memo, rewrites } (← getGoals))
+  reportUnused g given
 
 end TC
 

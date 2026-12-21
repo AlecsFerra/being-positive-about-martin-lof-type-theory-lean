@@ -5,9 +5,9 @@ public import Mathlib.Logic.Relation
 public import Mathlib.Logic.Function.Basic
 
 @[expose]
-public def Sig.elimArg (Δ : Sig s) (c : Fin s) (a : Nat) (k : Fin a)
+public def Sig.elimArg (Δ : Sig s) (c : Fin s) (a : Nat) (k : Fin a) (P : Tm s (n + 2))
     (e : Fin a → Tm s (n + 2)) (j u : Tm s n) : Tm s n :=
-  if h : a = Δ[c].arity then Δ[c].up (Fin.cast h k) (fun i => e (Fin.cast h.symm i)) j u else u
+  if h : a = Δ[c].arity then Δ[c].up (Fin.cast h k) P (fun i => e (Fin.cast h.symm i)) j u else u
 
 section
 
@@ -19,10 +19,10 @@ public inductive Step (Δ : Sig s) : Tm s n → Tm s n → Prop where
   | appLam (b : Tm s (n + 1)) (a : Tm s n) : Δ ⊢ Tm.app (ƛ b) a ⟶ b [/ a ]
   | fstPair (a b : Tm s n) : Δ ⊢ pr₁ ⸨ a , b ⸩ ⟶ a
   | sndPair (a b : Tm s n) : Δ ⊢ pr₂ ⸨ a , b ⸩ ⟶ b
-  | jRefl (d : Tm s n) : Δ ⊢ J d refl ⟶ d
-  | topElimStar (d : Tm s n) : Δ ⊢ Tm.topElim d ⋆ ⟶ d
-  | elimCtor (k : Fin a) (e : Fin a → Tm s (n + 2)) (j u : Tm s n) :
-      Δ ⊢ Tm.elim c a e j (Tm.ctor c₂ k u) ⟶ e k [/ j , Δ.elimArg c a k e j u ]
+  | jRefl (C : Tm s (n + 2)) (d : Tm s n) : Δ ⊢ J C d refl ⟶ d
+  | topElimStar (C : Tm s (n + 1)) (d : Tm s n) : Δ ⊢ Tm.topElim C d ⋆ ⟶ d
+  | elimCtor (k : Fin a) (P : Tm s (n + 2)) (e : Fin a → Tm s (n + 2)) (j u : Tm s n) :
+      Δ ⊢ Tm.elim c a P e j (Tm.ctor c₂ k u) ⟶ e k [/ j , Δ.elimArg c a k P e j u ]
   | piDom : Δ ⊢ τ ⟶ τ' → Δ ⊢ Π̶ τ υ ⟶ Π̶ τ' υ
   | piCod : Δ ⊢ υ ⟶ υ' → Δ ⊢ Π̶ τ υ ⟶ Π̶ τ υ'
   | lamBody : Δ ⊢ b ⟶ b' → Δ ⊢ ƛ b ⟶ ƛ b'
@@ -37,15 +37,19 @@ public inductive Step (Δ : Sig s) : Tm s n → Tm s n → Prop where
   | idType : Δ ⊢ τ ⟶ τ' → Δ ⊢ Id τ a b ⟶ Id τ' a b
   | idLeft : Δ ⊢ a ⟶ a' → Δ ⊢ Id τ a b ⟶ Id τ a' b
   | idRight : Δ ⊢ b ⟶ b' → Δ ⊢ Id τ a b ⟶ Id τ a b'
-  | jBase : Δ ⊢ d ⟶ d' → Δ ⊢ J d p ⟶ J d' p
-  | jPath : Δ ⊢ p ⟶ p' → Δ ⊢ J d p ⟶ J d p'
-  | topElimBase : Δ ⊢ d ⟶ d' → Δ ⊢ Tm.topElim d t ⟶ Tm.topElim d' t
-  | topElimTarget : Δ ⊢ t ⟶ t' → Δ ⊢ Tm.topElim d t ⟶ Tm.topElim d t'
+  | jMotive : Δ ⊢ C ⟶ C' → Δ ⊢ J C d p ⟶ J C' d p
+  | jBase : Δ ⊢ d ⟶ d' → Δ ⊢ J C d p ⟶ J C d' p
+  | jPath : Δ ⊢ p ⟶ p' → Δ ⊢ J C d p ⟶ J C d p'
+  | topElimMotive : Δ ⊢ C ⟶ C' → Δ ⊢ Tm.topElim C d t ⟶ Tm.topElim C' d t
+  | topElimBase : Δ ⊢ d ⟶ d' → Δ ⊢ Tm.topElim C d t ⟶ Tm.topElim C d' t
+  | topElimTarget : Δ ⊢ t ⟶ t' → Δ ⊢ Tm.topElim C d t ⟶ Tm.topElim C d t'
   | mu : Δ ⊢ a ⟶ a' → Δ ⊢ μ c a ⟶ μ c a'
   | ctor : Δ ⊢ u ⟶ u' → Δ ⊢ Tm.ctor c k u ⟶ Tm.ctor c k u'
-  | elimMethod (κ : Fin a) : Δ ⊢ e κ ⟶ u → Δ ⊢ Tm.elim c a e j t ⟶ Tm.elim c a (Function.update e κ u) j t
-  | elimIndex : Δ ⊢ j ⟶ j' → Δ ⊢ Tm.elim c a e j t ⟶ Tm.elim c a e j' t
-  | elimTarget : Δ ⊢ t ⟶ t' → Δ ⊢ Tm.elim c a e j t ⟶ Tm.elim c a e j t'
+  | elimMotive : Δ ⊢ P ⟶ P' → Δ ⊢ Tm.elim c a P e j t ⟶ Tm.elim c a P' e j t
+  | elimMethod (κ : Fin a) : Δ ⊢ e κ ⟶ u →
+      Δ ⊢ Tm.elim c a P e j t ⟶ Tm.elim c a P (Function.update e κ u) j t
+  | elimIndex : Δ ⊢ j ⟶ j' → Δ ⊢ Tm.elim c a P e j t ⟶ Tm.elim c a P e j' t
+  | elimTarget : Δ ⊢ t ⟶ t' → Δ ⊢ Tm.elim c a P e j t ⟶ Tm.elim c a P e j t'
 end
 
 public abbrev Steps (Δ : Sig s) : Tm s n → Tm s n → Prop

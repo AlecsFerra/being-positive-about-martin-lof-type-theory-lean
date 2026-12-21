@@ -316,43 +316,43 @@ public theorem Sig.read_fix {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sou
   exact ⟨RB, Sig.fix_extend hW hc dB, mFix⟩
 
 @[expose]
-public noncomputable def Sig.methodsVal (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
+public noncomputable def Sig.methodsVal (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (P : Tm k (n + 2))
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n) : D∞ :=
-  Dinf.methodsTest _ (fun j => ⟦ Δ ∣ e j ⟧ᵈ) ρ
+  Dinf.methodsTest _ ⟦ Δ ∣ P ⟧ᵈ (fun j => ⟦ Δ ∣ e j ⟧ᵈ) ρ
 
 @[expose]
-public noncomputable def Sig.recVal (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
+public noncomputable def Sig.recVal (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (P : Tm k (n + 2))
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n) : D∞ →ₛ D∞ →ₛ D∞ :=
-  Dinf.elimFix _ ((Δ : ActionEnv k) c (Δ.prefix hk)[c].arity) (fun j => ⟦ Δ ∣ e j ⟧ᵈ) ρ
+  Dinf.elimFix _ ((Δ : ActionEnv k) c (Δ.prefix hk)[c].arity) ⟦ Δ ∣ P ⟧ᵈ (fun j => ⟦ Δ ∣ e j ⟧ᵈ) ρ
 
 @[expose]
-public noncomputable def Sig.recFn (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
+public noncomputable def Sig.recFn (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (P : Tm k (n + 2))
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n) : D∞ →ₛ D∞ →ₛ D∞ :=
-  Dinf.callNe (Dinf.elimFun (Sig.methodsVal Δ hk c e ρ) (Sig.recVal Δ hk c e ρ))
+  Dinf.callNe (Dinf.elimFun (Sig.methodsVal Δ hk c P e ρ) (Sig.recVal Δ hk c P e ρ))
 
 public theorem Sig.recFn_apply (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n) (d x : D∞) :
-    Sig.recFn Δ hk c e ρ d x = Sig.methodsVal Δ hk c e ρ ⨾ d ⨾ x ⨾ Sig.recVal Δ hk c e ρ d x :=
+    Sig.recFn Δ hk c P e ρ d x = Sig.methodsVal Δ hk c P e ρ ⨾ d ⨾ x ⨾ Sig.recVal Δ hk c P e ρ d x :=
   Dinf.callNe_elimFun ..
 
 public theorem Sig.recVal_fix (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n)
     (j : Fin (Δ.prefix hk)[c].arity) {c' : Nat} (d v : D∞) :
-    Sig.recVal Δ hk c e ρ d (Dinf.inj c' j v) = ⟦ Δ ∣ e j ⟧ᵈ (ρ ∷ d ∷
-      ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺ (∅ ∷ Dinf.strictFam c ∷ d) (Sig.recFn Δ hk c e ρ) v) := by
+    Sig.recVal Δ hk c P e ρ d (Dinf.inj c' j v) = ⟦ Δ ∣ e j ⟧ᵈ (ρ ∷ d ∷
+      ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺ (∅ ∷ Dinf.strictFam c ∷ d) (Sig.recFn Δ hk c P e ρ) v) := by
   rw [Sig.recVal, Dinf.elimFix_eq, Dinf.dispatchNe_inj]
   simp only [ScottContinuousF.mk_lam_apply, Sig.actions_sem]
   rfl
 
 public theorem Sig.recVal_ne (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n) (d : D∞) :
-    Sig.recVal Δ hk c e ρ d Dinf.ne = Dinf.ne := by
+    Sig.recVal Δ hk c P e ρ d Dinf.ne = Dinf.ne := by
   rw [Sig.recVal, Dinf.elimFix_eq, Dinf.dispatchNe_ne]
 
 public theorem Sig.eval_elim (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ix t : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity e ix t ⟧ᵈ ρ
-      = Sig.methodsVal Δ hk c e ρ ⨾ ⟦ Δ ∣ ix ⟧ᵈ ρ ⨾ Sig.recVal Δ hk c e ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ) :=
+    ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity P e ix t ⟧ᵈ ρ
+      = Sig.methodsVal Δ hk c P e ρ ⨾ ⟦ Δ ∣ ix ⟧ᵈ ρ ⨾ Sig.recVal Δ hk c P e ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ) :=
   rfl
 
 theorem Sig.body_embed_map (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix hk)[c].arity)
@@ -377,8 +377,8 @@ theorem Sig.eval_pair_fam (Δ : Sig s) (c : Fin k) (ix : Tm k n) (ρ : ValEnv n)
 public theorem Sig.eval_up (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2))
     (ix u : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ (Δ.prefix hk)[c].up j e ix u ⟧ᵈ ρ = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺
-      (∅ ∷ Dinf.strictFam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ) (Sig.recFn Δ hk c e ρ) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
+    ⟦ Δ ∣ (Δ.prefix hk)[c].up j P e ix u ⟧ᵈ ρ = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺
+      (∅ ∷ Dinf.strictFam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ) (Sig.recFn Δ hk c P e ρ) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
   rw [Decl.up, Sig.decl_code, (Sig.body_embed_map ..).1, Sig.eval_pair_fam,
     Decl.eval_recursor]
   rfl

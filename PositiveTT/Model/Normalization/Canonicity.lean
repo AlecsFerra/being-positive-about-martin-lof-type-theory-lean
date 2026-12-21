@@ -10,11 +10,12 @@ namespace Normalization
 open Normalization
 
 @[simp]
-theorem Sig.eval_elimArg (Δ : Sig s) (c : Fin s) (κ : Fin a) (e : Fin a → Tm s (n + 2))
-    (j u : Tm s n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ Δ.elimArg c a κ e j u ⟧ᵈ ρ = (Δ : ActionEnv s) c a κ (⟦ Δ ∣ j ⟧ᵈ ρ)
-      (Dinf.elimFun (Dinf.methodsTest a (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ)
-        (Dinf.elimFix a ((Δ : ActionEnv s) c a) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
+theorem Sig.eval_elimArg (Δ : Sig s) (c : Fin s) (κ : Fin a) (P : Tm s (n + 2))
+    (e : Fin a → Tm s (n + 2)) (j u : Tm s n) (ρ : ValEnv n) :
+    ⟦ Δ ∣ Δ.elimArg c a κ P e j u ⟧ᵈ ρ = (Δ : ActionEnv s) c a κ (⟦ Δ ∣ j ⟧ᵈ ρ)
+      (Dinf.elimFun (Dinf.methodsTest a ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ)
+        (Dinf.elimFix a ((Δ : ActionEnv s) c a) ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ))
+        (⟦ Δ ∣ u ⟧ᵈ ρ) := by
   by_cases ha : a = (Δ c).arity
   · subst ha
     simp [Sig.elimArg, dite_eq_left (Sig.decl_arity Δ c).symm, Sig.actions, Sig.action, Sig.up_eq,
@@ -33,11 +34,13 @@ theorem Step.eval_le (h : Δ ⊢ t₁ ⟶ t₂) (ρ : ValEnv _) : ⟦ Δ ∣ t�
   | sndPair a b =>
     refine (ScottContinuousF.le₁ Dinf.sndNe ((Dinf.seq_le _ _).trans (Dinf.seq_le _ _))).trans ?_
     simp
-  | jRefl d =>
+  | jRefl C d =>
+    refine (Dinf.seq_le _ _).trans ((Dinf.seq_le _ _).trans ?_)
+    simp
+  | topElimStar C d =>
     refine (Dinf.seq_le _ _).trans ?_
     simp
-  | topElimStar d => simp
-  | elimCtor κ e j u =>
+  | elimCtor κ P e j u =>
     refine (Dinf.seq_le _ _).trans ((Dinf.seq_le _ _).trans ((ScottContinuousF.le₁ _ (Dinf.seq_le _ _)).trans ?_))
     simp [Dinf.elimFix_eq]
   | piDom _ ih =>
@@ -75,22 +78,32 @@ theorem Step.eval_le (h : Δ ⊢ t₁ ⟶ t₂) (ρ : ValEnv _) : ⟦ Δ ∣ t�
   | idRight _ ih =>
     exact ScottContinuousF.le₂ Dinf.seq le_rfl (ScottContinuousF.le₂ Dinf.seq le_rfl
       (ScottContinuousF.le₂ Dinf.seq (ih ρ) (ScottContinuousF.le₃ Dinf.id le_rfl le_rfl (ih ρ))))
+  | jMotive _ ih => exact ScottContinuousF.le₂ Dinf.seq (ih _) le_rfl
   | jBase _ ih =>
-    exact ScottContinuousF.le₂ Dinf.seq (ih ρ) (ScottContinuousF.le₂ Dinf.whenRefl le_rfl (ih ρ))
+    exact ScottContinuousF.le₂ Dinf.seq le_rfl
+      (ScottContinuousF.le₂ Dinf.seq (ih ρ) (ScottContinuousF.le₂ Dinf.whenRefl le_rfl (ih ρ)))
   | jPath _ ih =>
-    exact ScottContinuousF.le₂ Dinf.seq le_rfl (ScottContinuousF.le₂ Dinf.whenRefl (ih ρ) le_rfl)
-  | topElimBase _ ih => exact ScottContinuousF.le₂ Dinf.whenStar le_rfl (ih ρ)
-  | topElimTarget _ ih => exact ScottContinuousF.le₂ Dinf.whenStar (ih ρ) le_rfl
+    exact ScottContinuousF.le₂ Dinf.seq le_rfl
+      (ScottContinuousF.le₂ Dinf.seq le_rfl (ScottContinuousF.le₂ Dinf.whenRefl (ih ρ) le_rfl))
+  | topElimMotive _ ih => exact ScottContinuousF.le₂ Dinf.seq (ih _) le_rfl
+  | topElimBase _ ih =>
+    exact ScottContinuousF.le₂ Dinf.seq le_rfl (ScottContinuousF.le₂ Dinf.whenStar le_rfl (ih ρ))
+  | topElimTarget _ ih =>
+    exact ScottContinuousF.le₂ Dinf.seq le_rfl (ScottContinuousF.le₂ Dinf.whenStar (ih ρ) le_rfl)
   | mu _ ih => exact ScottContinuousF.le₂ Dinf.seq (ih ρ) (ScottContinuousF.le₁ (Dinf.mu _) (ih ρ))
   | ctor _ ih => exact ScottContinuousF.le₂ Dinf.seq (ih ρ) (ScottContinuousF.le₁ (Dinf.inj _ _) (ih ρ))
-  | @elimMethod _ _ e u _ _ _ κ h ih =>
+  | elimMotive _ ih =>
+    exact ScottContinuousF.le₂ Dinf.seq (Dinf.methodsTest_le (fun ρ => ih ρ) (fun _ _ => le_rfl) ρ)
+      (ScottContinuousF.le₂ Dinf.seq le_rfl
+        (Dinf.elimFix_le (fun ρ => ih ρ) (fun _ _ => le_rfl) ρ _ _))
+  | @elimMethod _ _ e u _ _ _ _ κ h ih =>
     have hE : ∀ k ρ, ⟦ Δ ∣ e k ⟧ᵈ ρ ≤ ⟦ Δ ∣ Function.update e κ u k ⟧ᵈ ρ := fun k ρ => by
       by_cases hk : k = κ
       · subst hk
         simpa using ih ρ
       · simp [hk]
-    exact ScottContinuousF.le₂ Dinf.seq (Dinf.methodsTest_le hE ρ)
-      (ScottContinuousF.le₂ Dinf.seq le_rfl (Dinf.elimFix_le hE ρ _ _))
+    exact ScottContinuousF.le₂ Dinf.seq (Dinf.methodsTest_le (fun _ => le_rfl) hE ρ)
+      (ScottContinuousF.le₂ Dinf.seq le_rfl (Dinf.elimFix_le (fun _ => le_rfl) hE ρ _ _))
   | elimIndex _ ih =>
     exact ScottContinuousF.le₂ Dinf.seq le_rfl
       (ScottContinuousF.le₂ Dinf.seq (ih ρ) (ScottContinuousF.le₂ _ (ih ρ) le_rfl))
@@ -160,22 +173,22 @@ theorem Tm.eval_normal (Δ : Sig s) : (t : Tm s 0) → (∀ v, ¬ Δ ⊢ t ⟶ v
     cases hi with
     | pair a b => exact absurd (.sndPair a b) (hn _)
     | _ => exact Dinf.sndNe_of_tagOf tag (by simp) (by simp)
-  | J d p, hn, ρ => .inl <| by
+  | J C d p, hn, ρ => .inl <| by
     suffices h : Dinf.whenRefl (⟦ Δ ∣ p ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ) = ⊥ by simp [h]
     rcases Tm.eval_normal Δ p (fun v h => hn _ (.jPath h)) ρ with hb | ⟨hi, tag⟩
     · simp [hb]
     cases hi with
-    | «refl» => exact absurd (.jRefl d) (hn _)
+    | «refl» => exact absurd (.jRefl C d) (hn _)
     | _ => exact Dinf.whenRefl_of_tagOf tag (by simp) (by simp) _
-  | .topElim d t, hn, ρ => .inl <| by
+  | .topElim C d t, hn, ρ => .inl <| by
     suffices h : Dinf.whenStar (⟦ Δ ∣ t ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ) = ⊥ by simp [h]
     rcases Tm.eval_normal Δ t (fun v h => hn _ (.topElimTarget h)) ρ with hb | ⟨hi, tag⟩
     · simp [hb]
     cases hi with
-    | star => exact absurd (.topElimStar d) (hn _)
+    | star => exact absurd (.topElimStar C d) (hn _)
     | _ => exact Dinf.whenStar_of_tagOf tag (by simp) (by simp) _
-  | .elim c a e j t, hn, ρ => .inl <| by
-    suffices h : Dinf.elimFix a ((Δ : ActionEnv s) c a) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ
+  | .elim c a P e j t, hn, ρ => .inl <| by
+    suffices h : Dinf.elimFix a ((Δ : ActionEnv s) c a) ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ
         (⟦ Δ ∣ j ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ) = ⊥ by simp [h]
     rw [Dinf.elimFix_eq]
     rcases Tm.eval_normal Δ t (fun v h => hn _ (.elimTarget h)) ρ with hb | ⟨hi, tag⟩
@@ -186,7 +199,7 @@ theorem Tm.eval_normal (Δ : Sig s) : (t : Tm s 0) → (∀ v, ¬ Δ ⊢ t ⟶ v
       simp at he
       obtain ⟨-, rfl⟩ := he
       by_contra hk
-      exact hn _ (Step.elimCtor ⟨k, Nat.lt_of_not_le hk⟩ e j u)
+      exact hn _ (Step.elimCtor ⟨k, Nat.lt_of_not_le hk⟩ P e j u)
     | _ => exact Dinf.dispatchNe_of_tagOf tag (by simp) (by simp) _
 
 theorem DefEq.eval_mu (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :

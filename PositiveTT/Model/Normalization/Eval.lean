@@ -21,8 +21,9 @@ public def ActionEnv (s : Nat) : Type := Fin s → (a : Nat) → Fin a → D∞ 
 public def Dinf.strictFam (c : Nat) : D∞ := Dinf.lam (ƛₛ d ↦ d ⨾ Dinf.mu c d)
 
 @[expose]
-public def Dinf.methodsTest (a : Nat) (E : Fin a → ValEnv (n + 2) →ₛ D∞) : ValEnv n →ₛ D∞ :=
-  ƛₛ ρ ↦ Dinf.seqFin a (fun k => E k (ρ ∷ Dinf.ne ∷ Dinf.ne)) Dinf.ne
+public def Dinf.methodsTest (a : Nat) (Pm : ValEnv (n + 2) →ₛ D∞)
+    (E : Fin a → ValEnv (n + 2) →ₛ D∞) : ValEnv n →ₛ D∞ :=
+  ƛₛ ρ ↦ Pm (ρ ∷ Dinf.ne ∷ Dinf.ne) ⨾ Dinf.seqFin a (fun k => E k (ρ ∷ Dinf.ne ∷ Dinf.ne)) Dinf.ne
 
 @[expose]
 public def Dinf.elimFun : D∞ →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞ :=
@@ -30,32 +31,58 @@ public def Dinf.elimFun : D∞ →ₛ (D∞ →ₛ D∞ →ₛ D∞) →ₛ D∞
 
 @[expose]
 public def Dinf.elimFix (a : Nat) (U : Fin a → D∞ →ₛ D∞ →ₛ D∞ →ₛ D∞)
-    (E : Fin a → ValEnv (n + 2) →ₛ D∞) : ValEnv n →ₛ (D∞ →ₛ D∞ →ₛ D∞) :=
+    (Pm : ValEnv (n + 2) →ₛ D∞) (E : Fin a → ValEnv (n + 2) →ₛ D∞) :
+    ValEnv n →ₛ (D∞ →ₛ D∞ →ₛ D∞) :=
   ƛₛ ρ ↦ ScottContinuous.lfp (ƛₛ g i x ↦ Dinf.dispatchNe a (fun k => ƛₛ v ↦
-    E k (ρ ∷ i ∷ U k i (Dinf.elimFun (Dinf.methodsTest a E ρ) g) v)) x)
+    E k (ρ ∷ i ∷ U k i (Dinf.elimFun (Dinf.methodsTest a Pm E ρ) g) v)) x)
 
 public theorem Dinf.elimFix_eq (a : Nat) (U : Fin a → D∞ →ₛ D∞ →ₛ D∞ →ₛ D∞)
-    (E : Fin a → ValEnv (n + 2) →ₛ D∞) (ρ : ValEnv n) (i x : D∞) :
-    Dinf.elimFix a U E ρ i x = Dinf.dispatchNe a (fun k => ƛₛ v ↦
-      E k (ρ ∷ i ∷ U k i (Dinf.elimFun (Dinf.methodsTest a E ρ) (Dinf.elimFix a U E ρ)) v)) x := by
+    (Pm : ValEnv (n + 2) →ₛ D∞) (E : Fin a → ValEnv (n + 2) →ₛ D∞) (ρ : ValEnv n) (i x : D∞) :
+    Dinf.elimFix a U Pm E ρ i x = Dinf.dispatchNe a (fun k => ƛₛ v ↦
+      E k (ρ ∷ i ∷ U k i (Dinf.elimFun (Dinf.methodsTest a Pm E ρ) (Dinf.elimFix a U Pm E ρ)) v)) x := by
   simp only [Dinf.elimFix, ScottContinuousF.mk_lam_apply]
   exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => f i x) (ScottContinuous.lfp_fix _).symm
 
-public theorem Dinf.elimFix_congr {ρ₁ : ValEnv n} {ρ₂ : ValEnv m}
+public theorem Dinf.methodsTest_congr {ρ₁ : ValEnv n} {ρ₂ : ValEnv m}
+    {P₁ : ValEnv (n + 2) →ₛ D∞} {P₂ : ValEnv (m + 2) →ₛ D∞}
     {E₁ : Fin a → ValEnv (n + 2) →ₛ D∞} {E₂ : Fin a → ValEnv (m + 2) →ₛ D∞}
+    (hP : ∀ i v, P₁ (ρ₁ ∷ i ∷ v) = P₂ (ρ₂ ∷ i ∷ v))
     (hE : ∀ k i v, E₁ k (ρ₁ ∷ i ∷ v) = E₂ k (ρ₂ ∷ i ∷ v)) :
-    Dinf.elimFix a U E₁ ρ₁ = Dinf.elimFix a U E₂ ρ₂ := by
-  simp [Dinf.elimFix, Dinf.methodsTest, hE]
+    Dinf.methodsTest a P₁ E₁ ρ₁ = Dinf.methodsTest a P₂ E₂ ρ₂ := by
+  simp [Dinf.methodsTest, hP, hE]
 
-public theorem Dinf.methodsTest_le {E₁ E₂ : Fin a → ValEnv (n + 2) →ₛ D∞} (hE : ∀ k ρ, E₁ k ρ ≤ E₂ k ρ)
+public theorem Dinf.elimFix_congr {ρ₁ : ValEnv n} {ρ₂ : ValEnv m}
+    {P₁ : ValEnv (n + 2) →ₛ D∞} {P₂ : ValEnv (m + 2) →ₛ D∞}
+    {E₁ : Fin a → ValEnv (n + 2) →ₛ D∞} {E₂ : Fin a → ValEnv (m + 2) →ₛ D∞}
+    (hP : ∀ i v, P₁ (ρ₁ ∷ i ∷ v) = P₂ (ρ₂ ∷ i ∷ v))
+    (hE : ∀ k i v, E₁ k (ρ₁ ∷ i ∷ v) = E₂ k (ρ₂ ∷ i ∷ v)) :
+    Dinf.elimFix a U P₁ E₁ ρ₁ = Dinf.elimFix a U P₂ E₂ ρ₂ := by
+  simp [Dinf.elimFix, Dinf.methodsTest, hP, hE]
+
+public theorem Dinf.methodsTest_motive {P₁ P₂ : ValEnv (n + 2) →ₛ D∞}
+    {E : Fin a → ValEnv (n + 2) →ₛ D∞} {ρ : ValEnv n}
+    (h₁ : P₁ (ρ ∷ Dinf.ne ∷ Dinf.ne) ≠ ⊥) (h₂ : P₂ (ρ ∷ Dinf.ne ∷ Dinf.ne) ≠ ⊥) :
+    Dinf.methodsTest a P₁ E ρ = Dinf.methodsTest a P₂ E ρ := by
+  simp [Dinf.methodsTest, Dinf.seq_of_ne_bot h₁, Dinf.seq_of_ne_bot h₂]
+
+public theorem Dinf.elimFix_motive {P₁ P₂ : ValEnv (n + 2) →ₛ D∞}
+    {E : Fin a → ValEnv (n + 2) →ₛ D∞} {ρ : ValEnv n}
+    (h₁ : P₁ (ρ ∷ Dinf.ne ∷ Dinf.ne) ≠ ⊥) (h₂ : P₂ (ρ ∷ Dinf.ne ∷ Dinf.ne) ≠ ⊥) :
+    Dinf.elimFix a U P₁ E ρ = Dinf.elimFix a U P₂ E ρ := by
+  simp only [Dinf.elimFix, ScottContinuousF.mk_lam_apply, Dinf.methodsTest_motive (E := E) h₁ h₂]
+
+public theorem Dinf.methodsTest_le {P₁ P₂ : ValEnv (n + 2) →ₛ D∞} (hP : ∀ ρ, P₁ ρ ≤ P₂ ρ)
+    {E₁ E₂ : Fin a → ValEnv (n + 2) →ₛ D∞} (hE : ∀ k ρ, E₁ k ρ ≤ E₂ k ρ)
     (ρ : ValEnv n) :
-    Dinf.methodsTest a E₁ ρ ≤ Dinf.methodsTest a E₂ ρ := by
+    Dinf.methodsTest a P₁ E₁ ρ ≤ Dinf.methodsTest a P₂ E₂ ρ := by
   simp [Dinf.methodsTest]
-  exact ScottContinuousF.le₂ (Dinf.seqFin a) (fun k => hE k _) le_rfl
+  exact ScottContinuousF.le₂ Dinf.seq (hP _)
+    (ScottContinuousF.le₂ (Dinf.seqFin a) (fun k => hE k _) le_rfl)
 
-public theorem Dinf.elimFix_le {E₁ E₂ : Fin a → ValEnv (n + 2) →ₛ D∞} (hE : ∀ k ρ, E₁ k ρ ≤ E₂ k ρ)
+public theorem Dinf.elimFix_le {P₁ P₂ : ValEnv (n + 2) →ₛ D∞} (hP : ∀ ρ, P₁ ρ ≤ P₂ ρ)
+    {E₁ E₂ : Fin a → ValEnv (n + 2) →ₛ D∞} (hE : ∀ k ρ, E₁ k ρ ≤ E₂ k ρ)
     (ρ : ValEnv n) :
-    Dinf.elimFix a U E₁ ρ ≤ Dinf.elimFix a U E₂ ρ := by
+    Dinf.elimFix a U P₁ E₁ ρ ≤ Dinf.elimFix a U P₂ E₂ ρ := by
   simp [Dinf.elimFix]
   refine ScottContinuousF.le₁ ScottContinuous.lfp fun g i x => ?_
   simp
@@ -63,7 +90,7 @@ public theorem Dinf.elimFix_le {E₁ E₂ : Fin a → ValEnv (n + 2) →ₛ D∞
   simp
   refine le_trans (hE k _) (ScottContinuousF.le₁ (E₂ k) (Env.cons_le le_rfl ?_))
   exact ScottContinuousF.le₃ (U k) le_rfl
-    (ScottContinuousF.le₂ Dinf.elimFun (Dinf.methodsTest_le hE ρ) le_rfl) le_rfl
+    (ScottContinuousF.le₂ Dinf.elimFun (Dinf.methodsTest_le hP hE ρ) le_rfl) le_rfl
 
 section
 set_option hygiene false
@@ -86,22 +113,24 @@ public def Tm.eval (Δ : ActionEnv s) : Tm s n → ValEnv n →ₛ D∞
   | Id τ a b => ƛₛ ρ ↦ ⟦ Δ ∣ τ ⟧ᵈ ρ ⨾ ⟦ Δ ∣ a ⟧ᵈ ρ ⨾ ⟦ Δ ∣ b ⟧ᵈ ρ ⨾
       Dinf.id (⟦ Δ ∣ τ ⟧ᵈ ρ) (⟦ Δ ∣ a ⟧ᵈ ρ) (⟦ Δ ∣ b ⟧ᵈ ρ)
   | refl => ƛₛ _ ↦ Dinf.refl
-  | J d p => ƛₛ ρ ↦ ⟦ Δ ∣ d ⟧ᵈ ρ ⨾ Dinf.whenRefl (⟦ Δ ∣ p ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ)
+  | J C d p => ƛₛ ρ ↦ ⟦ Δ ∣ C ⟧ᵈ (ρ ∷ Dinf.ne ∷ Dinf.ne) ⨾ ⟦ Δ ∣ d ⟧ᵈ ρ ⨾
+      Dinf.whenRefl (⟦ Δ ∣ p ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ)
   | ⊤̶ => ƛₛ _ ↦ Dinf.top
   | ⋆ => ƛₛ _ ↦ Dinf.star
-  | .topElim d t => ƛₛ ρ ↦ Dinf.whenStar (⟦ Δ ∣ t ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ)
+  | .topElim C d t => ƛₛ ρ ↦ ⟦ Δ ∣ C ⟧ᵈ (ρ ∷ Dinf.ne) ⨾ Dinf.whenStar (⟦ Δ ∣ t ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ)
   | μ c a => ƛₛ ρ ↦ ⟦ Δ ∣ a ⟧ᵈ ρ ⨾ Dinf.mu c (⟦ Δ ∣ a ⟧ᵈ ρ)
   | .ctor c k t => ƛₛ ρ ↦ ⟦ Δ ∣ t ⟧ᵈ ρ ⨾ Dinf.inj c k (⟦ Δ ∣ t ⟧ᵈ ρ)
-  | .elim c a e ix t => ƛₛ ρ ↦ Dinf.methodsTest a (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ ⨾ ⟦ Δ ∣ ix ⟧ᵈ ρ ⨾
-      Dinf.elimFix a (Δ c a) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ)
+  | .elim c a P e ix t => ƛₛ ρ ↦
+      Dinf.methodsTest a ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ ⨾ ⟦ Δ ∣ ix ⟧ᵈ ρ ⨾
+      Dinf.elimFix a (Δ c a) ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ)
 
 public theorem Tm.eval_rename (t : Tm s n) (r : Ren n m) (ρ : ValEnv m) :
     ⟦ Δ ∣ t.rename r ⟧ᵈ ρ = ⟦ Δ ∣ t ⟧ᵈ (ρ.rename r) := by
   induction t generalizing m
-  case elim ihe ihj iht =>
-    simp [iht, ihj, Dinf.methodsTest, ihe]
+  case elim ihP ihe ihj iht =>
+    simp [iht, ihj, Dinf.methodsTest, ihe, ihP]
     exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => _ ⨾ _ ⨾ f _ _)
-      (Dinf.elimFix_congr fun k i v => by simp [ihe])
+      (Dinf.elimFix_congr (fun i v => by simp [ihP]) fun k i v => by simp [ihe])
   all_goals simp_all
 
 @[simp]
@@ -123,10 +152,10 @@ theorem Subst.eval_lift_cons (σ : Subst n m s) (ρ : ValEnv m) (d : D∞) :
 public theorem Tm.eval_subst (t : Tm s n) (σ : Subst n m s) (ρ : ValEnv m) :
     ⟦ Δ ∣ t.subst σ ⟧ᵈ ρ = ⟦ Δ ∣ t ⟧ᵈ (σ.eval Δ ρ) := by
   induction t generalizing m
-  case elim ihe ihj iht =>
-    simp [iht, ihj, Dinf.methodsTest, ihe]
+  case elim ihP ihe ihj iht =>
+    simp [iht, ihj, Dinf.methodsTest, ihe, ihP]
     exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => _ ⨾ _ ⨾ f _ _)
-      (Dinf.elimFix_congr fun k i v => by simp [ihe])
+      (Dinf.elimFix_congr (fun i v => by simp [ihP]) fun k i v => by simp [ihe])
   all_goals simp_all
 
 @[simp]
@@ -165,10 +194,11 @@ public theorem Tm.eval_embed (h : s ≤ s') {Δ : ActionEnv s} {Δ' : ActionEnv 
     (hΔ : ∀ c, Δ' (Fin.castLE h c) = Δ c) (t : Tm s n) (ρ : ValEnv n) :
     ⟦ Δ' ∣ t.embed h ⟧ᵈ ρ = ⟦ Δ ∣ t ⟧ᵈ ρ := by
   induction t with
-  | elim c' k e j t ihe ihj iht =>
+  | elim c' k P e j t ihP ihe ihj iht =>
     have he : ∀ i, ⟦ Δ' ∣ (e i).embed h ⟧ᵈ = ⟦ Δ ∣ e i ⟧ᵈ :=
       fun i => ScottContinuousF.ext (ihe i)
-    simp [iht, ihj, he, hΔ]
+    have hP : ⟦ Δ' ∣ P.embed h ⟧ᵈ = ⟦ Δ ∣ P ⟧ᵈ := ScottContinuousF.ext ihP
+    simp [iht, ihj, he, hP, hΔ]
   | _ => simp_all
 
 theorem Tm.eval_bind_congr {u : Tm s (n + 1)} {ρ₁ ρ₂ : ValEnv n}
@@ -204,22 +234,24 @@ public theorem Tm.eval_varAbsent (t : Tm s n) (h : t.VarAbsent i) (hρ : Env.Agr
   | id τ a b ihτ iha ihb =>
     obtain ⟨hτ, ha, hb⟩ := (Tm.varPolarity_id_le (by decide)).mp h
     simp [ihτ hτ hρ, iha ha hρ, ihb hb hρ]
-  | j d p ihd ihp =>
-    obtain ⟨hd, hp⟩ := (Tm.varPolarity_j_le (by decide)).mp h
-    simp [ihd hd hρ, ihp hp hρ]
-  | topElim d t ihd iht =>
-    obtain ⟨hd, ht⟩ := (Tm.varPolarity_topElim_le (by decide)).mp h
-    simp [ihd hd hρ, iht ht hρ]
+  | j C d p ihC ihd ihp =>
+    obtain ⟨hC, hd, hp⟩ := (Tm.varPolarity_j_le (by decide)).mp h
+    simp [ihC hC ((hρ.cons _).cons _), ihd hd hρ, ihp hp hρ]
+  | topElim C d t ihC ihd iht =>
+    obtain ⟨hC, hd, ht⟩ := (Tm.varPolarity_topElim_le (by decide)).mp h
+    simp [ihC hC (hρ.cons _), ihd hd hρ, iht ht hρ]
   | mu c a iha => simp [iha ((Polarity.rigid_le_iff (by decide)).mp h) hρ]
   | ctor c k t iht => simp [iht ((Tm.varPolarity_ctor_le (by decide)).mp h) hρ]
-  | elim c a e ix t ihe ihix iht =>
-    obtain ⟨he, hix, ht⟩ := (Tm.varPolarity_elim_le (by decide)).mp h
-    have hM : Dinf.methodsTest a (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ₁
-        = Dinf.methodsTest a (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ₂ := by
-      simp [Dinf.methodsTest, fun k => ihe k (he k) ((hρ.cons Dinf.ne).cons Dinf.ne)]
+  | elim c a P e ix t ihP ihe ihix iht =>
+    obtain ⟨hP, he, hix, ht⟩ := (Tm.varPolarity_elim_le (by decide)).mp h
+    have hM : Dinf.methodsTest a ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ₁
+        = Dinf.methodsTest a ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ₂ :=
+      Dinf.methodsTest_congr (fun i v => ihP hP ((hρ.cons i).cons v))
+        fun k i v => ihe k (he k) ((hρ.cons i).cons v)
     simp only [Tm.eval, ScottContinuousF.mk_lam_apply]
     rw [hM, ihix hix hρ, iht ht hρ,
-      Dinf.elimFix_congr fun k i v => ihe k (he k) ((hρ.cons i).cons v)]
+      Dinf.elimFix_congr (fun i v => ihP hP ((hρ.cons i).cons v))
+        fun k i v => ihe k (he k) ((hρ.cons i).cons v)]
   | _ => rfl
 
 @[expose]
@@ -335,17 +367,21 @@ public theorem Tm.eval_fam (c : Fin s) (ρ : ValEnv n) :
     ⟦ Δ ∣ ƛ (μ c # 0) ⟧ᵈ ρ = Dinf.strictFam c := by
   simp [Dinf.strictFam, Dinf.seq_of_ne_bot]
 
-public theorem Decl.eval_recursor (Δ : ActionEnv s) (D : Decl s)
+public theorem Decl.eval_recursor (Δ : ActionEnv s) (D : Decl s) (P : Tm s (n + 2))
     (e : Fin D.arity → Tm s (n + 2)) (ρ : ValEnv n) :
-    ⟦ Δ ∣ D.recursor e ⟧ᵈ ρ = Dinf.elimFun (Dinf.methodsTest _ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ)
-      (Dinf.elimFix _ (Δ D.code D.arity) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ) := by
-  have hM : ∀ i x, Dinf.methodsTest _ (fun k => ⟦ Δ ∣ (e k).weakenUnder2 ⟧ᵈ) (ρ ∷ i ∷ x)
-      = Dinf.methodsTest _ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ := fun i x => by
-    simp [Dinf.methodsTest, Tm.eval_weakenUnder2]
-  have hR : ∀ i x, Dinf.elimFix _ (Δ D.code D.arity) (fun k => ⟦ Δ ∣ (e k).weakenUnder2 ⟧ᵈ)
-      (ρ ∷ i ∷ x) = Dinf.elimFix _ (Δ D.code D.arity) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ :=
-    fun i x => Dinf.elimFix_congr fun k a v => by simp [Tm.eval_weakenUnder2]
-  simp [Decl.recursor, hM, hR, Dinf.elimFun, Dinf.elimFix_eq _ _ _ _ _ Dinf.ne, Dinf.seq_assoc,
+    ⟦ Δ ∣ D.recursor P e ⟧ᵈ ρ
+      = Dinf.elimFun (Dinf.methodsTest _ ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ)
+      (Dinf.elimFix _ (Δ D.code D.arity) ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ) := by
+  have hM : ∀ i x, Dinf.methodsTest _ ⟦ Δ ∣ P.weakenUnder2 ⟧ᵈ
+      (fun k => ⟦ Δ ∣ (e k).weakenUnder2 ⟧ᵈ) (ρ ∷ i ∷ x)
+      = Dinf.methodsTest _ ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ := fun i x =>
+    Dinf.methodsTest_congr (fun _ _ => Tm.eval_weakenUnder2 ..) fun _ _ _ => Tm.eval_weakenUnder2 ..
+  have hR : ∀ i x, Dinf.elimFix _ (Δ D.code D.arity) ⟦ Δ ∣ P.weakenUnder2 ⟧ᵈ
+      (fun k => ⟦ Δ ∣ (e k).weakenUnder2 ⟧ᵈ)
+      (ρ ∷ i ∷ x) = Dinf.elimFix _ (Δ D.code D.arity) ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ :=
+    fun i x => Dinf.elimFix_congr (fun _ _ => Tm.eval_weakenUnder2 ..)
+      fun _ _ _ => Tm.eval_weakenUnder2 ..
+  simp [Decl.recursor, hM, hR, Dinf.elimFun, Dinf.elimFix_eq _ _ _ _ _ _ Dinf.ne, Dinf.seq_assoc,
     Dinf.seq_of_ne_bot]
 
 public theorem Dinf.callNe_elimFun (m : D∞) (g : D∞ →ₛ D∞ →ₛ D∞) (a y : D∞) :
@@ -359,11 +395,12 @@ public theorem Dinf.callNe_elimFun (m : D∞) (g : D∞ →ₛ D∞ →ₛ D∞)
   · simp [hy]
   simp [Dinf.seq_of_ne_bot hm, Dinf.seq_of_ne_bot ha, Dinf.seq_of_ne_bot hy, Dinf.appNe_lam]
 
-public theorem Sig.eval_recursor (Δ : Sig s) (c : Fin s) (e : Fin Δ[c].arity → Tm s (n + 2))
-    (ρ : ValEnv n) :
-    ⟦ Δ ∣ Δ[c].recursor e ⟧ᵈ ρ = Dinf.elimFun (Dinf.methodsTest _ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ)
-      (Dinf.elimFix _ ((Δ : ActionEnv s) c Δ[c].arity) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ) :=
-  Decl.eval_recursor _ _ e ρ
+public theorem Sig.eval_recursor (Δ : Sig s) (c : Fin s) (P : Tm s (n + 2))
+    (e : Fin Δ[c].arity → Tm s (n + 2)) (ρ : ValEnv n) :
+    ⟦ Δ ∣ Δ[c].recursor P e ⟧ᵈ ρ
+      = Dinf.elimFun (Dinf.methodsTest _ ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ)
+      (Dinf.elimFix _ ((Δ : ActionEnv s) c Δ[c].arity) ⟦ Δ ∣ P ⟧ᵈ (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ) :=
+  Decl.eval_recursor _ _ P e ρ
 
 public theorem Sig.actions_sem (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (i r u : D∞) :

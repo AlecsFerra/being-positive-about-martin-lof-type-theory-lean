@@ -79,16 +79,16 @@ public def Tm.varPolarity : Tm s n → Fin n → Polarity
 | pr₁ p,    i => (p.varPolarity i).rigid
 | pr₂ p,    i => (p.varPolarity i).rigid
 | Id τ a b, i => (τ.varPolarity i ⊔ a.varPolarity i ⊔ b.varPolarity i).rigid
-| J d p,    i => (d.varPolarity i ⊔ p.varPolarity i).rigid
+| J C d p,  i => (C.varPolarity i.succ.succ ⊔ d.varPolarity i ⊔ p.varPolarity i).rigid
 | 𝓤 _,      _ => ⊥
 | ⊤̶,        _ => ⊥
 | ⋆,        _ => ⊥
 | refl,     _ => ⊥
-| .topElim d t, i => (d.varPolarity i ⊔ t.varPolarity i).rigid
+| .topElim C d t, i => (C.varPolarity i.succ ⊔ d.varPolarity i ⊔ t.varPolarity i).rigid
 | μ _ a,    i => (a.varPolarity i).rigid
 | .ctor _ _ t, i => (t.varPolarity i).rigid
-| .elim _ _ e ix t, i =>
-    (Finset.univ.sup (fun k => (e k).varPolarity i.succ.succ) ⊔
+| .elim _ _ P e ix t, i =>
+    (P.varPolarity i.succ.succ ⊔ Finset.univ.sup (fun k => (e k).varPolarity i.succ.succ) ⊔
       ix.varPolarity i ⊔ t.varPolarity i).rigid
 
 @[expose]

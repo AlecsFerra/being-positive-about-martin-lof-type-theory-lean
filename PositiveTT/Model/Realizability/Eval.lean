@@ -69,15 +69,15 @@ public def Tm.eval (Δ : DescEnv s) : Tm s n → ValEnv n →ₛ D∞
   | Id τ a b => ƛₛ ρ ↦ Dinf.id (⟦ Δ ∣ τ ⟧ᵈ ρ) (⟦ Δ ∣ a ⟧ᵈ ρ) (⟦ Δ ∣ b ⟧ᵈ ρ)
   | ⊤̶ => ƛₛ _ ↦ Dinf.top
   | ⋆ => ƛₛ _ ↦ Dinf.star
-  | Tm.topElim d _ => ƛₛ ρ ↦ ⟦ Δ ∣ d ⟧ᵈ ρ
+  | Tm.topElim _ d _ => ƛₛ ρ ↦ ⟦ Δ ∣ d ⟧ᵈ ρ
   | refl => ƛₛ _ ↦ Dinf.refl
-  | J d _ => ƛₛ ρ ↦ ⟦ Δ ∣ d ⟧ᵈ ρ
+  | J _ d _ => ƛₛ ρ ↦ ⟦ Δ ∣ d ⟧ᵈ ρ
   | pr₁ p => ƛₛ ρ ↦ Dinf.fst (⟦ Δ ∣ p ⟧ᵈ ρ)
   | pr₂ p => ƛₛ ρ ↦ Dinf.snd (⟦ Δ ∣ p ⟧ᵈ ρ)
   | .app t₁ t₂ => ƛₛ ρ ↦ Dinf.app (⟦ Δ ∣ t₁ ⟧ᵈ ρ) (⟦ Δ ∣ t₂ ⟧ᵈ ρ)
   | μ c a => ƛₛ ρ ↦ Dinf.mu c (⟦ Δ ∣ a ⟧ᵈ ρ)
   | .ctor c k t => ƛₛ ρ ↦ Dinf.inj c k (⟦ Δ ∣ t ⟧ᵈ ρ)
-  | .elim c a e ix t => ƛₛ ρ ↦
+  | .elim c a _ e ix t => ƛₛ ρ ↦
     Dinf.recursor a (Δ c a) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ)
 
 end
@@ -85,7 +85,7 @@ end
 public theorem Tm.eval_rename (t : Tm s n) (r : Ren n m) (ρ : ValEnv m) :
     ⟦ Δ ∣ t.rename r ⟧ᵈ ρ = ⟦ Δ ∣ t ⟧ᵈ (ρ.rename r) := by
   induction t generalizing m
-  case elim ihe ihj iht =>
+  case elim _ ihe ihj iht =>
     simp [iht, ihj]
     exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => f _ _)
       (Dinf.recursor_congr fun c k v => by simp [ihe])
@@ -110,7 +110,7 @@ theorem Subst.eval_lift_cons (σ : Subst n m s) (ρ : ValEnv m) (d : D∞) :
 public theorem Tm.eval_subst (t : Tm s n) (σ : Subst n m s) (ρ : ValEnv m) :
     ⟦ Δ ∣ t.subst σ ⟧ᵈ ρ = ⟦ Δ ∣ t ⟧ᵈ (σ.eval Δ ρ) := by
   induction t generalizing m
-  case elim ihe ihj iht =>
+  case elim _ ihe ihj iht =>
     simp [iht, ihj]
     exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => f _ _)
       (Dinf.recursor_congr fun c k v => by simp [ihe])
@@ -161,7 +161,7 @@ public theorem Tm.eval_embed (h : s ≤ s') {Δ : DescEnv s} {Δ' : DescEnv s'}
     ⟦ Δ' ∣ t.embed h ⟧ᵈ ρ = ⟦ Δ ∣ t ⟧ᵈ ρ := by
   induction t with
   | mu c' a iha => simp [iha]
-  | elim c' k e j t ihe ihj iht =>
+  | elim c' k P e j t _ ihe ihj iht =>
     have he : ∀ i, ⟦ Δ' ∣ (e i).embed h ⟧ᵈ = ⟦ Δ ∣ e i ⟧ᵈ :=
       fun i => ScottContinuousF.ext (ihe i)
     simp [iht, ihj, he, hΔ]
@@ -260,12 +260,12 @@ public theorem Tm.eval_varAbsent (t : Tm s n) (h : t.VarAbsent i)
   case id ihτ iha ihb =>
     obtain ⟨hτ, ha, hb⟩ := (Tm.varPolarity_id_le (by decide)).mp h
     exact ⟨ihτ hτ hρ, iha ha hρ, ihb hb hρ⟩
-  case j ihd _ => exact ihd ((Tm.varPolarity_j_le (by decide)).mp h).1 hρ
-  case topElim ihd _ => exact ihd ((Tm.varPolarity_topElim_le (by decide)).mp h).1 hρ
+  case j _ ihd _ => exact ihd ((Tm.varPolarity_j_le (by decide)).mp h).2.1 hρ
+  case topElim _ ihd _ => exact ihd ((Tm.varPolarity_topElim_le (by decide)).mp h).2.1 hρ
   case mu iha => rw [iha ((Polarity.rigid_le_iff (by decide)).mp h) hρ]
   case ctor iht => rw [iht ((Tm.varPolarity_ctor_le (by decide)).mp h) hρ]
-  case elim ihe ihj iht =>
-    obtain ⟨he, hj, ht⟩ := (Tm.varPolarity_elim_le (by decide)).mp h
+  case elim _ ihe ihj iht =>
+    obtain ⟨-, he, hj, ht⟩ := (Tm.varPolarity_elim_le (by decide)).mp h
     rw [iht ht hρ, ihj hj hρ]
     exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => f _ _)
       (Dinf.recursor_congr fun c k v => ihe c (he c) ((hρ.cons k).cons v))

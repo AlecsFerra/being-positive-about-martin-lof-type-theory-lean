@@ -49,14 +49,14 @@ public def addMethod : Fin 2 → Tm 2 (n + 2)
   | 1 => ƛ (succ (pr₂ # 1 # 0))
 
 @[expose]
-public def add : Tm 2 n := Δ[0].recursor addMethod ⋆
+public def add : Tm 2 n := Δ[0].recursor AddTy addMethod ⋆
 
 term_lemmas addTy : AddTy in 2
-recursor_lemmas add : Δ[0] addMethod in 2
+recursor_lemmas add : Δ[0] AddTy addMethod in 2
 term_lemmas add : add in 2
 
 public theorem add_typed : Δ ∣ Γ ⊢ add ∶ Π̶ N AddTy := by
-  apply TC.recursor (P := AddTy)
+  apply TC.recursor
   tc
 
 theorem add_congr (hx : Δ ∣ Γ ⊢ x ≡ x' ∶ N) (hy : Δ ∣ Γ ⊢ y ≡ y' ∶ N) :
@@ -64,12 +64,12 @@ theorem add_congr (hx : Δ ∣ Γ ⊢ x ≡ x' ∶ N) (hy : Δ ∣ Γ ⊢ y ≡ 
   tc [add_typed]
 
 theorem add_zero_app : Δ ∣ Γ ⊢ add zero ≡ ƛ # 0 ∶ AddTy := by
-  apply TC.iota (P := AddTy)
+  apply TC.iota
   tc
 
 theorem add_succ_app (hx : Δ ∣ Γ ⊢ x ∶ N) :
     Δ ∣ Γ ⊢ add (succ x) ≡ ƛ (succ (pr₂ ⇡ ⸨ x , add x ⸩ # 0)) ∶ AddTy := by
-  apply TC.iota (P := AddTy)
+  apply TC.iota
   tc [add_typed]
 
 public theorem add_on_zero (hy : Δ ∣ Γ ⊢ y ∶ N) : Δ ∣ Γ ⊢ add zero y ≡ y ∶ N := by
@@ -155,9 +155,9 @@ theorem consArg_eq (hm : Δ ∣ Γ ⊢ m ∶ N) (ha : Δ ∣ Γ ⊢ a ∶ N) (hv
   tc [consArg_tail]
 
 @[expose]
-public def consUp (e : Fin Δ[1].arity → Tm 2 (n + 2)) (t : Tm 2 n) : Tm 2 n :=
+public def consUp (P : Tm 2 (n + 2)) (e : Fin Δ[1].arity → Tm 2 (n + 2)) (t : Tm 2 n) : Tm 2 n :=
   ⸨ pr₁ t , ⸨ pr₁ (pr₂ t) , ⸨ ⸨ pr₁ (pr₂ (pr₂ t)) ,
-    Δ[1].recursor e (pr₁ t) (pr₁ (pr₂ (pr₂ t))) ⸩ , pr₂ (pr₂ (pr₂ t)) ⸩ ⸩ ⸩
+    Δ[1].recursor P e (pr₁ t) (pr₁ (pr₂ (pr₂ t))) ⸩ , pr₂ (pr₂ (pr₂ t)) ⸩ ⸩ ⸩
 
 @[expose]
 public def lenMethod : Fin 2 → Tm 2 (n + 2)
@@ -165,19 +165,19 @@ public def lenMethod : Fin 2 → Tm 2 (n + 2)
   | 1 => succ (pr₂ (pr₁ (pr₂ (pr₂ # 0))))
 
 @[expose]
-public def len : Tm 2 n := Δ[1].recursor lenMethod
+public def len : Tm 2 n := Δ[1].recursor N lenMethod
 
 public theorem len_typed : Δ ∣ Γ ⊢ len ∶ Π̶ N (Π̶ (μ 1 # 0) N) := by
-  apply TC.recursor_fn (P := N)
+  apply TC.recursor_fn
   tc
 
 public theorem len_nil : Δ ∣ Γ ⊢ len zero nil ≡ zero ∶ N := by
-  apply TC.iota (P := N)
+  apply TC.iota
   tc
 
 public theorem len_cons (hm : Δ ∣ Γ ⊢ m ∶ N) (ha : Δ ∣ Γ ⊢ a ∶ N) (hv : Δ ∣ Γ ⊢ v ∶ Vec m) :
     Δ ∣ Γ ⊢ len (succ m) (cons m a v) ≡ succ (len m v) ∶ N := by
-  apply TC.iota (P := N)
+  apply TC.iota
   tc [len_typed, TC.refl_any]
 
 @[expose]
@@ -186,42 +186,42 @@ public def headTyMethod : Fin 2 → Tm 2 (n + 2)
   | 1 => N
 
 @[expose]
-public def HeadTy : Tm 2 n := Δ[0].recursor headTyMethod ⋆
+public def HeadTy : Tm 2 n := Δ[0].recursor (𝓤 0) headTyMethod ⋆
 
-recursor_lemmas headTy : Δ[0] headTyMethod in 2
+recursor_lemmas headTy : Δ[0] (𝓤 0) headTyMethod in 2
 term_lemmas headTy : HeadTy in 2
 
 theorem headTy_typed : Δ ∣ Γ ⊢ HeadTy ∶ Π̶ N (𝓤 0) := by
-  apply TC.recursor (P := 𝓤 0)
+  apply TC.recursor
   tc
 
 theorem headTy_zero : Δ ∣ Γ ⊢ HeadTy zero ≡ ⊤̶ ∶ 𝓤 0 := by
-  apply TC.iota (P := 𝓤 0)
+  apply TC.iota
   tc
 
 theorem headTy_succ (hx : Δ ∣ Γ ⊢ x ∶ N) : Δ ∣ Γ ⊢ HeadTy (succ x) ≡ N ∶ 𝓤 0 := by
-  apply TC.iota (P := 𝓤 0)
+  apply TC.iota
   tc
 
 @[expose]
 public def headMethod : Fin 2 → Tm 2 (n + 2)
-  | 0 => Tm.transport # 0 ⋆
-  | 1 => Tm.transport (pr₂ (pr₂ (pr₂ # 0))) (pr₁ (pr₂ # 0))
+  | 0 => Tm.transport HeadTy (# 1) (# 0) ⋆
+  | 1 => Tm.transport HeadTy (# 1) (pr₂ (pr₂ (pr₂ # 0))) (pr₁ (pr₂ # 0))
 
 @[expose]
-public def head : Tm 2 n := ƛ (Δ[1].recursor headMethod (succ # 0))
+public def head : Tm 2 n := ƛ (Δ[1].recursor (HeadTy # 1) headMethod (succ # 0))
 
-recursor_lemmas head : Δ[1] headMethod in 2
+recursor_lemmas head : Δ[1] (HeadTy # 1) headMethod in 2
 
 theorem headRecAny_typed (hm : Δ ∣ Γ ⊢ m ∶ N) :
-    Δ ∣ Γ ⊢ Δ[1].recursor headMethod m ∶ Π̶ (Vec m) (HeadTy ⇡ m) := by
-  apply TC.recursor (P := HeadTy # 1)
-  tc [headTy_typed, headTy_zero, headTy_succ, DefEq.transport_typed (f := HeadTy)]
+    Δ ∣ Γ ⊢ Δ[1].recursor (HeadTy # 1) headMethod m ∶ Π̶ (Vec m) (HeadTy ⇡ m) := by
+  apply TC.recursor
+  tc [headTy_typed, headTy_zero, headTy_succ, DefEq.transport_typed]
 
 theorem headRec_typed (hm : Δ ∣ Γ ⊢ m ∶ N) :
-    Δ ∣ Γ ⊢ Δ[1].recursor headMethod (succ m) ∶ Π̶ (Vec (succ m)) N := by
-  apply TC.recursor (P := HeadTy # 1)
-  tc [headTy_typed, headTy_zero, headTy_succ, DefEq.transport_typed (f := HeadTy)]
+    Δ ∣ Γ ⊢ Δ[1].recursor (HeadTy # 1) headMethod (succ m) ∶ Π̶ (Vec (succ m)) N := by
+  apply TC.recursor
+  tc [headTy_typed, headTy_zero, headTy_succ, DefEq.transport_typed]
 
 public theorem head_typed : Δ ∣ Γ ⊢ head ∶ Π̶ N (Π̶ (Vec (succ # 0)) N) := by
   tc [headRec_typed]
@@ -229,9 +229,9 @@ public theorem head_typed : Δ ∣ Γ ⊢ head ∶ Π̶ N (Π̶ (Vec (succ # 0))
 public theorem head_cons (hm : Δ ∣ Γ ⊢ m ∶ N) (ha : Δ ∣ Γ ⊢ a ∶ N) (hv : Δ ∣ Γ ⊢ v ∶ Vec m) :
     Δ ∣ Γ ⊢ head m (cons m a v) ≡ a ∶ N := by
   tc [headRec_typed]
-  apply TC.iota (P := HeadTy # 1)
-  tc [headTy_typed, headTy_zero, headTy_succ, headRecAny_typed, DefEq.transport_typed (f := HeadTy),
-    DefEq.transport_of_refl (f := HeadTy) (a := succ m), consArg_typed, consArg_fst, consArg_head,
+  apply TC.iota
+  tc [headTy_typed, headTy_zero, headTy_succ, headRecAny_typed, DefEq.transport_typed,
+    DefEq.transport_of_refl (a := succ m), consArg_typed, consArg_fst, consArg_head,
     consArg_eq]
 
 @[expose]
@@ -240,42 +240,42 @@ public def tailTyMethod : Fin 2 → Tm 2 (n + 2)
   | 1 => Vec (pr₁ # 0)
 
 @[expose]
-public def TailTy : Tm 2 n := Δ[0].recursor tailTyMethod ⋆
+public def TailTy : Tm 2 n := Δ[0].recursor (𝓤 0) tailTyMethod ⋆
 
-recursor_lemmas tailTy : Δ[0] tailTyMethod in 2
+recursor_lemmas tailTy : Δ[0] (𝓤 0) tailTyMethod in 2
 term_lemmas tailTy : TailTy in 2
 
 theorem tailTy_typed : Δ ∣ Γ ⊢ TailTy ∶ Π̶ N (𝓤 0) := by
-  apply TC.recursor (P := 𝓤 0)
+  apply TC.recursor
   tc
 
 theorem tailTy_zero : Δ ∣ Γ ⊢ TailTy zero ≡ ⊤̶ ∶ 𝓤 0 := by
-  apply TC.iota (P := 𝓤 0)
+  apply TC.iota
   tc
 
 theorem tailTy_succ (hx : Δ ∣ Γ ⊢ x ∶ N) : Δ ∣ Γ ⊢ TailTy (succ x) ≡ Vec x ∶ 𝓤 0 := by
-  apply TC.iota (P := 𝓤 0)
+  apply TC.iota
   tc [tailTy_typed]
 
 @[expose]
 public def tailMethod : Fin 2 → Tm 2 (n + 2)
-  | 0 => Tm.transport # 0 ⋆
-  | 1 => Tm.transport (pr₂ (pr₂ (pr₂ # 0))) (pr₁ (pr₁ (pr₂ (pr₂ # 0))))
+  | 0 => Tm.transport TailTy (# 1) (# 0) ⋆
+  | 1 => Tm.transport TailTy (# 1) (pr₂ (pr₂ (pr₂ # 0))) (pr₁ (pr₁ (pr₂ (pr₂ # 0))))
 
 @[expose]
-public def tail : Tm 2 n := ƛ (Δ[1].recursor tailMethod (succ # 0))
+public def tail : Tm 2 n := ƛ (Δ[1].recursor (TailTy # 1) tailMethod (succ # 0))
 
-recursor_lemmas tail : Δ[1] tailMethod in 2
+recursor_lemmas tail : Δ[1] (TailTy # 1) tailMethod in 2
 
 theorem tailRecAny_typed (hm : Δ ∣ Γ ⊢ m ∶ N) :
-    Δ ∣ Γ ⊢ Δ[1].recursor tailMethod m ∶ Π̶ (Vec m) (TailTy ⇡ m) := by
-  apply TC.recursor (P := TailTy # 1)
-  tc [tailTy_typed, tailTy_zero, tailTy_succ, DefEq.transport_typed (f := TailTy)]
+    Δ ∣ Γ ⊢ Δ[1].recursor (TailTy # 1) tailMethod m ∶ Π̶ (Vec m) (TailTy ⇡ m) := by
+  apply TC.recursor
+  tc [tailTy_typed, tailTy_zero, tailTy_succ, DefEq.transport_typed]
 
 theorem tailRec_typed (hm : Δ ∣ Γ ⊢ m ∶ N) :
-    Δ ∣ Γ ⊢ Δ[1].recursor tailMethod (succ m) ∶ Π̶ (Vec (succ m)) (Vec ⇡ m) := by
-  apply TC.recursor (P := TailTy # 1)
-  tc [tailTy_typed, tailTy_zero, tailTy_succ, DefEq.transport_typed (f := TailTy)]
+    Δ ∣ Γ ⊢ Δ[1].recursor (TailTy # 1) tailMethod (succ m) ∶ Π̶ (Vec (succ m)) (Vec ⇡ m) := by
+  apply TC.recursor
+  tc [tailTy_typed, tailTy_zero, tailTy_succ, DefEq.transport_typed]
 
 public theorem tail_typed : Δ ∣ Γ ⊢ tail ∶ Π̶ N (Π̶ (Vec (succ # 0)) (Vec # 1)) := by
   tc [tailRec_typed]
@@ -283,9 +283,9 @@ public theorem tail_typed : Δ ∣ Γ ⊢ tail ∶ Π̶ N (Π̶ (Vec (succ # 0))
 public theorem tail_cons (hm : Δ ∣ Γ ⊢ m ∶ N) (ha : Δ ∣ Γ ⊢ a ∶ N) (hv : Δ ∣ Γ ⊢ v ∶ Vec m) :
     Δ ∣ Γ ⊢ tail m (cons m a v) ≡ v ∶ Vec m := by
   tc [tailRec_typed]
-  apply TC.iota (P := TailTy # 1)
-  tc [tailTy_typed, tailTy_zero, tailTy_succ, tailRecAny_typed, DefEq.transport_typed (f := TailTy),
-    DefEq.transport_of_refl (f := TailTy) (a := succ m), consArg_typed, consArg_fst, consArg_vec,
+  apply TC.iota
+  tc [tailTy_typed, tailTy_zero, tailTy_succ, tailRecAny_typed, DefEq.transport_typed,
+    DefEq.transport_of_refl (a := succ m), consArg_typed, consArg_fst, consArg_vec,
     consArg_eq]
 
 @[expose]
@@ -306,19 +306,19 @@ public def appendStep (m a ih : Tm 2 n) : Tm 2 n := ƛ (appendCons ⇡ m ⇡ a �
 
 @[expose]
 public def appendMethod : Fin 2 → Tm 2 (n + 2)
-  | 0 => Tm.transport # 0 appendNil
-  | 1 => Tm.transport (pr₂ (pr₂ (pr₂ # 0)))
+  | 0 => Tm.transport AppFam (# 1) (# 0) appendNil
+  | 1 => Tm.transport AppFam (# 1) (pr₂ (pr₂ (pr₂ # 0)))
       (appendStep (pr₁ # 0) (pr₁ (pr₂ # 0)) (pr₂ (pr₁ (pr₂ (pr₂ # 0)))))
 
 @[expose]
-public def append : Tm 2 n := Δ[1].recursor appendMethod
+public def append : Tm 2 n := Δ[1].recursor (AppTy # 1) appendMethod
 
 term_lemmas appTy : AppTy j in 2
 term_lemmas appFam : AppFam in 2
 term_lemmas appendNil : appendNil in 2
 term_lemmas appendCons : appendCons x a ih k in 2
 term_lemmas appendStep : appendStep x a ih in 2
-recursor_lemmas append : Δ[1] appendMethod in 2
+recursor_lemmas append : Δ[1] (AppTy # 1) appendMethod in 2
 term_lemmas append : append in 2
 
 theorem appTy_typed (hj : Δ ∣ Γ ⊢ j ∶ N) : Δ ∣ Γ ⊢ AppTy j ∶ 𝓤 0 := by
@@ -346,16 +346,16 @@ theorem appendStep_congr (hm : Δ ∣ Γ ⊢ m ≡ m' ∶ N) (ha : Δ ∣ Γ ⊢
 theorem appendMethod_typed (k : Fin 2) :
     Δ ∣ Γ ∷ N ∷ (Δ[1].body k [/ ⇡ (Δ[1].total (AppTy # 1)) , # 0 ])
       ⊢ appendMethod k ∶ Δ[1].methodTy k (AppTy # 1) := by
-  tc [add_typed, add_on_zero, appendStep_congr, appFam_app, DefEq.transport_typed (f := AppFam)]
+  tc [add_typed, add_on_zero, appendStep_congr, appFam_app, DefEq.transport_typed]
 
 public theorem append_typed : Δ ∣ Γ ⊢ append ∶ Π̶ N (Π̶ (μ 1 # 0) (AppTy # 1)) := by
-  apply TC.recursor_fn (Δ := Δ) (c := 1) (P := AppTy # 1) (he := appendMethod_typed)
+  apply TC.recursor_fn (Δ := Δ) (c := 1) (he := appendMethod_typed)
   tc [add_typed]
 
 theorem append_zero_nil : Δ ∣ Γ ⊢ append zero nil ≡ appendNil ∶ AppTy zero := by
-  apply TC.iota (Δ := Δ) (c := 1) (P := AppTy # 1) (he := appendMethod_typed)
+  apply TC.iota (Δ := Δ) (c := 1) (he := appendMethod_typed)
   tc [add_typed, appendNil_typed, appFam_typed, appFam_app,
-    DefEq.transport_of_refl (f := AppFam) (a := zero)]
+    DefEq.transport_of_refl, DefEq.transport_refl]
 
 public theorem append_nil (hk : Δ ∣ Γ ⊢ k ∶ N) (hw : Δ ∣ Γ ⊢ w ∶ Vec k) :
     Δ ∣ Γ ⊢ append zero nil k w ≡ w ∶ Vec k := by
@@ -363,9 +363,10 @@ public theorem append_nil (hk : Δ ∣ Γ ⊢ k ∶ N) (hw : Δ ∣ Γ ⊢ w ∶
 
 theorem append_succ_cons (hm : Δ ∣ Γ ⊢ m ∶ N) (ha : Δ ∣ Γ ⊢ a ∶ N) (hv : Δ ∣ Γ ⊢ v ∶ Vec m) :
     Δ ∣ Γ ⊢ append (succ m) (cons m a v) ≡ appendStep m a (append m v) ∶ AppTy (succ m) := by
-  apply TC.iota (Δ := Δ) (c := 1) (i := succ m) (a := consArg m a v) (P := AppTy # 1)
+  apply TC.iota (Δ := Δ) (c := 1) (i := succ m) (a := consArg m a v)
     (he := appendMethod_typed)
-  tc [add_typed, appFam_app, append_typed, appendStep_congr, DefEq.transport_of_refl (f := AppFam),
+  tc [add_typed, appFam_app, append_typed, appendStep_congr, DefEq.transport_of_refl,
+    DefEq.transport_refl,
     consArg_typed, consArg_fst, consArg_head, consArg_vec, consArg_eq]
 
 public theorem append_cons (hm : Δ ∣ Γ ⊢ m ∶ N) (ha : Δ ∣ Γ ⊢ a ∶ N) (hv : Δ ∣ Γ ⊢ v ∶ Vec m)

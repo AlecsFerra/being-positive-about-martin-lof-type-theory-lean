@@ -83,7 +83,7 @@ public def evalMethod : Fin 2 → Tm 2 (n + 2)
   | 1 => pr₁ (pr₂ # 0) takeResult
 
 @[expose]
-public def eval : Tm 2 n := Δ[1].recursor evalMethod
+public def eval : Tm 2 n := Δ[1].recursor N evalMethod
 
 @[expose]
 public def evalPair (j c : Tm 2 n) : Tm 2 n := ⸨ c , eval j c ⸩
@@ -104,7 +104,7 @@ term_lemmas kIter : KIter j in 2
 term_lemmas kFam : KFam j in 2
 term_lemmas kTotal : KTotal j in 2
 term_lemmas takeResult : takeResult in 2
-recursor_lemmas eval : Δ[1] evalMethod in 2
+recursor_lemmas eval : Δ[1] N evalMethod in 2
 term_lemmas eval : eval in 2
 term_lemmas evalPair : evalPair j c in 2
 term_lemmas precompEvalPair : precompEvalPair j k in 2
@@ -165,7 +165,7 @@ public theorem quant_typed (hm : Δ ∣ Γ ⊢ m ∶ N) (hφ : Δ ∣ Γ ⊢ φ 
   tc
 
 public theorem eval_typed : Δ ∣ Γ ⊢ eval ∶ Π̶ N (Π̶ (μ 1 # 0) N) := by
-  apply TC.recursor_fn (P := N)
+  apply TC.recursor_fn
   tc
 
 theorem eval_app_typed (hj : Δ ∣ Γ ⊢ j ∶ N) (ht : Δ ∣ Γ ⊢ t ∶ KIter j) :
@@ -173,7 +173,7 @@ theorem eval_app_typed (hj : Δ ∣ Γ ⊢ j ∶ N) (ht : Δ ∣ Γ ⊢ t ∶ KI
   tc [eval_typed]
 
 public theorem eval_ret (hr : Δ ∣ Γ ⊢ r ∶ N) : Δ ∣ Γ ⊢ eval zero (ret r) ≡ r ∶ N := by
-  apply TC.iota (P := N)
+  apply TC.iota
   tc [retArg_typed, retArg_fst]
 
 theorem evalPair_typed (hj : Δ ∣ Γ ⊢ j ∶ N) (hc : Δ ∣ Γ ⊢ c ∶ KIter j) :
@@ -202,13 +202,13 @@ theorem kmap_takeResult (hm : Δ ∣ Γ ⊢ m ∶ N) (hφ : Δ ∣ Γ ⊢ φ ∶
   tc [eval_typed]
 
 theorem up_quant (h : 1 < Δ[1].arity) (j u : Tm 2 n) :
-    Δ[1].up ⟨1, h⟩ evalMethod j u
+    Δ[1].up ⟨1, h⟩ N evalMethod j u
       = ⸨ pr₁ u , ⸨ kmap (pr₁ u) (pr₁ (pr₂ u)) , pr₂ (pr₂ u) ⸩ ⸩ := by
   tc [kmap, precompEvalPair, evalPair, eval]
 
 public theorem eval_quant (hm : Δ ∣ Γ ⊢ m ∶ N) (hφ : Δ ∣ Γ ⊢ φ ∶ K (KIter m)) :
     Δ ∣ Γ ⊢ eval (succ m) (quant m φ) ≡ φ (eval m) ∶ N := by
-  apply TC.iota (P := N)
+  apply TC.iota
   tc [up_quant, eval_typed, quantArg_typed, quantArg_fst, quantArg_snd_fst, kmap_typed,
     kmap_takeResult]
 

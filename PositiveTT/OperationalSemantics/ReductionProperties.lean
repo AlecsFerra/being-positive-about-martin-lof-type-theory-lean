@@ -41,9 +41,9 @@ public theorem Steps.head_cases (h : Δ ⊢ t ⟶* u) :
   Relation.ReflTransGen.cases_head h
 
 @[simp]
-theorem Sig.elimArg_subst (Δ : Sig s) (c : Fin s) (a : Nat) (k : Fin a)
+theorem Sig.elimArg_subst (Δ : Sig s) (c : Fin s) (a : Nat) (k : Fin a) (P : Tm s (n + 2))
     (e : Fin a → Tm s (n + 2)) (j u : Tm s n) (σ : Subst n m s) :
-    (Δ.elimArg c a k e j u).subst σ = Δ.elimArg c a k
+    (Δ.elimArg c a k P e j u).subst σ = Δ.elimArg c a k (P.subst σ.lift.lift)
       (fun i => (e i).subst σ.lift.lift) (j.subst σ) (u.subst σ) := by
   by_cases h : a = Δ[c].arity <;> simp [Sig.elimArg, h]
 
@@ -58,8 +58,8 @@ public theorem Step.subst {t t' : Tm s n} (h : Δ ⊢ t ⟶ t') (σ : Subst n m 
   all_goals try constructor <;> simp_all
   case appLam =>
     simpa [Tm.subst1_subst] using Step.appLam _ _
-  case elimCtor k e j u =>
-    simpa using Step.elimCtor _ _ _ _
+  case elimCtor k P e j u =>
+    simpa using Step.elimCtor _ _ _ _ _
   case elimMethod κ _ ih =>
     simpa [Tm.subst, Tm.subst_update] using Step.elimMethod _ (ih σ.lift.lift)
 
@@ -102,7 +102,9 @@ public theorem Steps.subst_pointwise {Δ : Sig s} (t : Tm s n) :
   all_goals try
     apply Steps.congr  <;> intros <;> solve_by_elim [lift]
   case var i => exact h i
-  case elim c a e j t ihe ihj iht =>
+  case elim c a P e j t ihP ihe ihj iht =>
+    refine (Steps.congr (f := fun P => Tm.elim c a P _ _ _) (fun _ _ hs => Step.elimMotive hs)
+      (ihP (lift (lift h)))).trans ?_
     refine (Steps.pointwise (e' := ?_) (fun _ κ _ => Step.elimMethod κ) ?_).trans ?_
     · exact fun i => (e i).subst σ'.lift.lift
     · exact fun κ => ihe κ (lift (lift h))
