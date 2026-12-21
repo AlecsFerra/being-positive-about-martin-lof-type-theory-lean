@@ -17,7 +17,7 @@ theorem Sig.eval_elimArg (Δ : Sig s) (c : Fin s) (κ : Fin a) (e : Fin a → Tm
         (Dinf.elimFix a ((Δ : ActionEnv s) c a) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
   by_cases ha : a = (Δ c).arity
   · subst ha
-    simp [Sig.elimArg, dite_eq_left (Sig.decl_arity Δ c).symm, Sig.actions, Sig.action, Sig.up_eq,
+    simp [Sig.elimArg, dite_eq_left (Sig.decl_arity Δ c).symm, Sig.actions, Sig.action, Sig.map_eq,
       Sig.eval_recursor, Tm.eval_embed (Nat.le_of_lt c.isLt) (fun _ => rfl)]
     rfl
   · simp [Sig.elimArg, Sig.actions, Sig.action, ha, show ¬ a = Δ[c].arity from ha]

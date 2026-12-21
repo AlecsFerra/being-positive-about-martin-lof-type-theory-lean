@@ -222,6 +222,10 @@ public theorem Subst.pair_zero (X j : Tm s n) : Subst.pair X j 0 = j := rfl
 public theorem Subst.pair_one (X j : Tm s n) : Subst.pair X j 1 = X := rfl
 
 @[simp]
+public theorem Subst.pair_weaken (X j : Tm s n) : (Subst.pair X j).weaken = Subst.pair (⇡ X) (⇡ j) :=
+  Subst.ext_two _ _ rfl rfl
+
+@[simp]
 public theorem Subst.pair_comp (X j : Tm s n) (θ : Subst n m s) :
     (Subst.pair X j).comp θ = Subst.pair (X.subst θ) (j.subst θ) := by
   funext i

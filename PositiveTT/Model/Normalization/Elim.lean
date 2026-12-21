@@ -402,51 +402,10 @@ theorem Sig.read_inv {Δ : Sig s} {c : Fin s} {Z : Sig.idx Δ c (Δ.stage c W) �
   exact ⟨j, u, u', S, rfl, rfl, d,
     by simpa [Decode.per_left d₁ d₂, Decode.per_right d₂ d, Decode.per_eq d] using m⟩
 
-@[expose]
-public noncomputable def Sig.recFam {I : PER D∞} (Fx : I →ₚ PER D∞) (W : World) (o : ι)
-    (P r : ι → D∞ → D∞ → D∞)
-    (hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
-      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R) :
-    I →ₚ PER D∞ where
-  toFun i :=
-    { rel v v' := (v ~ v' ∈ₚ Fx i) ∧ ∀ a b i₀ i₁, i ~ i₀ ∈ₚ I → i ~ i₁ ∈ₚ I →
-        r a i₀ v ~ r b i₁ v' ∈ₚ Decode.per W (P a i₀ v) (P b i₁ v')
-      sym := by
-        constructor
-        intro v v' hv
-        refine ⟨(Fx i).symm hv.1, fun a b i₀ i₁ h₀ h₁ => ?_⟩
-        obtain ⟨_, _, d⟩ := hP b a i₁ i₀ _ _ (I.trans (I.symm h₁) h₀) (Fx.congr h₁ ▸ hv.1)
-        simpa [Decode.per_eq d.symm] using PER.symm _ (Decode.per_eq d ▸ hv.2 b a i₁ i₀ h₁ h₀)
-      tra := by
-        constructor
-        intro v v' v'' hv hv'
-        refine ⟨(Fx i).trans hv.1 hv'.1, fun a b i₀ i₁ h₀ h₁ => ?_⟩
-        obtain ⟨_, _, D₁⟩ := hP a o i₀ i _ _ (I.symm h₀) (Fx.congr h₀ ▸ hv.1)
-        obtain ⟨_, _, D₂⟩ := hP o b i i₁ _ _ h₁ hv'.1
-        obtain ⟨_, _, D₃⟩ := hP a b i₀ i₁ _ _ (I.trans (I.symm h₀) h₁)
-          (Fx.congr h₀ ▸ (Fx i).trans hv.1 hv'.1)
-        obtain rfl := Decode.left_eq D₁ D₃
-        obtain rfl := Decode.mid_eq D₁ D₂
-        simpa [Decode.per_eq D₃] using
-          PER.trans _ (Decode.per_eq D₁ ▸ hv.2 a o i₀ i h₀ (I.refl_left h₀))
-            (Decode.per_eq D₂ ▸ hv'.2 o b i i₁ (I.refl_left h₀) h₁) }
-  respCarrier _ _ _ := rfl
-  respRelation _ _ hd := by
-    show _ = _
-    ext v v'
-    constructor
-    · rintro ⟨x, y⟩
-      refine ⟨?_, fun a b i₀ i₁ h₀ h₁ => y a b i₀ i₁ (I.trans hd h₀) (I.trans hd h₁)⟩
-      simpa [Fx.congr hd] using x
-    · rintro ⟨x, y⟩
-      refine ⟨?_, fun a b i₀ i₁ h₀ h₁ =>
-        y a b i₀ i₁ (I.trans (I.symm hd) h₀) (I.trans (I.symm hd) h₁)⟩
-      simpa [Fx.congr hd] using x
-
 public theorem Sig.recFam_good {I : PER D∞} {Fx : I →ₚ PER D∞} {o : ι} {P r : ι → D∞ → D∞ → D∞}
     {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i → ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R}
     (hW : W.Good) (hF : GoodFam Fx) (hr : ∀ a i, r a i Dinf.ne = Dinf.ne) :
-    GoodFam (Sig.recFam Fx W o P r hP) := by
+    GoodFam ((Decode.decoding W).recFam Fx o P r hP) := by
   intro i hi
   refine ⟨?_, fun x y h => (hF i hi).2 x y (show _ ∧ _ from h).1⟩
   change (Dinf.ne ~ Dinf.ne ∈ₚ Fx i) ∧ _
@@ -458,14 +417,14 @@ theorem Sig.recFam_closed {Δ : Sig s} {c : Fin s} {o : ι} {P r : ι → D∞ �
     {hP : ∀ a b i i' v v', i ~ i' ∈ₚ Sig.idx Δ c (Δ.stage c W) →
       v ~ v' ∈ₚ Sig.fix Δ c (Δ.stage c W) i → ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R}
     (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
-    (gZ : GoodFam (Sig.recFam (Sig.fix Δ c (Δ.stage c W)) W o P r hP))
+    (gZ : GoodFam ((Decode.decoding W).recFam _ o P r hP))
     (h : ∀ a b i₀ i₁ (j : Fin (Δ c).arity) u u' S, i₀ ~ i₁ ∈ₚ Sig.idx Δ c (Δ.stage c W) →
-      (⊨[(Δ.stage c W).set c Δ[c].level _ (Sig.recFam (Sig.fix Δ c (Δ.stage c W)) W o P r hP)]
+      (⊨[(Δ.stage c W).set c Δ[c].level _ ((Decode.decoding W).recFam _ o P r hP)]
         Sig.bodyVal Δ c j (Dinf.strictFam c) i₀ ∼ Sig.bodyVal Δ c j (Dinf.strictFam c) i₁
           ∈[Δ[c].level] S) → u ~ u' ∈ₚ S →
       r a i₀ (Dinf.inj c j u) ~ r b i₁ (Dinf.inj c j u') ∈ₚ
         Decode.per W (P a i₀ (Dinf.inj c j u)) (P b i₁ (Dinf.inj c j u'))) :
-    Sig.Closed Δ c (Δ.stage c W) (Sig.recFam (Sig.fix Δ c (Δ.stage c W)) W o P r hP) := by
+    Sig.Closed Δ c (Δ.stage c W) ((Decode.decoding W).recFam _ o P r hP) := by
   intro i x y hr
   refine ⟨Sig.fix_closed hΔ ih hW hc i x y
     (Sig.read_mono hΔ ih hW hc gZ (Sig.fix_good _ _ _) (fun _ _ _ h => h.1) i x y hr),
@@ -571,7 +530,7 @@ public theorem Sig.ElimData.tot_dec (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (
   obtain ⟨_, e, -⟩ := h.total a b r
   obtain ⟨_, e₀, -⟩ := h.total false a (PER.refl_left _ r)
   obtain ⟨_, e₁, -⟩ := h.total false false (PER.refl_left _ r)
-  simpa [Sig.ElimData.tot, Decodes.fib_eq h.decodes (PER.refl_left _ r) e₁, Decode.left_eq e₁ e₀,
+  simpa [Sig.ElimData.tot, h.decodes.fib_eq (PER.refl_left _ r) e₁, Decode.left_eq e₁ e₀,
     Decode.mid_eq e₀ e] using e
 
 public theorem Sig.ElimData.tot_fib (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a b : Bool)
@@ -589,13 +548,13 @@ theorem Sig.ElimData.tot_fst (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
           Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) d :=
   fun _ _ _ _ r hx => by
     obtain ⟨_, dd, -⟩ := h.total false false (PER.refl_left _ r)
-    simp [Sig.ElimData.tot, Decodes.fib_eq h.decodes (PER.refl_left _ r) dd] at hx
+    simp [Sig.ElimData.tot, h.decodes.fib_eq (PER.refl_left _ r) dd] at hx
     simpa [Dinf.fstFn] using hx.1
 
 @[expose]
 public noncomputable def Sig.ElimData.pred (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
     Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) →ₚ PER D∞ :=
-  Sig.recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) W false
+  (Decode.decoding W).recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) false
     (fun a i v => ⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v)) (fun a i v => Sig.recVal Δ hk c (e a) (ρ a) i v)
     fun a b _ _ _ _ r x => have ⟨R, d⟩ := h.motive_dec a b r x; ⟨ℓ, R, d⟩
 
@@ -725,7 +684,7 @@ public theorem Sig.ElimData.ofPair {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
 @[expose]
 public def Sig.etaMethods (Δ : Sig s) (hk : k ≤ s) (c : Fin k) :
     Fin (Δ.prefix hk)[c].arity → Tm k (n + 2) :=
-  fun κ => Tm.ctor c κ ((Δ.prefix hk)[c].down κ # 1 # 0)
+  (Δ.prefix hk)[c].etaMethods
 
 public theorem Sig.eval_etaMethods (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (κ : Fin (Δ.prefix hk)[c].arity) (ρ : ValEnv n) (d v : D∞) :
@@ -733,7 +692,7 @@ public theorem Sig.eval_etaMethods (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
       Tm.actDen Δ ((Δ (Fin.castLE hk c)).body κ) 1 (∅ ∷ Dinf.strictFam c ∷ d) Dinf.fstFn v ⨾
         Dinf.inj c κ (Tm.actDen Δ ((Δ (Fin.castLE hk c)).body κ) 1 (∅ ∷ Dinf.strictFam c ∷ d)
           Dinf.fstFn v) := by
-  simp [Sig.etaMethods, Sig.eval_down]
+  simp [Sig.etaMethods, Decl.etaMethods, Sig.eval_comap]
 
 @[expose]
 public noncomputable def Dinf.etaTot (c : Nat) : D∞ :=
@@ -757,7 +716,7 @@ theorem Sig.eta_fam {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.va
     (r : d ~ d' ∈ₚ Sig.idx Δ c (Δ.stage c W)) :
     ⊨[W] Dinf.appNe (Dinf.etaTot c) d ∼ Dinf.appNe (Dinf.etaTot c) d' ∈[Δ[c].level]
       (Sig.eta_decodes hW hc).fam d :=
-  Decodes.fib_eq _ r (Sig.eta_tot hW hc r) ▸ Sig.eta_tot hW hc r
+  (Sig.eta_decodes hW hc).fib_eq r (Sig.eta_tot hW hc r) ▸ Sig.eta_tot hW hc r
 
 theorem Sig.etaTotFam {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) :
@@ -777,7 +736,8 @@ theorem Sig.eta_body {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (l
 theorem Sig.eta_fst {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k) :
     ∀ d d' x y, d ~ d' ∈ₚ Sig.idx Δ c (Δ.stage c W) → x ~ y ∈ₚ (Sig.eta_decodes hW hc).fam d →
       Dinf.fstFn d x ~ Dinf.fstFn d' y ∈ₚ Sig.fix Δ c (Δ.stage c W) d := fun _ _ _ _ r hx => by
-  simp [Decodes.fib_eq _ (PER.refl_left _ r) (Sig.eta_tot hW hc (PER.refl_left _ r))] at hx
+  simp [(Sig.eta_decodes hW hc).fib_eq (PER.refl_left _ r)
+    (Sig.eta_tot hW hc (PER.refl_left _ r))] at hx
   exact hx.1
 
 public theorem Sig.etaMethods_def {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
@@ -797,7 +757,7 @@ public theorem Sig.etaMethods_def {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ :
 public noncomputable def Sig.etaFam (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (hW : Δ.Admissible k W) (ρ : Bool → ValEnv n) :
     Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) →ₚ PER D∞ :=
-  Sig.recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) W none
+  (Decode.decoding W).recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) none
     (fun _ i _ => Dinf.mu c i)
     (fun a i v => a.elim v fun b => Sig.recVal Δ hk c (Sig.etaMethods Δ hk c) (ρ b) i v)
     fun _ _ _ _ _ _ r _ => ⟨_, _, Decode.mu (hW.fixed (Fin.castLE hk c) c.isLt) le_rfl r⟩
@@ -837,7 +797,8 @@ theorem Sig.eta_sect {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
   simp [Decode.per_eq (Decode.mu (hW.fixed (Fin.castLE hk c) c.isLt) le_rfl r :
     ⊨[W] Dinf.mu c d ∼ Dinf.mu c d' ∈[_] _)] at hs
   have gd := Sig.fix_good _ _ _ d (PER.refl_left _ r)
-  simp [Decodes.fib_eq _ (PER.refl_left _ r) (Sig.eta_tot hW c.isLt (PER.refl_left _ r)),
+  simp [(Sig.eta_decodes hW c.isLt).fib_eq (PER.refl_left _ r)
+      (Sig.eta_tot hW c.isLt (PER.refl_left _ r)),
     Dinf.sectionFn, ex, ey, Dinf.seq_of_ne_bot nx, Dinf.seq_of_ne_bot ny,
     Dinf.seq_of_ne_bot (gd.2 _ _ hs), Dinf.seq_of_ne_bot (gd.ne_bot_right hs), hx.1]
   exact hs

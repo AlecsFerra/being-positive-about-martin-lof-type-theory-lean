@@ -204,47 +204,20 @@ public theorem Decode.trans (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] 
   DecodeAt.trans (h.cumul (le_max_left ℓ ℓ')) (h'.cumul (le_max_right ℓ ℓ'))
 
 @[expose]
-public def Decode.per (W : World) (t₁ t₂ : D∞) : PER D∞ where
-  rel x y := ∃ ℓ τ, (⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) ∧ x ~ y ∈ₚ τ
-  sym := ⟨fun _ _ ⟨ℓ, τ, h, r⟩ => ⟨ℓ, τ, h, τ.symm r⟩⟩
-  tra := ⟨fun _ _ _ ⟨ℓ, τ, h, r⟩ ⟨_, _, h', r'⟩ => by
-    obtain rfl := Decode.left_eq h h'
-    exact ⟨ℓ, τ, h, τ.trans r r'⟩⟩
+public def Decode.decoding (W : World) : Decoding :=
+  ⟨fun ℓ => Decode ℓ W, Decode.symm, Decode.left_eq⟩
 
-public theorem Decode.per_eq (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : Decode.per W t₁ t₂ = τ := by
-  ext x y
-  constructor
-  · rintro ⟨_, _, h', r⟩
-    rwa [Decode.left_eq h h']
-  · intro r
-    exact ⟨ℓ, τ, h, r⟩
+public abbrev Decode.per (W : World) : D∞ → D∞ → PER D∞ := (Decode.decoding W).per
+
+public abbrev Decodes (W : World) : PER D∞ → (D∞ → D∞) → (D∞ → D∞) → Prop :=
+  (Decode.decoding W).Decodes
+
+public theorem Decode.per_eq (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : Decode.per W t₁ t₂ = τ :=
+  (Decode.decoding W).per_eq h
 
 public theorem Decode.per_left (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₁ ∼ t₂' ∈[ℓ'] τ') :
-    Decode.per W t₁ t₂ = Decode.per W t₁ t₂' := by
-  rw [Decode.per_eq h, Decode.per_eq h', Decode.left_eq h h']
-
-public theorem Decode.per_right (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₁' ∼ t₂ ∈[ℓ'] τ') :
-    Decode.per W t₁ t₂ = Decode.per W t₁' t₂ := by
-  rw [Decode.per_eq h, Decode.per_eq h', Decode.right_eq h h']
-
-@[expose]
-public def Decodes (W : World) (A : PER D∞) (U₁ U₂ : D∞ → D∞) : Prop :=
-  ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ∃ ℓ τ, ⊨[W] U₁ a₁ ∼ U₂ a₂ ∈[ℓ] τ
-
-@[expose]
-public noncomputable def Decodes.fam (h : Decodes W A U₁ U₂) : A →ₚ PER D∞ where
-  toFun a := Decode.per W (U₁ a) (U₂ a)
-  respCarrier _ _ _ := rfl
-  respRelation _ _ r := by
-    obtain ⟨_, _, d₁⟩ := h _ _ (A.refl_left r)
-    obtain ⟨_, _, d⟩ := h _ _ r
-    obtain ⟨_, _, d₂⟩ := h _ _ (A.refl_right r)
-    exact (Decode.per_left d₁ d).trans (Decode.per_right d d₂)
-
-public theorem Decodes.fib_eq (h : Decodes W A U₁ U₂) (r : a₁ ~ a₂ ∈ₚ A)
-    (d : ⊨[W] U₁ a₁ ∼ U₂ a₂ ∈[ℓ] τ) : h.fam a₁ = τ := by
-  obtain ⟨_, _, d'⟩ := h _ _ (A.refl_left r)
-  exact (Decode.per_left d' d).trans (Decode.per_eq d)
+    Decode.per W t₁ t₂ = Decode.per W t₁ t₂' :=
+  (Decode.decoding W).per_left h h'
 
 public theorem Decode.univ_eq
     (h : ⊨[W] Dinf.univ ℓ' ∼ Dinf.univ ℓ' ∈[ℓ] τ) : τ = Universe W ℓ' := by
@@ -320,44 +293,6 @@ public theorem Decode.extend (hle : W ≤ W') (hag : ∀ ℓ' < ℓ, World.Agree
     (d : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : ⊨[W'] t₁ ∼ t₂ ∈[ℓ] τ :=
   DecodeAt.transport d (fun ℓ' lt _ => Universe.agree (hag ℓ' lt)) (W.upTo_le.trans hle)
 
-public theorem Decode.meet (hb : BddAbove ({W₁, W₂} : Set World))
-    (hag : ∀ ℓ' < ℓ, World.Agree ℓ' W₁ W₂)
-    (h₁ : ⊨[W₁] t₁ ∼ t₂ ∈[ℓ] τ) (h₂ : ⊨[W₂] t₁ ∼ t₂ ∈[ℓ] τ') : ⊨[W₁ ⊓ W₂] t₁ ∼ t₂ ∈[ℓ] τ := by
-  induction h₁ generalizing τ' with
-  | univ lt =>
-    rw [← Universe.agree ((hag _ lt).inf.trans (hag _ lt).symm)]
-    exact DecodeAt.univ lt
-  | mu entry level index =>
-    obtain ⟨_, _, _, _, entry₂, -, -, -, -⟩ := DecodeAt.mu_left h₂
-    obtain ⟨V, hV⟩ := hb
-    have e₁ := hV (Set.mem_insert _ _) _ _ entry
-    have e₂ := hV (Set.mem_insert_of_mem _ rfl) _ _ entry₂
-    cases e₁.symm.trans e₂
-    exact DecodeAt.mu (by simp [World.inf_apply, entry, entry₂]) level index
-  | pi _ _ ihdom ihcod =>
-    obtain ⟨_, _, _, _, e, dom₂, cod₂, -⟩ := DecodeAt.pi_left h₂
-    obtain ⟨rfl, rfl⟩ := Dinf.pi_inj.mp e
-    have d := ihdom dom₂
-    obtain rfl := Decode.left_eq (Decode.extend inf_le_right (fun ℓ' lt => (hag ℓ' lt).inf) d) dom₂
-    exact DecodeAt.pi d fun a₁ a₂ r => ihcod a₁ a₂ r (cod₂ a₁ a₂ r)
-  | sigma _ _ ihdom ihcod =>
-    obtain ⟨_, _, _, _, e, dom₂, cod₂, -⟩ := DecodeAt.sigma_left h₂
-    obtain ⟨rfl, rfl⟩ := Dinf.sigma_inj.mp e
-    have d := ihdom dom₂
-    obtain rfl := Decode.left_eq (Decode.extend inf_le_right (fun ℓ' lt => (hag ℓ' lt).inf) d) dom₂
-    exact DecodeAt.sigma d fun a₁ a₂ r => ihcod a₁ a₂ r (cod₂ a₁ a₂ r)
-  | id _ lhs rhs ih =>
-    obtain ⟨_, _, _, _, e, ty₂, -, -, -⟩ := DecodeAt.id_left h₂
-    obtain ⟨rfl, rfl, rfl⟩ := Dinf.id_inj.mp e
-    exact DecodeAt.id (ih ty₂) lhs rhs
-  | top => exact DecodeAt.top
-
-public theorem Decode.meet_eq (hb : BddAbove ({W₁, W₂} : Set World))
-    (hag : ∀ ℓ' < ℓ, World.Agree ℓ' W₁ W₂) (h₁ : ⊨[W₁] t₁ ∼ t₂ ∈[ℓ] τ)
-    (h₂ : ⊨[W₂] t₁ ∼ t₂ ∈[ℓ] τ') : τ = τ' :=
-  Decode.left_eq
-    (Decode.extend inf_le_right (fun ℓ' lt => (hag ℓ' lt).inf) (Decode.meet hb hag h₁ h₂)) h₂
-
 public theorem Decode.not_lam (h : ⊨[W] Dinf.lam b ∼ t₂ ∈[ℓ] τ) : False := by
   generalize e : Dinf.lam b = t₁ at h
   cases h <;> simpa using congrArg Dinf.tagOf e
@@ -365,13 +300,5 @@ public theorem Decode.not_lam (h : ⊨[W] Dinf.lam b ∼ t₂ ∈[ℓ] τ) : Fal
 public theorem Decode.not_pair (h : ⊨[W] Dinf.pair a b ∼ t₂ ∈[ℓ] τ) : False := by
   generalize e : Dinf.pair a b = t₁ at h
   cases h <;> simpa using congrArg Dinf.tagOf e
-
-public theorem Decodes.shift (h : Decodes W A U₁ U₂) (r : a₁ ~ a₂ ∈ₚ A) (r' : a₁ ~ a₂' ∈ₚ A)
-    (r₀ : a₀ ~ a₂' ∈ₚ A) : Decode.per W (U₁ a₁) (U₂ a₂) = Decode.per W (U₁ a₀) (U₂ a₂') := by
-  obtain ⟨_, _, d⟩ := h _ _ r
-  obtain ⟨_, _, d'⟩ := h _ _ r'
-  obtain ⟨_, _, d₀⟩ := h _ _ r₀
-  rw [Decode.per_left d d', Decode.per_right d' d₀]
-
 
 end Realizability

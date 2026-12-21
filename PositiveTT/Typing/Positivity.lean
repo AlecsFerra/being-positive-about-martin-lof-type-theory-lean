@@ -105,6 +105,41 @@ theorem Positive.wf_top (h : Δ ∣ ∅ ∷ I ⊢⁺[I, ℓ] B) : Δ ∣ ∅ ∷
     exact ⟨DefEq.var hX, Subst.WellTyped.castSucc_top I _⟩
   simpa [Tm.subst_id] using Positive.typed le_rfl hθ h
 
+theorem Tm.rename_castSucc_subst_inst (A : Tm s n) (σ : Subst n m s) :
+    (A.rename Ren.castSucc).subst ((σ.comp (Subst.ren Ren.castSucc)).inst (# (Fin.last m)))
+      = (A.subst σ).rename Ren.castSucc := by
+  simp [Tm.rename_eq_subst]
+
+@[simp]
+theorem Subst.comp_castSucc_lift (σ : Subst n m s) :
+    (σ.comp (Subst.ren Ren.castSucc)).lift = σ.lift.comp (Subst.ren Ren.castSucc) := by
+  rw [← Subst.lift_comp_ren, Ren.lift_castSucc]
+
+@[simp]
+theorem Tm.weaken_subst_inst_last (B : Tm s (n + 1)) (σ : Subst n m s) :
+    (⇡ B).subst ((σ.lift.comp (Subst.ren Ren.castSucc)).inst (# (Fin.last (m + 1))))
+      = ⇡ (B.subst ((σ.comp (Subst.ren Ren.castSucc)).inst (# (Fin.last m)))) := by
+  rw [← Subst.comp_castSucc_lift]
+  exact Tm.weaken_subst_inst_lift B _ (# (Fin.last m))
+
+public theorem Positive.subst (hσ : Subst.WellTyped Δ σ Γ Ψ) :
+    Δ ∣ Γ ⊢[p, I, ℓ] B → Δ ∣ Ψ ⊢[p, I, ℓ] B.subst ((σ.comp (Subst.ren Ren.castSucc)).inst (# (Fin.last _)))
+  | .leaf hA => by simpa [Tm.rename_castSucc_subst_inst] using Positive.leaf (DefEq.subst hA hσ)
+  | .family ha => by
+    simp
+    exact Positive.family_of (by simpa [-Tm.ofClosed, Tm.ofClosed_subst] using DefEq.subst ha hσ)
+      (by simp [Tm.rename_eq_subst])
+  | .pi hA hB => by
+    simpa [Tm.rename_castSucc_subst_inst] using
+      Positive.pi (DefEq.subst hA hσ) (Positive.subst hσ.lift hB)
+  | .sigma hA hB => by
+    simpa [Tm.rename_castSucc_subst_inst] using
+      Positive.sigma (DefEq.subst hA hσ) (Positive.subst hσ.lift hB)
+  | .arr h₁ h₂ => by
+    simpa using Positive.arr (Positive.subst hσ h₁) (Positive.subst hσ h₂)
+  | .prod h₁ h₂ => by
+    simpa using Positive.prod (Positive.subst hσ h₁) (Positive.subst hσ h₂)
+
 public theorem Positive.embedSig (h : k ≤ s) :
     Δ.prefix h ∣ Γ ⊢[p, I, ℓ] B → Δ ∣ Ctx.embed h Γ ⊢[p, I.embed h, ℓ] B.embed h
   | .leaf hA => by simpa using Positive.leaf (DefEq.embed h hA)

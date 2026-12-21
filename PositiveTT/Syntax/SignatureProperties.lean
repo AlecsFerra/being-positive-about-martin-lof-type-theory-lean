@@ -83,17 +83,22 @@ public theorem Decl.recursor_subst (D : Decl s) (e : Fin D.arity → Tm s (n + 2
   simp [Decl.recursor, Tm.weakenUnder2_subst]
 
 @[simp]
-public theorem Decl.down_subst (D : Decl s) (k : Fin D.arity) (j t : Tm s n)
+public theorem Decl.comap_subst (D : Decl s) (k : Fin D.arity) (j t : Tm s n)
     (σ : Subst n m s) :
-    (D.down k j t).subst σ = D.down k (j.subst σ) (t.subst σ) := by
-  simp [Decl.down]
+    (D.comap k j t).subst σ = D.comap k (j.subst σ) (t.subst σ) := by
+  simp [Decl.comap]
 
 @[simp]
-public theorem Decl.up_subst (D : Decl s) (k : Fin D.arity)
+public theorem Decl.map_subst (D : Decl s) (k : Fin D.arity)
     (e : Fin D.arity → Tm s (n + 2)) (j t : Tm s n) (σ : Subst n m s) :
-    (D.up k e j t).subst σ
-      = D.up k (fun k => (e k).subst σ.lift.lift) (j.subst σ) (t.subst σ) := by
-  simp [Decl.up]
+    (D.map k e j t).subst σ
+      = D.map k (fun k => (e k).subst σ.lift.lift) (j.subst σ) (t.subst σ) := by
+  simp [Decl.map]
+
+@[simp]
+public theorem Decl.etaMethods_subst (D : Decl s) (k : Fin D.arity) (σ : Subst n m s) :
+    (D.etaMethods k : Tm s (n + 2)).subst σ.lift.lift = D.etaMethods k := by
+  simp [Decl.etaMethods]
 
 @[simp]
 public theorem Decl.methodTy_subst (D : Decl s) (k : Fin D.arity) (P : Tm s (n + 2))

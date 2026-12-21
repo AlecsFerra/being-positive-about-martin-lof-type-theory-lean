@@ -198,7 +198,7 @@ theorem kmap_takeResult (hm : Δ ∣ Γ ⊢ m ∶ N) (hφ : Δ ∣ Γ ⊢ φ ∶
   tc [eval_typed]
 
 theorem up_quant (h : 1 < Δ[1].arity) (j u : Tm 2 n) :
-    Δ[1].up ⟨1, h⟩ evalMethod j u
+    Δ[1].map ⟨1, h⟩ evalMethod j u
       = ⸨ pr₁ u , ⸨ kmap (pr₁ u) (pr₁ (pr₂ u)) , pr₂ (pr₂ u) ⸩ ⸩ := by
   tc [kmap, precompEvalPair, evalPair, eval]
 

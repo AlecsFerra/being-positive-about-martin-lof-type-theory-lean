@@ -76,16 +76,22 @@ public theorem Sig.prefix_decl_recursor (Δ : Sig s) (h : k ≤ s) (c : Fin k)
   simp [Decl.recursor, Sig.decl]
 
 @[simp]
-public theorem Sig.prefix_decl_up (Δ : Sig s) (h : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix h)[c].arity)
+public theorem Sig.prefix_decl_map (Δ : Sig s) (h : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix h)[c].arity)
     (e : Fin (Δ.prefix h)[c].arity → Tm k (n + 2)) (a t : Tm k n) :
-    ((Δ.prefix h)[c].up j e a t).embed h = Δ[c.castLE h].up j (fun i => (e i).embed h) (a.embed h) (t.embed h) := by
-  simp [Decl.up, Subst.pair, Tm.embed_weaken]
+    ((Δ.prefix h)[c].map j e a t).embed h = Δ[c.castLE h].map j (fun i => (e i).embed h) (a.embed h) (t.embed h) := by
+  simp [Decl.map, Subst.pair, Tm.embed_weaken]
 
 @[simp]
-public theorem Sig.prefix_decl_down (Δ : Sig s) (h : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix h)[c].arity)
+public theorem Sig.prefix_decl_comap (Δ : Sig s) (h : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix h)[c].arity)
     (a t : Tm k n) :
-    ((Δ.prefix h)[c].down j a t).embed h = Δ[c.castLE h].down j (a.embed h) (t.embed h) := by
-  simp [Decl.down, Subst.pair]
+    ((Δ.prefix h)[c].comap j a t).embed h = Δ[c.castLE h].comap j (a.embed h) (t.embed h) := by
+  simp [Decl.comap, Subst.pair]
+
+@[simp]
+public theorem Sig.prefix_decl_etaMethods (Δ : Sig s) (h : k ≤ s) (c : Fin k)
+    (j : Fin (Δ.prefix h)[c].arity) :
+    ((Δ.prefix h)[c].etaMethods j : Tm k (n + 2)).embed h = Δ[c.castLE h].etaMethods j := by
+  simp [Decl.etaMethods]
 
 @[simp]
 public theorem Sig.prefix_decl_methodTy (Δ : Sig s) (h : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix h)[c].arity)
@@ -137,10 +143,10 @@ theorem DefEq.embed_of (h : k ≤ s) (e : Δ₀ = Δ.prefix h) (hd : Δ₀ ∣ �
     simp [-Sig.prefix]
     exact DefEq.ctorβ (by simpa [-Sig.prefix] using ihP rfl) (fun (k : Fin (Δ.prefix h)[_].arity) => by simpa [-Sig.prefix] using ihe k rfl)
       (by simpa [-Sig.prefix] using ihj rfl) (by simpa [-Sig.prefix] using ihu rfl)
-  | elimη _ _ ihj iht =>
+  | elimη _ iht =>
     subst e
     simp [-Sig.prefix]
-    exact DefEq.elimη (by simpa [-Sig.prefix] using ihj rfl) (by simpa [-Sig.prefix] using iht rfl)
+    exact DefEq.elimη (by simpa [-Sig.prefix] using iht rfl)
 
 public theorem DefEq.embed (h : k ≤ s) (hd : Δ.prefix h ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ) :
     Δ ∣ Ctx.embed h Γ ⊢ t₁.embed h ≡ t₂.embed h ∶ τ.embed h :=

@@ -231,14 +231,14 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨RT, dT⟩ := D.motive_dec false true ri tx
     have z := D.induction ri tx false true
     rw [Decode.per_eq dT] at z
-    have eq : ∀ ρ, ⟦ Δ ∣ e κ [/ ix , (Δ.prefix hk)[c].up κ e ix arg ] ⟧ᵈ ρ =
+    have eq : ∀ ρ, ⟦ Δ ∣ e κ [/ ix , (Δ.prefix hk)[c].map κ e ix arg ] ⟧ᵈ ρ =
         ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity e ix (Tm.ctor c κ arg) ⟧ᵈ ρ := fun ρ => by
-      rw [Tm.eval_subst2, Sig.eval_up Δ hk c κ, Sig.eval_elim]
+      rw [Tm.eval_subst2, Sig.eval_map Δ hk c κ, Sig.eval_elim]
       exact (Sig.recVal_fix Δ hk c e ρ κ _ _).symm
     refine ⟨_, RT, by simpa [Tm.eval_subst2] using dT, ?_⟩
     rw [eq]
     simpa [Sig.recVal] using z
-  | .elimη (c := c) _ ht => fun W hW ρ₁ ρ₂ hρ => by
+  | .elimη (c := c) ht => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, R, hR, x⟩ := ht.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
@@ -249,8 +249,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     cases (hW.fixed _ hc).symm.trans entry
     have η := (x _ (Sig.eta_closed hΔ (hlow _ hc) hW (fun a => cond a ρ₂ ρ₁))).2
     have l := η (some false) none _ _ (PER.refl_left _ index) index
-    rw [Decode.per_eq dmu] at l
-    exact ⟨_, _, hR, by simpa [Sig.recVal] using l⟩
+    exact ⟨_, _, hR, by simpa [Sig.recVal, Decode.per_eq dmu] using l⟩
 
 namespace Realizability
 
@@ -272,8 +271,7 @@ public theorem Sig.sound {Δ : Sig s} (hΔ : ⊢ Δ) : Δ.Sound s le_rfl :=
   Sig.sound_step hΔ (Sig.sound_below hΔ s le_rfl) le_rfl
 
 public theorem Sig.admissible (Δ : Sig s) : ∃ W, Δ.Admissible s W :=
-  ⟨_, Δ.recompute_admissible s (fun _ _ h => by simp at h)
-    ⟨0, fun _ _ => rfl⟩⟩
+  ⟨_, Δ.recompute_admissible (V := fun _ => none) s fun _ _ h => by simp at h⟩
 
 public theorem DefEq.sound {Δ : Sig s} (hΔ : ⊢ Δ) (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ) (hW : Δ.Admissible s W)
     (hρ : Δ ⊨[W] ρ₁ ≡ ρ₂ ∶ Γ) :

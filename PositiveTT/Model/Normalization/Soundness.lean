@@ -293,10 +293,10 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     have m₁ : Sig.methodsVal Δ hk c e ρ₁ ≠ ⊥ := D.methods_def false
     refine ⟨ℓ, RT, ?_, ?_⟩
     · simpa [Dinf.seq_of_ne_bot, hR.ne_bot hW.good x] using dT
-    · rw [Tm.eval_subst2, Sig.eval_up, ← Sig.recVal_fix, Sig.eval_elim, Dinf.seq_of_ne_bot m₁,
+    · rw [Tm.eval_subst2, Sig.eval_map, ← Sig.recVal_fix, Sig.eval_elim, Dinf.seq_of_ne_bot m₁,
         Dinf.seq_of_ne_bot (dI.ne_bot hW.good ri).1]
       simpa [Dinf.seq_of_ne_bot, (hR.ne_bot hW.good x).1] using z
-  | .elimη (c := c) _ ht => fun W hW ρ₁ ρ₂ hρ => by
+  | .elimη (c := c) ht => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, R, hR, x⟩ := ht.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
@@ -307,7 +307,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl : _ = _ := by simpa using e
     cases (hW.fixed _ hc).symm.trans entry
     have hM : Sig.methodsVal Δ hk c
-        (fun κ => Tm.ctor c κ ((Δ.prefix hk)[c].down κ # 1 # 0)) ρ₁ ≠ ⊥ :=
+        (Δ.prefix hk)[c].etaMethods ρ₁ ≠ ⊥ :=
       Sig.etaMethods_def hΔ (hlow _ hc) hW ρ₁
     refine ⟨_, _, hR, ?_⟩
     rw [Sig.eval_elim, Dinf.seq_of_ne_bot hM,
@@ -338,8 +338,8 @@ public theorem Sig.sound {Δ : Sig s} (hΔ : ⊢ Δ) : Δ.Sound s le_rfl :=
   Sig.sound_step hΔ (Sig.sound_below hΔ s le_rfl) le_rfl
 
 public theorem Sig.admissible (Δ : Sig s) : ∃ W, Δ.Admissible s W :=
-  ⟨_, Sig.recompute_admissible Δ s (fun _ _ h => by simp at h)
-    ⟨0, fun _ _ => rfl⟩ (fun _ _ _ _ h => by simp at h)⟩
+  ⟨_, Sig.recompute_admissible Δ s (V := fun _ => none) (fun _ _ h => by simp at h)
+    (fun _ _ _ _ h => by simp at h)⟩
 
 public theorem DefEq.sound {Δ : Sig s} (hΔ : ⊢ Δ) (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ)
     (hW : Δ.Admissible s W) (hρ : Δ ⊨[W] ρ₁ ≡ ρ₂ ∶ Γ) :

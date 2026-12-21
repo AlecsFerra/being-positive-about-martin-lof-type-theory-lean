@@ -247,7 +247,7 @@ theorem precompPairUnfold_precompFst (hy : Δ ∣ Γ ⊢ y ∶ Pred) :
   tc [precompFst_pairUnfold]
 
 theorem up_fold (h : 0 < Δ[3].arity) (z : Tm 4 n) :
-    Δ[3].up ⟨0, h⟩ unfoldMethod ⋆ z = ƛ (⇡ z (precompPairUnfold # 0)) := by
+    Δ[3].map ⟨0, h⟩ unfoldMethod ⋆ z = ƛ (⇡ z (precompPairUnfold # 0)) := by
   tc [precompPairUnfold, pairUnfold, unfold]
 
 theorem unfold_fold (hz : Δ ∣ Γ ⊢ z ∶ PredB) : Δ ∣ Γ ⊢ unfold (fold z) ≡ z ∶ PredB := by

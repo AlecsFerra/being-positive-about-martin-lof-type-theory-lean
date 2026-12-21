@@ -25,7 +25,7 @@ meta def substitutions : List Name := [``Tm.weaken, ``Tm.rename, ``Tm.subst, ``T
 
 meta def signatureOps : List Name :=
   [``Tm.embed, ``Tm.ofClosed, ``Tm.weakenUnder2, ``Tm.act, ``Tm.occurs, ``Tm.weakenMap,
-   ``Decl.body, ``Decl.indexTy, ``Decl.methodTy, ``Decl.down, ``Decl.total, ``Decl.up]
+   ``Decl.body, ``Decl.indexTy, ``Decl.methodTy, ``Decl.comap, ``Decl.total, ``Decl.map]
 
 meta def opaqueOps : List Name := [``Tm.weaken, ``Tm.rename, ``Tm.subst, ``Decl.recursor]
 

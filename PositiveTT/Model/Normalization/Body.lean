@@ -43,7 +43,7 @@ public theorem Sig.eval_methodTy_ctor (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (P : Tm k (n + 2)) (ρ : ValEnv n) (d v : D∞) :
     ⟦ Δ ∣ (Δ.prefix hk)[c].methodTy j P ⟧ᵈ (ρ ∷ d ∷ v)
       = ⟦ Δ ∣ P ⟧ᵈ
-        (ρ ∷ d ∷ ⟦ Δ ∣ Tm.ctor c j ((Δ.prefix hk)[c].down j # 1 # 0) ⟧ᵈ (ρ ∷ d ∷ v)) := by
+        (ρ ∷ d ∷ ⟦ Δ ∣ Tm.ctor c j ((Δ.prefix hk)[c].comap j # 1 # 0) ⟧ᵈ (ρ ∷ d ∷ v)) := by
   simp [Decl.methodTy, Tm.eval_subst2, Tm.eval_weakenUnder2]
 
 public theorem Sig.Sound.index_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
@@ -51,10 +51,10 @@ public theorem Sig.Sound.index_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
     ⊨[Δ.stage c W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[Δ[c].level]
       Sig.idx Δ c (Δ.stage c W) := by
   obtain ⟨⟨R, d⟩, -, -⟩ := (ih 0 ∅ _ _ _ (WfSig.entry_wf hΔ c).index _
-    (Sig.recompute_admissible Δ c (Δ.stage_levels hW.levels c) (hW.finite.stage Δ c)
-      (hW.good.stage Δ c))).types (Models.nil _ _ ∅ ∅)
+    (Sig.recompute_admissible Δ c (Δ.stage_levels hW.levels c) (hW.good.stage Δ c))).types
+      (Models.nil _ _ ∅ ∅)
   have d' : ⊨[Δ.stage c W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[Δ[c].level] R :=
-    Decode.agree (Sig.recompute_agree hW hc (Δ.stageLike_stage c W)) d
+    Decode.agree (Sig.recompute_agree hW hc) d
   simpa [Sig.idx, Decode.per_eq d'] using d'
 
 public theorem Sig.Sound.index {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
@@ -113,8 +113,8 @@ public theorem Sig.Frame.of_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
     (hle : Δ.stage c W ≤ V) (hag : ∀ ℓ < Δ[c].level, World.Agree ℓ (Δ.stage c W) V)
     (hV : V.Good) :
     Sig.Frame Δ c (Sig.idx Δ c (Δ.stage c W)) (Sig.recompute Δ c (Δ.stage c W)) V :=
-  have e := Sig.recompute_agree hW hc (Δ.stageLike_stage c W)
-  ⟨hΔ, ih, Sig.recompute_admissible Δ c (Δ.stage_levels hW.levels c) (hW.finite.stage Δ c)
+  have e := Sig.recompute_agree hW hc
+  ⟨hΔ, ih, Sig.recompute_admissible Δ c (Δ.stage_levels hW.levels c)
     (hW.good.stage Δ c), Decode.agree e.symm (ih.index_stage hΔ hW hc),
     fun d => Decode.extend hle hag (Decode.agree e d), hV⟩
 
@@ -394,22 +394,22 @@ theorem Sig.eval_body_act (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (j : Fin (Δ.p
     Tm.actDen_embed (Δ := (Δ : ActionEnv c)) (Nat.le_of_lt c.isLt) (fun _ => rfl)]
   rfl
 
-public theorem Sig.eval_up (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
+public theorem Sig.eval_map (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2))
     (ix u : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ (Δ.prefix hk)[c].up j e ix u ⟧ᵈ ρ = Tm.actDen Δ ((Δ (Fin.castLE hk c)).body j) 1
+    ⟦ Δ ∣ (Δ.prefix hk)[c].map j e ix u ⟧ᵈ ρ = Tm.actDen Δ ((Δ (Fin.castLE hk c)).body j) 1
       (∅ ∷ Dinf.strictFam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ) (Dinf.sectionFn (Sig.recFn Δ hk c e ρ))
       (⟦ Δ ∣ u ⟧ᵈ ρ) := by
-  rw [Decl.up, Sig.decl_code, Sig.eval_body_act]
+  rw [Decl.map, Sig.decl_code, Sig.eval_body_act]
   congr 1
   ext a y
   simp [Dinf.sectionFn, Sig.recFn, Dinf.callNe, Decl.eval_recursor, Sig.methodsVal, Sig.recVal]
 
-public theorem Sig.eval_down (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
+public theorem Sig.eval_comap (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (ix u : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ (Δ.prefix hk)[c].down j ix u ⟧ᵈ ρ = Tm.actDen Δ ((Δ (Fin.castLE hk c)).body j) 1
+    ⟦ Δ ∣ (Δ.prefix hk)[c].comap j ix u ⟧ᵈ ρ = Tm.actDen Δ ((Δ (Fin.castLE hk c)).body j) 1
       (∅ ∷ Dinf.strictFam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ) Dinf.fstFn (⟦ Δ ∣ u ⟧ᵈ ρ) := by
-  rw [Decl.down, Sig.decl_code, Sig.eval_body_act]
+  rw [Decl.comap, Sig.decl_code, Sig.eval_body_act]
   congr 1
   ext a y
   simp [Dinf.fstFn]
@@ -420,6 +420,6 @@ public theorem Sig.eval_methodTy (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
       (Tm.actDen Δ ((Δ (Fin.castLE hk c)).body j) 1 (∅ ∷ Dinf.strictFam c ∷ d) Dinf.fstFn v ⨾
         Dinf.inj c j (Tm.actDen Δ ((Δ (Fin.castLE hk c)).body j) 1 (∅ ∷ Dinf.strictFam c ∷ d)
           Dinf.fstFn v))) := by
-  simp [Sig.eval_methodTy_ctor, Sig.eval_down]
+  simp [Sig.eval_methodTy_ctor, Sig.eval_comap]
 
 end Normalization

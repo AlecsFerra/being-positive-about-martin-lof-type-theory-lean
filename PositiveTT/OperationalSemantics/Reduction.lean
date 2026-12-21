@@ -7,7 +7,7 @@ public import Mathlib.Logic.Function.Basic
 @[expose]
 public def Sig.elimArg (Δ : Sig s) (c : Fin s) (a : Nat) (k : Fin a)
     (e : Fin a → Tm s (n + 2)) (j u : Tm s n) : Tm s n :=
-  if h : a = Δ[c].arity then Δ[c].up (Fin.cast h k) (fun i => e (Fin.cast h.symm i)) j u else u
+  if h : a = Δ[c].arity then Δ[c].map (Fin.cast h k) (fun i => e (Fin.cast h.symm i)) j u else u
 
 section
 

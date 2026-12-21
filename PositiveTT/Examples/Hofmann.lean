@@ -154,7 +154,7 @@ theorem precompExtractPair_takeResult :
   tc [extract_typed]
 
 theorem up_next (h : 1 < Δ[2].arity) (f : Tm 4 n) :
-    Δ[2].up ⟨1, h⟩ extractMethod ⋆ f = ƛ (⇡ f (precompExtractPair # 0)) := by
+    Δ[2].map ⟨1, h⟩ extractMethod ⋆ f = ƛ (⇡ f (precompExtractPair # 0)) := by
   tc [precompExtractPair, extractPair, extract]
 
 -- Sect. 3: extract (Next f) = f extract
@@ -213,7 +213,7 @@ public theorem unfold_typed : Δ ∣ Γ ⊢ unfold ∶ Π̶ Rou unfoldMotive := 
   tc
 
 theorem unfoldUp_next (h : 1 < Δ[2].arity) (f : Tm 4 n) :
-    Δ[2].up ⟨1, h⟩ unfoldMethod ⋆ f = ƛ (⇡ f (precompUnfoldPair # 0)) := by
+    Δ[2].map ⟨1, h⟩ unfoldMethod ⋆ f = ƛ (⇡ f (precompUnfoldPair # 0)) := by
   tc [precompUnfoldPair, unfoldPair, unfold]
 
 theorem unfold_over_step : Δ ∣ Γ ⊢ unfold Over ≡ ƛ (# 0 Over) ∶ unfoldMotive := by
@@ -335,7 +335,7 @@ recursor_lemmas br : Δ[3] brMethod in 4
 term_lemmas br : br in 4
 term_lemmas breadthfirst : breadthfirst in 4
 
-theorem brUp_leaf (h : 0 < Δ[3].arity) (a : Tm 4 n) : Δ[3].up ⟨0, h⟩ brMethod ⋆ a = a := by
+theorem brUp_leaf (h : 0 < Δ[3].arity) (a : Tm 4 n) : Δ[3].map ⟨0, h⟩ brMethod ⋆ a = a := by
   tc
 
 -- each subtree of a node paired with its image under br
@@ -343,7 +343,7 @@ theorem brUp_leaf (h : 0 < Δ[3].arity) (a : Tm 4 n) : Δ[3].up ⟨0, h⟩ brMet
 public def nodeUp (t : Tm 4 n) : Tm 4 n :=
   ⸨ ⸨ pr₁ t , br (pr₁ t) ⸩ , ⸨ pr₁ (pr₂ t) , ⸨ pr₂ (pr₂ t) , br (pr₂ (pr₂ t)) ⸩ ⸩ ⸩
 
-theorem brUp_node (h : 1 < Δ[3].arity) (t : Tm 4 n) : Δ[3].up ⟨1, h⟩ brMethod ⋆ t = nodeUp t := by
+theorem brUp_node (h : 1 < Δ[3].arity) (t : Tm 4 n) : Δ[3].map ⟨1, h⟩ brMethod ⋆ t = nodeUp t := by
   tc [br, nodeUp]
 
 theorem natN_typed : Δ ∣ Γ ⊢ NatN ∶ 𝓤 0 := by

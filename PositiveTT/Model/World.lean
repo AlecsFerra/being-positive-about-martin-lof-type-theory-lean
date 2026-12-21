@@ -5,8 +5,6 @@ public import PositiveTT.Domains.Dinf
 public import PositiveTT.Syntax.Signature
 import PositiveTT.Syntax.SignatureProperties
 
-open Classical
-
 public structure World.Entry where
   level : Nat
   idx   : PER D∞
@@ -21,21 +19,14 @@ public def World.upTo (k : Nat) (W : World) : World := fun n => (W n).filter (·
 @[expose]
 public def World.Agree (k : Nat) (W W' : World) : Prop := W.upTo k = W'.upTo k
 
-public noncomputable instance : SemilatticeInf World where
-  le  W₁ W₂   := ∀ n e, W₁ n = some e → W₂ n = some e
-  inf W₁ W₂ n := if W₁ n = W₂ n then W₁ n else none
+public instance : PartialOrder World where
+  le W₁ W₂ := ∀ n e, W₁ n = some e → W₂ n = some e
   le_antisymm W₁ W₂ h₁ h₂ := by
     funext n
     cases _ : W₁ n <;> cases _ : W₂ n
     all_goals grind
-  le_refl      := by grind
-  le_trans     := by grind
-  inf_le_left  := by grind
-  inf_le_right := by grind
-  le_inf       := by grind
-
-public theorem World.inf_apply (W₁ W₂ : World) (n : Nat) :
-    (W₁ ⊓ W₂) n = if W₁ n = W₂ n then W₁ n else none := rfl
+  le_refl  := by grind
+  le_trans := by grind
 
 public theorem World.upTo_le (W : World) : W.upTo k ≤ W := by
   intro n e h
@@ -48,18 +39,10 @@ public theorem World.upTo_upTo (W : World) (h : ℓ ≤ k) : (W.upTo k).upTo ℓ
   split_ifs <;> simp_all
   omega
 
-public theorem World.upTo_inf (W₁ W₂ : World) : (W₁ ⊓ W₂).upTo k = W₁.upTo k ⊓ W₂.upTo k := by
-  funext n
-  cases h₁ : W₁ n <;> cases h₂ : W₂ n <;> grind [World.upTo, Option.filter, World.inf_apply]
-
 public theorem World.Agree.mono (h : World.Agree k W W') (hle : ℓ ≤ k) : World.Agree ℓ W W' :=
   (W.upTo_upTo hle).symm.trans ((congrArg (World.upTo ℓ) h).trans (W'.upTo_upTo hle))
 
 public theorem World.Agree.symm (h : World.Agree k W W') : World.Agree k W' W := Eq.symm h
-
-public theorem World.Agree.inf (h : World.Agree k W₁ W₂) : World.Agree k (W₁ ⊓ W₂) W₂ := by
-  unfold World.Agree
-  rw [World.upTo_inf, show W₁.upTo k = W₂.upTo k from h, inf_idem]
 
 @[expose]
 public def World.set (W : World) (c l : Nat) (A : PER D∞) (F : A →ₚ PER D∞) : World := fun n =>
@@ -81,24 +64,10 @@ public def Sig.stage (Δ : Sig s) (c : Fin s) (W : World) : World := fun n =>
 public def Sig.Levels (Δ : Sig s) (W : World) : Prop :=
   ∀ c : Fin s, ∀ e, W c = some e → e.level = Δ[c].level
 
-@[expose]
-public def World.Finite (W : World) : Prop := ∃ N, ∀ n, N ≤ n → W n = none
-
-public structure Sig.StageLike (Δ : Sig s) (c : Fin s) (W V : World) : Prop where
-  code  : ∀ m, m < s → m ≠ c.val → V m = Δ.stage c W m
-  fresh : ∀ m, s ≤ m → (V m).filter (·.level < Δ[c].level) = Δ.stage c W m
-
-@[expose]
-public def World.Fresh (W : World) (c : Fin s) (a : Nat) : Prop :=
-  a = c.val ∨ (s ≤ a ∧ W a = none)
-
 public theorem Sig.Prec.trans {Δ : Sig s} (h : Δ.Prec a b) (h' : Δ.Prec b c) : Δ.Prec a c := by
   grind [Sig.Prec]
 
 public theorem Sig.Prec.level_le {Δ : Sig s} (h : Δ.Prec a b) : Δ[a].level ≤ Δ[b].level := by
-  grind [Sig.Prec]
-
-public theorem Sig.Prec.ne {Δ : Sig s} (h : Δ.Prec a b) : a ≠ b := by
   grind [Sig.Prec]
 
 public theorem Sig.stage_le (Δ : Sig s) (c : Fin s) (W : World) : Δ.stage c W ≤ W := by
@@ -132,64 +101,12 @@ public theorem Sig.stage_agree {Δ : Sig s} (hlev : Δ.Levels W) (c : Fin s) :
       · simp [Sig.stage, hs, h, Option.filter, he]
         split_ifs <;> simp [he]
 
-public theorem Sig.stageLike_stage (Δ : Sig s) (c : Fin s) (W : World) :
-    Δ.StageLike c W (Δ.stage c W) := by
-  refine ⟨fun _ _ _ => rfl, fun m hm => ?_⟩
-  cases h : W m <;> simp [Sig.stage, show ¬ m < s by omega, h, Option.filter]
-  split_ifs <;> simp_all
-
 public theorem Sig.stage_levels {Δ : Sig s} (hlev : Δ.Levels W) (c : Fin s) :
     Δ.Levels (Δ.stage c W) :=
   fun m e h => hlev m e (Δ.stage_le c W m e h)
 
-public theorem World.Finite.stage (hfin : W.Finite) (Δ : Sig s) (c : Fin s) :
-    (Δ.stage c W).Finite := by
-  obtain ⟨N, hN⟩ := hfin
-  refine ⟨N, fun n hn => ?_⟩
-  cases h : Δ.stage c W n with
-  | none => rfl
-  | some e => simpa [hN n hn] using Δ.stage_le c W n e h
-
 public theorem Sig.stage_self (Δ : Sig s) (c : Fin s) (W : World) : Δ.stage c W c = none := by
   simp [Sig.stage, Sig.Prec]
-
-public theorem Sig.StageLike.le {Δ : Sig s} {c : Fin s} (hV : Δ.StageLike c W V) :
-    Δ.stage c W ≤ V := by
-  intro m e h
-  by_cases hs : m < s
-  · by_cases hm : m = c.val
-    · subst hm
-      simp [Δ.stage_self c W] at h
-    · rw [hV.code m hs hm]
-      exact h
-  · rw [← hV.fresh m (by omega)] at h
-    cases hv : V m <;> simp_all [Option.filter]
-
-public theorem Sig.StageLike.agree {Δ : Sig s} {c : Fin s} (hV : Δ.StageLike c W V)
-    (hlev : Δ.Levels V) : ∀ ℓ < Δ[c].level, World.Agree ℓ (Δ.stage c W) V := by
-  intro ℓ hℓ
-  unfold World.Agree
-  funext m
-  unfold World.upTo
-  by_cases hs : m < s
-  · by_cases hm : m = c.val
-    · subst hm
-      rw [Δ.stage_self c W]
-      cases h : V c with
-      | none => rfl
-      | some e =>
-        have he := hlev c e h
-        simp [Option.filter]
-        omega
-    · rw [hV.code m hs hm]
-  · rw [← hV.fresh m (by omega)]
-    cases h : V m with
-    | none => rfl
-    | some e =>
-      by_cases he : e.level ≤ ℓ
-      · simp [Option.filter, he, lt_of_le_of_lt he hℓ]
-      · simp [Option.filter, he]
-        split_ifs <;> simp [he]
 
 public theorem World.set_apply (W : World) (c l n : Nat) (A : PER D∞) (F : A →ₚ PER D∞) :
     W.set c l A F n = if n = c then some ⟨l, A, F⟩ else W n := by
@@ -206,62 +123,120 @@ public theorem World.upTo_set {W : World} (ha : W a = none) (h : ℓ < l) (A : P
   funext n
   grind [World.upTo, World.set_apply, Option.filter]
 
-public theorem World.Finite.fresh {W : World} (hfin : W.Finite)
-    (s : Nat) : ∃ a, s ≤ a ∧ W a = none := by
-  obtain ⟨N, hN⟩ := hfin
-  exact ⟨max N s, le_max_right _ _, hN _ (le_max_left _ _)⟩
+public structure Sig.StageSpec (Δ : Sig s) where
+  idx : (c : Fin s) → World → PER D∞
+  fix : (c : Fin s) → (S : World) → idx c S →ₚ PER D∞
 
-public theorem Sig.stage_none {Δ : Sig s} (ha : W.Fresh c a) : Δ.stage c W a = none := by
-  rcases ha with rfl | ⟨hs, hw⟩
-  · exact Δ.stage_self c W
-  · simp [Sig.stage, show ¬ a < s by omega, hw]
+@[expose]
+public def Sig.StageSpec.entry {Δ : Sig s} (spec : Δ.StageSpec) (c : Fin s) (W : World) :
+    World.Entry :=
+  ⟨Δ[c].level, spec.idx c (Δ.stage c W), spec.fix c (Δ.stage c W)⟩
 
-public theorem Sig.stageLike_set {Δ : Sig s} (hlev : Δ.Levels W) (ha : W.Fresh c a) (A : PER D∞)
-    (F : A →ₚ PER D∞) : Δ.StageLike c W ((Δ.stage c W).set a Δ[c].level A F) ∧
-      Δ.Levels ((Δ.stage c W).set a Δ[c].level A F) := by
-  refine ⟨⟨fun m hm hmc => ?_, fun m hm => ?_⟩, fun m e h => ?_⟩
-  · have : m ≠ a := by rcases ha with rfl | ⟨hs, -⟩ <;> omega
-    simp [World.set_apply, this]
-  · by_cases e : m = a
-    · subst e
-      simp [World.set_apply, Option.filter, Δ.stage_none ha]
-    · simp [World.set_apply, e, Sig.stage, show ¬ m < s by omega, Option.filter]
-      cases W m <;> simp
-      split_ifs <;> simp_all
-  · rw [World.set_apply] at h
-    split_ifs at h with e'
-    · rcases ha with rfl | ⟨hs, -⟩
-      · obtain rfl : m = c := Fin.ext e'
-        cases h
-        rfl
-      · omega
-    · exact Δ.stage_levels hlev c m e h
+theorem Sig.StageSpec.entry_congr {Δ : Sig s} (spec : Δ.StageSpec)
+    (h : Δ.stage c W = Δ.stage c W') : spec.entry c W = spec.entry c W' := by
+  rw [Sig.StageSpec.entry, Sig.StageSpec.entry, h]
 
-public theorem World.Finite.set {W : World} (hfin : W.Finite) (a l : Nat) (A : PER D∞)
-    (F : A →ₚ PER D∞) :
-    (W.set a l A F).Finite := by
-  obtain ⟨N, hN⟩ := hfin
-  refine ⟨max N (a + 1), fun n hn => ?_⟩
-  grind [World.set_apply]
+@[expose]
+public def Sig.StageSpec.recEntry {Δ : Sig s} (spec : Δ.StageSpec) (k : Nat) (V : World)
+    (c : Fin s) : World.Entry :=
+  spec.entry c fun m => if h : m < s ∧ m < k then
+      (if _hp : Δ.Prec ⟨m, h.1⟩ c then some (spec.recEntry k V ⟨m, h.1⟩) else none)
+    else V m
+termination_by (Δ[c].level, c.val)
+decreasing_by exact Prod.lex_def.mpr _hp
 
-public theorem World.inf_set {S : World} (hc : S c = none) (hc' : S c' = none) (hne : c ≠ c')
-    (A A' : PER D∞) (F : A →ₚ PER D∞) (F' : A' →ₚ PER D∞) :
-    S.set c l A F ⊓ S.set c' l A' F' = S := by
+@[expose]
+public def Sig.StageSpec.recompute {Δ : Sig s} (spec : Δ.StageSpec) (k : Nat) (V : World) :
+    World := fun m =>
+  if h : m < s ∧ m < k then some (spec.recEntry k V ⟨m, h.1⟩) else V m
+
+theorem Sig.StageSpec.recEntry_level {Δ : Sig s} (spec : Δ.StageSpec) (k : Nat) (V : World)
+    (m : Fin s) : (spec.recEntry k V m).level = Δ[m].level := by
+  rw [Sig.StageSpec.recEntry]
+  rfl
+
+public theorem Sig.StageSpec.recompute_fixed {Δ : Sig s} (spec : Δ.StageSpec) (k : Nat)
+    (V : World) (c : Fin s) (hc : c.val < k) :
+    spec.recompute k V c = some (spec.entry c (spec.recompute k V)) := by
+  have e : spec.recompute k V c = some (spec.recEntry k V c) := by
+    simp [Sig.StageSpec.recompute, hc]
+  rw [e, Sig.StageSpec.recEntry]
+  refine congrArg some (spec.entry_congr (funext fun m => ?_)).symm
+  by_cases hm : m < s
+  · by_cases hp : Δ.Prec ⟨m, hm⟩ c
+    · by_cases hk : m < k <;> simp [Sig.stage, Sig.StageSpec.recompute, hm, hp, hk]
+    · simp [Sig.stage, hm, hp]
+  · simp [Sig.stage, Sig.StageSpec.recompute, hm]
+
+public theorem Sig.StageSpec.recompute_levels {Δ : Sig s} (spec : Δ.StageSpec) (k : Nat)
+    (hlev : Δ.Levels V) : Δ.Levels (spec.recompute k V) := by
+  intro c e he
+  by_cases hc : c.val < k
+  · simp [Sig.StageSpec.recompute, hc] at he
+    rw [← he]
+    exact spec.recEntry_level k V c
+  · exact hlev c e (by simpa [Sig.StageSpec.recompute, hc] using he)
+
+public theorem Sig.StageSpec.recompute_entries {Δ : Sig s} (spec : Δ.StageSpec) (k : Nat)
+    {P : World.Entry → Prop} (hspec : ∀ c S, P ⟨Δ[c].level, spec.idx c S, spec.fix c S⟩)
+    (hV : ∀ n e, V n = some e → P e) : ∀ n e, spec.recompute k V n = some e → P e := by
+  intro n e he
+  by_cases h : n < s ∧ n < k
+  · simp [Sig.StageSpec.recompute, h] at he
+    rw [Sig.StageSpec.recEntry] at he
+    exact he ▸ hspec ⟨n, h.1⟩ _
+  · exact hV n e (by simpa [Sig.StageSpec.recompute, h] using he)
+
+theorem Sig.StageSpec.recEntry_eq {Δ : Sig s} (spec : Δ.StageSpec) {W : World} {c : Fin s}
+    (hfixed : ∀ m : Fin s, m.val < c.val → W m = some (spec.entry m W))
+    (m : Fin s) (hm : Δ.Prec m c) : spec.recEntry c (Δ.stage c W) m = spec.entry m W := by
+  rw [Sig.StageSpec.recEntry]
+  refine spec.entry_congr (funext fun m' => ?_)
+  by_cases hs : m' < s
+  · by_cases hp : Δ.Prec ⟨m', hs⟩ m
+    · have hpc := hp.trans hm
+      by_cases hlt : m' < c.val
+      · simp [Sig.stage, hs, hp, hlt, hfixed ⟨m', hs⟩ hlt,
+          spec.recEntry_eq hfixed ⟨m', hs⟩ hpc]
+      · simp [Sig.stage, hs, hp, hlt, hpc]
+    · simp [Sig.stage, hs, hp]
+  · have hle := hm.level_le
+    cases hw : W m' <;> simp [Sig.stage, hs, hw, Option.filter]
+    split_ifs <;> simp_all
+    omega
+termination_by (Δ[m].level, m.val)
+decreasing_by exact Prod.lex_def.mpr hp
+
+public theorem Sig.StageSpec.recompute_agree {Δ : Sig s} (spec : Δ.StageSpec) {W : World}
+    {c : Fin s} (hfixed : ∀ m : Fin s, m.val < c.val → W m = some (spec.entry m W)) :
+    World.Agree Δ[c].level (spec.recompute c (Δ.stage c W)) (Δ.stage c W) := by
+  unfold World.Agree
   funext n
-  grind [World.set_apply, World.inf_apply]
+  unfold World.upTo
+  by_cases h : n < s ∧ n < c.val
+  · have hn : spec.recompute c (Δ.stage c W) n =
+        some (spec.recEntry c (Δ.stage c W) ⟨n, h.1⟩) := by
+      simp [Sig.StageSpec.recompute, h]
+    rw [hn]
+    by_cases hp : Δ.Prec ⟨n, h.1⟩ c
+    · rw [spec.recEntry_eq hfixed _ hp, ← hfixed ⟨n, h.1⟩ h.2]
+      simp [Sig.stage, h.1, hp]
+    · have hl := spec.recEntry_level c (Δ.stage c W) ⟨n, h.1⟩
+      have hgt : Δ[c].level < Δ[(⟨n, h.1⟩ : Fin s)].level := by grind [Sig.Prec]
+      simp [Sig.stage, h.1, hp, Option.filter, hl]
+      omega
+  · simp [Sig.StageSpec.recompute, h]
 
-public theorem World.set_comm (W : World) (h : a ≠ b) (A : PER D∞) (F : A →ₚ PER D∞) (A' : PER D∞)
-    (F' : A' →ₚ PER D∞) : (W.set a l A F).set b l' A' F' = (W.set b l' A' F').set a l A F := by
-  funext n
-  grind [World.set_apply]
-
-public theorem World.bddAbove_set {S : World} (hc : S c = none) (hc' : S c' = none) (hne : c ≠ c')
-    (A A' : PER D∞) (F : A →ₚ PER D∞) (F' : A' →ₚ PER D∞) :
-    BddAbove ({S.set c l A F, S.set c' l A' F'} : Set World) := by
-  refine ⟨(S.set c l A F).set c' l A' F', ?_⟩
-  rintro V (rfl | rfl)
-  · apply World.le_set
-    simp [World.set_apply, hne.symm, hc']
-  · rw [World.set_comm S hne]
-    apply World.le_set
-    simp [World.set_apply, hne, hc]
+public theorem Sig.StageSpec.fix_world {Δ : Sig s} (spec : Δ.StageSpec) {W : World}
+    {c : Fin s} (hc : W c = some (spec.entry c W)) (hlev : Δ.Levels W) :
+    (Δ.stage c W).set c Δ[c].level _ (spec.fix c (Δ.stage c W)) ≤ W ∧
+      ∀ ℓ < Δ[c].level,
+        World.Agree ℓ ((Δ.stage c W).set c Δ[c].level _ (spec.fix c (Δ.stage c W))) W := by
+  refine ⟨fun n e h => ?_, fun ℓ hℓ =>
+    (World.upTo_set (Δ.stage_self c W) hℓ _ _).trans (Δ.stage_agree hlev c ℓ hℓ)⟩
+  rw [World.set_apply] at h
+  split_ifs at h with e'
+  · subst e'
+    rw [hc, ← h]
+    rfl
+  · exact Δ.stage_le c W n e h

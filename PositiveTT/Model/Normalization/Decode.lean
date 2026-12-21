@@ -242,28 +242,20 @@ public theorem trans (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₂ �
   DecodeAt.trans (h.cumul (le_max_left ℓ ℓ')) (h'.cumul (le_max_right ℓ ℓ'))
 
 @[expose]
-public def per (W : World) (t₁ t₂ : D∞) : PER D∞ where
-  rel x y := ∃ ℓ τ, (⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) ∧ x ~ y ∈ₚ τ
-  sym := ⟨fun _ _ ⟨ℓ, τ, h, r⟩ => ⟨ℓ, τ, h, τ.symm r⟩⟩
-  tra := ⟨fun _ _ _ ⟨ℓ, τ, h, r⟩ ⟨_, _, h', r'⟩ => by
-    obtain rfl := left_eq h h'
-    exact ⟨ℓ, τ, h, τ.trans r r'⟩⟩
+public def decoding (W : World) : Decoding := ⟨fun ℓ => Decode ℓ W, symm, left_eq⟩
 
-public theorem per_eq (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : per W t₁ t₂ = τ := by
-  ext x y
-  constructor
-  · rintro ⟨_, _, h', r⟩
-    rwa [left_eq h h']
-  · intro r
-    exact ⟨ℓ, τ, h, r⟩
+public abbrev per (W : World) : D∞ → D∞ → PER D∞ := (decoding W).per
+
+public theorem per_eq (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : per W t₁ t₂ = τ :=
+  (decoding W).per_eq h
 
 public theorem per_left (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₁ ∼ t₂' ∈[ℓ'] τ') :
-    per W t₁ t₂ = per W t₁ t₂' := by
-  rw [per_eq h, per_eq h', left_eq h h']
+    per W t₁ t₂ = per W t₁ t₂' :=
+  (decoding W).per_left h h'
 
 public theorem per_right (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₁' ∼ t₂ ∈[ℓ'] τ') :
-    per W t₁ t₂ = per W t₁' t₂ := by
-  rw [per_eq h, per_eq h', right_eq h h']
+    per W t₁ t₂ = per W t₁' t₂ :=
+  (decoding W).per_right h h'
 
 public theorem univ (ℓ : Nat) : ⊨[W] Dinf.univ ℓ ∼ Dinf.univ ℓ ∈[ℓ + 1] Universe W ℓ :=
   DecodeAt.univ (Nat.lt_succ_self ℓ)
@@ -398,24 +390,8 @@ public theorem Decode.ne_bot (hW : W.Good) (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ
 public theorem Decode.left_ne_bot (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : t₁ ≠ ⊥ ∧ t₂ ≠ ⊥ :=
   ⟨DecodeAt.left_ne_bot h, DecodeAt.left_ne_bot h.symm⟩
 
-@[expose]
-public def Decodes (W : World) (A : PER D∞) (U₁ U₂ : D∞ → D∞) : Prop :=
-  ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ∃ ℓ τ, ⊨[W] U₁ a₁ ∼ U₂ a₂ ∈[ℓ] τ
-
-@[expose]
-public noncomputable def Decodes.fam (h : Decodes W A U₁ U₂) : A →ₚ PER D∞ where
-  toFun a := Decode.per W (U₁ a) (U₂ a)
-  respCarrier _ _ _ := rfl
-  respRelation _ _ r := by
-    obtain ⟨_, _, d₁⟩ := h _ _ (A.refl_left r)
-    obtain ⟨_, _, d⟩ := h _ _ r
-    obtain ⟨_, _, d₂⟩ := h _ _ (A.refl_right r)
-    exact (Decode.per_left d₁ d).trans (Decode.per_right d d₂)
-
-public theorem Decodes.fib_eq (h : Decodes W A U₁ U₂) (r : a₁ ~ a₂ ∈ₚ A)
-    (d : ⊨[W] U₁ a₁ ∼ U₂ a₂ ∈[ℓ] τ) : h.fam a₁ = τ := by
-  obtain ⟨_, _, d'⟩ := h _ _ (A.refl_left r)
-  exact (Decode.per_left d' d).trans (Decode.per_eq d)
+public abbrev Decodes (W : World) : PER D∞ → (D∞ → D∞) → (D∞ → D∞) → Prop :=
+  (Decode.decoding W).Decodes
 
 public theorem DecodeAt.seq_both (hx : x ≠ ⊥ ∧ x' ≠ ⊥) (h : DecodeAt ℓ U W y y' τ) :
     DecodeAt ℓ U W (x ⨾ y) (x' ⨾ y') τ := by
@@ -430,6 +406,5 @@ public theorem Decode.unseq_right (h : ⊨[W] z ∼ x ⨾ y ∈[ℓ] R) : ⊨[W]
 public theorem Decode.per_ne_bot (hW : W.Good) (r : x ~ y ∈ₚ Decode.per W t₁ t₂) : x ≠ ⊥ := by
   obtain ⟨_, _, d, r⟩ := r
   exact (d.ne_bot hW r).1
-
 
 end Normalization

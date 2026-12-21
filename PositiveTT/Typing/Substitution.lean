@@ -138,11 +138,10 @@ theorem DefEq.subst_of_lift {Δ : Sig s}
       have hu' := DefEq.subst_of_lift hvar hlift hu hσ
       simp at he' hj' hu' ⊢
       exact DefEq.ctorβ hP' he' hj' hu'
-  | .elimη hj ht => by
-      have hj' := DefEq.subst_of_lift hvar hlift hj hσ
+  | .elimη ht => by
       have ht' := DefEq.subst_of_lift hvar hlift ht hσ
-      simp at hj' ht' ⊢
-      exact DefEq.elimη hj' ht'
+      simp at ht' ⊢
+      exact DefEq.elimη ht'
 
 public theorem DefEq.rename (heq : Δ ∣ Γ ⊢ t ≡ t' ∶ τ) (hr : Ren.WellTyped r Γ Γ') :
     Δ ∣ Γ' ⊢ t.rename r ≡ t'.rename r ∶ τ.rename r := by

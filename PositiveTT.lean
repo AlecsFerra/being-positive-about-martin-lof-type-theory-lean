@@ -9,6 +9,7 @@ public import PositiveTT.Typing.Typing
 public import PositiveTT.Typing.TypingProperties
 public import PositiveTT.Typing.Substitution
 public import PositiveTT.Typing.Positivity
+public import PositiveTT.Typing.Recursor
 public import PositiveTT.Typing.Action
 public import PositiveTT.Typing.Eliminator
 public import PositiveTT.OperationalSemantics.Reduction
@@ -27,6 +28,58 @@ public import PositiveTT.Model.Normalization.Canonicity
 
 
 -- # Headline theorems
+
+-- ## Polarized constructor bodies
+-- Bodies are universe polymorphic, `map` and `comap` are typed, `comap` cancels `map`
+-- judgmentally, and both sides of Elim-β and Elim-η are well typed.
+public theorem ctor_arg_formation (hΔ : ⊢ Δ) (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) :
+    Δ ∣ Γ ⊢ Δ[c].body k [/ ƛ (μ c # 0) , j ] ∶ 𝓤 Δ[c].level :=
+  Sig.argTy_typed hΔ c k hj
+#print axioms ctor_arg_formation
+
+public theorem body_enriched_formation (hΔ : ⊢ Δ) (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 m)
+    (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) :
+    Δ ∣ Γ ⊢ Δ[c].body k [/ Δ[c].total P , j ] ∶ 𝓤 (max Δ[c].level m) :=
+  Sig.totalBody_typed hΔ c k hP hj
+#print axioms body_enriched_formation
+
+public theorem method_formation (hΔ : ⊢ Δ) (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 m) :
+    Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ Δ[c].methodTy k P ∶ 𝓤 m :=
+  Sig.methodTy_typed hΔ c k hP
+#print axioms method_formation
+
+public theorem comap_typed (hΔ : ⊢ Δ) (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 m)
+    (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) (hy : Δ ∣ Γ ⊢ y ∶ Δ[c].body k [/ Δ[c].total P , j ]) :
+    Δ ∣ Γ ⊢ Δ[c].comap k j y ∶ Δ[c].body k [/ ƛ (μ c # 0) , j ] :=
+  Sig.comap_typed hΔ c k hP hj hy
+#print axioms comap_typed
+
+public theorem map_typed (hΔ : ⊢ Δ) (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 m)
+    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
+    (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) (hu : Δ ∣ Γ ⊢ u ∶ Δ[c].body k [/ ƛ (μ c # 0) , j ]) :
+    Δ ∣ Γ ⊢ Δ[c].map k e j u ∶ Δ[c].body k [/ Δ[c].total P , j ] :=
+  Sig.map_typed hΔ c k e hP he hj hu
+#print axioms map_typed
+
+public theorem comap_map (hΔ : ⊢ Δ) (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 m)
+    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
+    (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) (hu : Δ ∣ Γ ⊢ u ∶ Δ[c].body k [/ ƛ (μ c # 0) , j ]) :
+    Δ ∣ Γ ⊢ Δ[c].comap k j (Δ[c].map k e j u) ≡ u ∶ Δ[c].body k [/ ƛ (μ c # 0) , j ] :=
+  Sig.comap_map hΔ c k e hP he hj hu
+#print axioms comap_map
+
+public theorem ctorβ_typed (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
+    (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 m)
+    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
+    (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) (hu : Δ ∣ Γ ⊢ u ∶ Δ[c].body k [/ ƛ (μ c # 0) , j ]) :
+    Δ ∣ Γ ⊢ e k [/ j , Δ[c].map k e j u ] ∶ P [/ j , Tm.ctor c k u ] :=
+  Sig.ctorβ_typed hΔ c k e hP he hΓ hj hu
+#print axioms ctorβ_typed
+
+public theorem elimη_typed (hΔ : ⊢ Δ) (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) (ht : Δ ∣ Γ ⊢ t ∶ μ c j) :
+    Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity Δ[c].etaMethods j t ∶ μ c j :=
+  Sig.elimη_lhs_typed hΔ c hj ht
+#print axioms elimη_typed
 
 -- ## Consistency
 -- We state it as the underivability of the equality between the types

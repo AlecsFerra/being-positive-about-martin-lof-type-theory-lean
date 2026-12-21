@@ -74,14 +74,18 @@ public def Decl.recursor (D : Decl s) (e : Fin D.arity → Tm s (n + 2)) : Tm s 
   ƛ (ƛ (Tm.elim D.code D.arity (fun k => (e k).weakenUnder2) # 1 # 0))
 
 @[expose]
-public def Decl.up (D : Decl s) (k : Fin D.arity) (e : Fin D.arity → Tm s (n + 2))
+public def Decl.map (D : Decl s) (k : Fin D.arity) (e : Fin D.arity → Tm s (n + 2))
     (j t : Tm s n) : Tm s n :=
   (D.body k).act (Fin.last 1) (Subst.pair (ƛ (μ D.code # 0)) j) ⸨ # 0 , ⇡ ⇡ (D.recursor e) # 1 # 0 ⸩ t
 
 @[expose]
-public def Decl.down (D : Decl s) (k : Fin D.arity) (j t : Tm s n) : Tm s n :=
+public def Decl.comap (D : Decl s) (k : Fin D.arity) (j t : Tm s n) : Tm s n :=
   (D.body k).act (Fin.last 1) (Subst.pair (ƛ (μ D.code # 0)) j) (pr₁ # 0) t
 
 @[expose]
+public def Decl.etaMethods (D : Decl s) : Fin D.arity → Tm s (n + 2) :=
+  fun k => Tm.ctor D.code k (D.comap k # 1 # 0)
+
+@[expose]
 public def Decl.methodTy (D : Decl s) (k : Fin D.arity) (P : Tm s (n + 2)) : Tm s (n + 2) :=
-  P.weakenUnder2 [/ # 1 , Tm.ctor D.code k (D.down k # 1 # 0) ]
+  P.weakenUnder2 [/ # 1 , Tm.ctor D.code k (D.comap k # 1 # 0) ]

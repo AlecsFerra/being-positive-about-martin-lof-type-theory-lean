@@ -183,12 +183,12 @@ public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → 
  → Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy
  → Δ ∣ Γ ⊢ u ∶ Δ[c].body k [/ ƛ (μ c # 0) , j ]
     --------------------------------------------------------------------------------------------------------------
- → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity e j (Tm.ctor c k u) ≡ e k [/ j , Δ[c].up k e j u ] ∶ P [/ j , Tm.ctor c k u ]
+ → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity e j (Tm.ctor c k u) ≡ e k [/ j , Δ[c].map k e j u ] ∶ P [/ j , Tm.ctor c k u ]
 | elimη :
-    Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy
- → Δ ∣ Γ ⊢ t ∶ μ c j
+    Δ ∣ Γ ⊢ t ∶ μ c j
     -------------------------------------------------------------------------------------------------------------
- → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity (fun k => Tm.ctor c k (Δ[c].down k # 1 # 0)) j t ≡ t ∶ μ c j
+ → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity Δ[c].etaMethods j t ≡ t ∶ μ c j
+
 public inductive WfCtx (Δ : Sig s) : {n : Nat} → Ctx s n → Prop where
 | nil : Δ ⊢ ∅
 | cons : Δ ⊢ Γ → (Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) → Δ ⊢ Γ ∷ τ

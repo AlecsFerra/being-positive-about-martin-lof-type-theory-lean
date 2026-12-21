@@ -155,11 +155,11 @@ theorem Cand.fam {Δ : Sig s} (c : Fin s) : Δ ⊢ (ƛ (μ c # 0) : Tm s m) ⊩ 
     fun a d ha => by simpa [Tm.subst1] using Cand.mu ha
   simpa [Dinf.strictFam] using h
 
-public theorem Sig.up_eq (Δ : Sig s) (c : Fin s) (κ : Fin Δ[c].arity)
+public theorem Sig.map_eq (Δ : Sig s) (c : Fin s) (κ : Fin Δ[c].arity)
     (e : Fin Δ[c].arity → Tm s (m + 2)) (j u : Tm s m) :
-    Δ[c].up κ e j u = (((Δ c).actionTm κ).embed (Nat.le_of_lt c.isLt)).subst
+    Δ[c].map κ e j u = (((Δ c).actionTm κ).embed (Nat.le_of_lt c.isLt)).subst
       ((((Subst.nil.extend (ƛ (μ c # 0))).extend j).extend (Δ[c].recursor e)).extend u) := by
-  rw [Decl.up, Sig.decl_body_zero]
+  rw [Decl.map, Sig.decl_body_zero]
   unfold Entry.actionTm
   rw [Tm.act_embed, Tm.act_subst]
   congr 1
@@ -177,7 +177,7 @@ theorem Cand.elimArg {Δ : Sig s} (c : Fin s)
       ((((CandSubst.nil.extend (Cand.fam c)).extend hj).extend hr).extend hu)
     rw [Sig.elimArg, dite_eq_left (show (Δ c).arity = Δ[c].arity from rfl), Sig.action,
       dite_eq_left c.isLt, dite_eq_left (show (Δ c).arity = (Δ ⟨c, c.isLt⟩).arity from rfl)]
-    rw [Sig.up_eq]
+    rw [Sig.map_eq]
     exact h
   · rw [Sig.elimArg, dite_eq_right (show ¬ a = Δ[c].arity from ha), Sig.action,
       dite_eq_left c.isLt, dite_eq_right (show ¬ a = (Δ ⟨c, c.isLt⟩).arity from ha)]
