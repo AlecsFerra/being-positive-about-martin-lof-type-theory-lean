@@ -208,7 +208,7 @@ public def Decode (ℓ : Nat) (W : World) (t₁ t₂ : D∞) (τ : PER D∞) : P
 
 scoped notation:40 " ⊨[" W "] " t₁:51 " ∼ " t₂:51 " ∈[" ℓ "] " τ:41 => Decode ℓ W t₁ t₂ τ
 
-public theorem Universe.rel_iff : t₁ ~ t₂ ∈ₚ Universe W ℓ ↔ ∃ τ, ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ := by
+public theorem univRel_iff : t₁ ~ t₂ ∈ₚ Universe W ℓ ↔ ∃ τ, ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ := by
   rw [Universe]
   rfl
 
@@ -223,39 +223,36 @@ public theorem left_eq (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₁ 
 public theorem symm (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : ⊨[W] t₂ ∼ t₁ ∈[ℓ] τ :=
   DecodeAt.symm h
 
+@[expose]
+public def decoding (W : World) : Decoding where
+  rel ℓ := Decode ℓ W
+  symm := Decode.symm
+  left_eq := Decode.left_eq
+
 public theorem right_eq (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₁' ∼ t₂ ∈[ℓ'] τ') : τ = τ' :=
-  left_eq h.symm h'.symm
+  (decoding W).right_eq h h'
 
 public theorem mid_eq (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₂ ∼ t₃ ∈[ℓ'] τ') : τ = τ' :=
-  left_eq h.symm h'
+  (decoding W).mid_eq h h'
 
 public theorem trans (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₂ ∼ t₃ ∈[ℓ'] τ') :
     ⊨[W] t₁ ∼ t₃ ∈[max ℓ ℓ'] τ :=
   DecodeAt.trans (h.cumul (le_max_left ℓ ℓ')) (h'.cumul (le_max_right ℓ ℓ'))
 
 @[expose]
-public def per (W : World) (t₁ t₂ : D∞) : PER D∞ where
-  rel x y := ∃ ℓ τ, (⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) ∧ x ~ y ∈ₚ τ
-  sym := ⟨fun _ _ ⟨ℓ, τ, h, r⟩ => ⟨ℓ, τ, h, τ.symm r⟩⟩
-  tra := ⟨fun _ _ _ ⟨ℓ, τ, h, r⟩ ⟨_, _, h', r'⟩ => by
-    obtain rfl := left_eq h h'
-    exact ⟨ℓ, τ, h, τ.trans r r'⟩⟩
+public def per (W : World) (t₁ t₂ : D∞) : PER D∞ :=
+  (decoding W).per t₁ t₂
 
-public theorem per_eq (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : per W t₁ t₂ = τ := by
-  ext x y
-  constructor
-  · rintro ⟨_, _, h', r⟩
-    rwa [left_eq h h']
-  · intro r
-    exact ⟨ℓ, τ, h, r⟩
+public theorem per_eq (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : per W t₁ t₂ = τ :=
+  (decoding W).per_eq h
 
 public theorem per_left (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₁ ∼ t₂' ∈[ℓ'] τ') :
-    per W t₁ t₂ = per W t₁ t₂' := by
-  rw [per_eq h, per_eq h', left_eq h h']
+    per W t₁ t₂ = per W t₁ t₂' :=
+  (decoding W).per_left h h'
 
 public theorem per_right (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) (h' : ⊨[W] t₁' ∼ t₂ ∈[ℓ'] τ') :
-    per W t₁ t₂ = per W t₁' t₂ := by
-  rw [per_eq h, per_eq h', right_eq h h']
+    per W t₁ t₂ = per W t₁' t₂ :=
+  (decoding W).per_right h h'
 
 public theorem univ (ℓ : Nat) : ⊨[W] Dinf.univ ℓ ∼ Dinf.univ ℓ ∈[ℓ + 1] Universe W ℓ :=
   DecodeAt.univ (Nat.lt_succ_self ℓ)
@@ -299,16 +296,16 @@ end Decode
 
 public theorem Universe.cumul (h : t₁ ~ t₂ ∈ₚ Universe W ℓ) (hle : ℓ ≤ ℓ') :
     t₁ ~ t₂ ∈ₚ Universe W ℓ' := by
-  obtain ⟨τ, d⟩ := Universe.rel_iff.mp h
-  exact Universe.rel_iff.mpr ⟨τ, d.cumul hle⟩
+  obtain ⟨τ, d⟩ := univRel_iff.mp h
+  exact univRel_iff.mpr ⟨τ, d.cumul hle⟩
 
 public theorem Universe.agree (h : World.Agree ℓ W W') : Universe W ℓ = Universe W' ℓ := by
   induction ℓ using Nat.strong_induction_on generalizing W W' with
   | _ ℓ ih =>
     have le : ∀ V V', World.Agree ℓ V V' → Universe V ℓ ≤ Universe V' ℓ := by
       intro V V' h _ _ r
-      obtain ⟨τ, d⟩ := Universe.rel_iff.mp r
-      refine Universe.rel_iff.mpr ⟨τ, d.transport (fun ℓ' lt _ => ?_) ?_⟩
+      obtain ⟨τ, d⟩ := univRel_iff.mp r
+      refine univRel_iff.mpr ⟨τ, d.transport (fun ℓ' lt _ => ?_) ?_⟩
       · exact ih ℓ' lt (h.mono lt.le)
       · exact (le_of_eq h).trans V'.upTo_le
     exact le_antisymm (le W W' h) (le W' W h.symm)
@@ -330,8 +327,11 @@ end Decode
 public def PER.Good (R : PER D∞) : Prop := Dinf.ne ~ Dinf.ne ∈ₚ R ∧ ∀ x y, x ~ y ∈ₚ R → x ≠ ⊥
 
 @[expose]
+public def GoodFam (X : A →ₚ PER D∞) : Prop := ∀ i, i ~ i ∈ₚ A → (X i).Good
+
+@[expose]
 public def World.Good (W : World) : Prop :=
-  ∀ c l A F, W c = some ⟨l, A, F⟩ → ∀ i, i ~ i ∈ₚ A → (F i).Good
+  ∀ c l A F, W c = some ⟨l, A, F⟩ → GoodFam F
 
 public theorem PER.Good.ne_bot_right (h : R.Good) (r : x ~ y ∈ₚ R) : y ≠ ⊥ :=
   h.2 y x (R.symm r)
@@ -365,8 +365,8 @@ theorem DecodeAt.good {U : (ℓ' : Nat) → ℓ' < ℓ → PER D∞} (hW : W.Goo
   | ne => exact ⟨⟨rfl, rfl⟩, fun p q ⟨hp, _⟩ => hp ▸ by simp⟩
 
 public theorem Universe.good (W : World) (ℓ : Nat) : (Universe W ℓ).Good :=
-  ⟨Universe.rel_iff.mpr ⟨_, Decode.ne⟩,
-    fun _ _ h => (Universe.rel_iff.mp h).choose_spec.left_ne_bot⟩
+  ⟨univRel_iff.mpr ⟨_, Decode.ne⟩,
+    fun _ _ h => (univRel_iff.mp h).choose_spec.left_ne_bot⟩
 
 public theorem Decode.good (hW : W.Good) (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : τ.Good :=
   DecodeAt.good hW (fun ℓ' _ => Universe.good W ℓ') h
@@ -383,29 +383,57 @@ public theorem Decode.left_ne_bot (h : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : t₁ 
 
 @[expose]
 public def Decodes (W : World) (A : PER D∞) (U₁ U₂ : D∞ → D∞) : Prop :=
-  ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ∃ ℓ τ, ⊨[W] U₁ a₁ ∼ U₂ a₂ ∈[ℓ] τ
+  (Decode.decoding W).Decodes A U₁ U₂
 
 @[expose]
-public noncomputable def Decodes.fam (h : Decodes W A U₁ U₂) : A →ₚ PER D∞ where
-  toFun a := Decode.per W (U₁ a) (U₂ a)
-  respCarrier _ _ _ := rfl
-  respRelation _ _ r := by
-    obtain ⟨_, _, d₁⟩ := h _ _ (A.refl_left r)
-    obtain ⟨_, _, d⟩ := h _ _ r
-    obtain ⟨_, _, d₂⟩ := h _ _ (A.refl_right r)
-    exact (Decode.per_left d₁ d).trans (Decode.per_right d d₂)
+public def Decodes.fam (h : Decodes W A U₁ U₂) : A →ₚ PER D∞ :=
+  Decoding.Decodes.fam h
 
 public theorem Decodes.fib_eq (h : Decodes W A U₁ U₂) (r : a₁ ~ a₂ ∈ₚ A)
-    (d : ⊨[W] U₁ a₁ ∼ U₂ a₂ ∈[ℓ] τ) : h.fam a₁ = τ := by
-  obtain ⟨_, _, d'⟩ := h _ _ (A.refl_left r)
-  exact (Decode.per_left d' d).trans (Decode.per_eq d)
+    (d : ⊨[W] U₁ a₁ ∼ U₂ a₂ ∈[ℓ] τ) : h.fam a₁ = τ :=
+  Decoding.Decodes.fib_eq h r d
 
 public theorem Decodes.shift (h : Decodes W A U₁ U₂) (r : a₁ ~ a₂ ∈ₚ A) (r' : a₁ ~ a₂' ∈ₚ A)
-    (r₀ : a₀ ~ a₂' ∈ₚ A) : Decode.per W (U₁ a₁) (U₂ a₂) = Decode.per W (U₁ a₀) (U₂ a₂') := by
-  obtain ⟨_, _, d⟩ := h _ _ r
-  obtain ⟨_, _, d'⟩ := h _ _ r'
-  obtain ⟨_, _, d₀⟩ := h _ _ r₀
-  rw [Decode.per_left d d', Decode.per_right d' d₀]
+    (r₀ : a₀ ~ a₂' ∈ₚ A) : Decode.per W (U₁ a₁) (U₂ a₂) = Decode.per W (U₁ a₀) (U₂ a₂') :=
+  Decoding.Decodes.shift h r r' r₀
+
+@[expose]
+public def recFam {I : PER D∞} (Fx : I →ₚ PER D∞) (W : World) (o : ι)
+    (P r : ι → D∞ → D∞ → D∞)
+    (hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
+      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R) :
+    I →ₚ PER D∞ :=
+  (Decode.decoding W).recFam Fx o P r hP
+
+@[simp]
+public theorem mem_recFam {I : PER D∞} {Fx : I →ₚ PER D∞} {W : World} {o : ι}
+    {P r : ι → D∞ → D∞ → D∞}
+    {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
+      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R} {i v v' : D∞} :
+    v ~ v' ∈ₚ recFam Fx W o P r hP i ↔
+      (v ~ v' ∈ₚ Fx i) ∧ ∀ a b i₀ i₁, i ~ i₀ ∈ₚ I → i ~ i₁ ∈ₚ I →
+        r a i₀ v ~ r b i₁ v' ∈ₚ Decode.per W (P a i₀ v) (P b i₁ v') :=
+  Iff.rfl
+
+public theorem recFam_le {I : PER D∞} {Fx : I →ₚ PER D∞} {W : World} {o : ι}
+    {P r : ι → D∞ → D∞ → D∞}
+    {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
+      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R} :
+    recFam Fx W o P r hP ≤ Fx :=
+  (Decode.decoding W).recFam_le
+
+public theorem recFam_good {I : PER D∞} {Fx : I →ₚ PER D∞} {W : World} {o : ι}
+    {P r : ι → D∞ → D∞ → D∞}
+    {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
+      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R}
+    (hW : W.Good) (hF : GoodFam Fx) (hr : ∀ a i, r a i Dinf.ne = Dinf.ne) :
+    GoodFam (recFam Fx W o P r hP) := by
+  intro i hi
+  refine ⟨mem_recFam.mpr ⟨(hF i hi).1, fun a b i₀ i₁ h₀ h₁ => ?_⟩,
+    fun x y h => (hF i hi).2 x y (mem_recFam.mp h).1⟩
+  obtain ⟨_, _, d⟩ := hP a b i₀ i₁ _ _ (I.trans (I.symm h₀) h₁) (Fx.congr h₀ ▸ (hF i hi).1)
+  rw [hr, hr, Decode.per_eq d]
+  exact d.ne_mem hW
 
 public theorem DecodeAt.seq_both (hx : x ≠ ⊥ ∧ x' ≠ ⊥) (h : DecodeAt ℓ U W y y' τ) :
     DecodeAt ℓ U W (x ⨾ y) (x' ⨾ y') τ := by
@@ -416,9 +444,5 @@ public theorem Decode.unseq_left (h : ⊨[W] x ⨾ y ∼ z ∈[ℓ] R) : ⊨[W] 
 
 public theorem Decode.unseq_right (h : ⊨[W] z ∼ x ⨾ y ∈[ℓ] R) : ⊨[W] z ∼ y ∈[ℓ] R := by
   rwa [Dinf.seq_of_ne_bot (Dinf.seq_ne_bot h.left_ne_bot.2).1] at h
-
-public theorem Decode.per_ne_bot (hW : W.Good) (r : x ~ y ∈ₚ Decode.per W t₁ t₂) : x ≠ ⊥ := by
-  obtain ⟨_, _, d, r⟩ := r
-  exact (d.ne_bot hW r).1
 
 end Normalization

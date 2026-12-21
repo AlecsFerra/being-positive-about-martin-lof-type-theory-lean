@@ -22,12 +22,19 @@ private theorem DefEq.app_weaken_zero {Δ : Sig s} {Γ : Ctx s n} {A t : Tm s n}
   have h := DefEq.app (ht.weaken (υ := A)) (DefEq.var LookupCtx.here)
   rwa [Tm.rename_succ_lift_subst1_zero] at h
 
-private theorem DefEq.weaken_pi_arr {Δ : Sig s} {Γ : Ctx s n} {A B τ t : Tm s n}
-    (ht : Δ ∣ Γ ⊢ t ∶ Π̶ A (⇡ B)) :
-    Δ ∣ Γ ∷ τ ⊢ ⇡ t ∶ Π̶ (⇡ A) (⇡ ⇡ B) := by
+private theorem DefEq.app_weaken_pi_arr {Δ : Sig s} {Γ : Ctx s n} {A B τ t : Tm s n}
+    {u₁ u₂ : Tm s (n + 1)}
+    (ht : Δ ∣ Γ ⊢ t ∶ Π̶ A (⇡ B)) (hu : Δ ∣ Γ ∷ τ ⊢ u₁ ≡ u₂ ∶ ⇡ A) :
+    Δ ∣ Γ ∷ τ ⊢ ⇡ t u₁ ≡ ⇡ t u₂ ∶ ⇡ B := by
   have h := ht.weaken (υ := τ)
   change Δ ∣ Γ ∷ τ ⊢ ⇡ t ∶ Π̶ (⇡ A) ((⇡ B).rename Ren.succ.lift) at h
-  rwa [Tm.weaken_rename] at h
+  rw [Tm.weaken_rename] at h
+  have happ := DefEq.app h hu
+  rwa [Tm.weaken_subst1] at happ
+
+private theorem DefEq.var_here {Δ : Sig s} {Γ : Ctx s n} {τ : Tm s n} {υ : Tm s (n + 1)}
+    (h : ⇡ τ = υ := by simp) : Δ ∣ Γ ∷ τ ⊢ # 0 ∶ υ :=
+  h ▸ DefEq.var LookupCtx.here
 
 private theorem DefEq.lamβ_weaken_zero {Δ : Sig s} {Γ : Ctx s n} {A : Tm s n} {M B : Tm s (n + 1)}
     (hM : Δ ∣ Γ ∷ A ⊢ M ∶ B) :
@@ -42,16 +49,10 @@ private theorem DefEq.lamβ_weaken_app {Δ : Sig s} {Γ : Ctx s n} {A D : Tm s n
   have h := DefEq.lamβ (hM.rename (Ren.WellTyped.lift (r := Ren.succ) LookupCtx.there)) hu
   rwa [Tm.rename_succ_lift_subst1, Tm.rename_succ_lift_subst1] at h
 
-private theorem DefEq.var_here_snoc {Δ : Sig s} {Γ' : Ctx s n} {σ : Subst m n s}
-    {B : Tm s (m + 1)} {F : Tm s n} :
-    Δ ∣ Γ' ∷ B.subst (σ.snoc F) ⊢ # 0 ∶ B.subst (σ.weaken.snoc (⇡ F)) := by
-  rw [← Tm.subst_snoc_weaken]
-  exact DefEq.var LookupCtx.here
-
 end Helpers
 
 -- ============================================================================
--- Section 2: Closure of WfBody under X-Free Substitution and Renaming
+-- Section 2: Closure of WfBody under X-Free Substitution
 -- ============================================================================
 
 section WfBodySubst
@@ -81,26 +82,6 @@ public theorem WfBody.subst {Δ : Sig s} {I : Tm s 0} {ℓ : Nat} {p : Polarity}
   | sigmaProd _ _ ih₁ ih₂ =>
     simp only [Tm.subst, Tm.weaken_subst]
     exact WfBody.sigmaProd (ih₁ hσ) (ih₂ hσ)
-
-public theorem WfBody.rename {Δ : Sig s} {I : Tm s 0} {ℓ : Nat} {p : Polarity}
-    {Γ : Ctx s m} {Γ' : Ctx s n} {r : Ren m n} {B : Tm s (m + 1)}
-    (hB : WfBody Δ I ℓ p Γ B) (hr : Ren.WellTyped r Γ Γ') :
-    WfBody Δ I ℓ p Γ' (B.rename r.liftLast) := by
-  rw [Tm.rename_eq_subst, Subst.ren_liftLast]
-  exact hB.subst (Subst.WellTyped.ofRen hr)
-
-public theorem WfBody.weaken {Δ : Sig s} {I : Tm s 0} {ℓ : Nat} {p : Polarity}
-    {Γ : Ctx s m} {τ : Tm s m} {B : Tm s (m + 1)}
-    (hB : WfBody Δ I ℓ p Γ B) :
-    WfBody Δ I ℓ p (Γ ∷ τ) (⇡ B) := by
-  simpa [Tm.weaken] using hB.rename (Ren.WellTyped.succ (υ := τ))
-
-public theorem WfBody.subst1 {Δ : Sig s} {I : Tm s 0} {ℓ : Nat} {p : Polarity}
-    {Γ : Ctx s m} {A u : Tm s m} {B : Tm s (m + 2)}
-    (hB : WfBody Δ I ℓ p (Γ ∷ A) B) (hu : Δ ∣ Γ ⊢ u ∶ A) :
-    WfBody Δ I ℓ p Γ (B [/ u.rename Ren.castSucc ]) := by
-  rw [Tm.subst1, ← Subst.liftLast_single]
-  exact hB.subst (Subst.WellTyped.single hu)
 
 end WfBodySubst
 
@@ -241,23 +222,23 @@ public theorem FamMap.WellTyped.comp {Δ : Sig s} {I : Tm s 0} {F_X F_Y F_Z : Tm
     rwa [Tm.ofClosed_weaken, Tm.ofClosed_weaken] at hv
   exact hg.weaken.weaken.apply h1 hf
 
-private theorem act_eq_of_not_hasVar {Δ : Sig s} {Γ' : Ctx s n} {σ : Subst m n s}
-    {B : Tm s (m + 1)} {F₁ F₂ t : Tm s n} {p : Polarity} {f₁ f₂ : FamMap s n}
-    (hvar : B.hasVar (Fin.last m) = false)
+private theorem act_eq_of_strengthenLast? {Δ : Sig s} {Γ' : Ctx s n} {σ : Subst m n s}
+    {B : Tm s (m + 1)} {B₀ : Tm s m} {F₁ F₂ t : Tm s n} {p : Polarity} {f₁ f₂ : FamMap s n}
+    (h : B.strengthenLast? = some B₀)
     (ht : Δ ∣ Γ' ⊢ t ∶ B.subst (σ.snoc F₁)) :
     Δ ∣ Γ' ⊢ B.act p σ f₁ t ≡ B.act p σ f₂ t ∶ B.subst (σ.snoc F₂) := by
-  rw [Tm.act_of_not_hasVar _ _ _ _ _ hvar, Tm.act_of_not_hasVar _ _ _ _ _ hvar,
-    Tm.subst_snoc_congr_of_not_hasVar hvar (F₂ := F₁)]
-  exact ht
+  rw [Tm.act_of_strengthenLast? h, Tm.act_of_strengthenLast? h,
+    Tm.subst_snoc_of_strengthenLast? h]
+  rwa [Tm.subst_snoc_of_strengthenLast? h] at ht
 
-private theorem act_comp_of_not_hasVar {Δ : Sig s} {Γ' : Ctx s n} {σ : Subst m n s}
-    {B : Tm s (m + 1)} {F₁ F₂ t : Tm s n} {p : Polarity} {f₁ f₂ f₃ : FamMap s n}
-    (hvar : B.hasVar (Fin.last m) = false)
+private theorem act_comp_of_strengthenLast? {Δ : Sig s} {Γ' : Ctx s n} {σ : Subst m n s}
+    {B : Tm s (m + 1)} {B₀ : Tm s m} {F₁ F₂ t : Tm s n} {p : Polarity} {f₁ f₂ f₃ : FamMap s n}
+    (h : B.strengthenLast? = some B₀)
     (ht : Δ ∣ Γ' ⊢ t ∶ B.subst (σ.snoc F₁)) :
     Δ ∣ Γ' ⊢ B.act p σ f₂ (B.act p σ f₁ t) ≡ B.act p σ f₃ t ∶ B.subst (σ.snoc F₂) := by
-  rw [Tm.act_of_not_hasVar _ _ _ _ _ hvar, Tm.act_of_not_hasVar _ _ _ _ _ hvar,
-    Tm.act_of_not_hasVar _ _ _ _ _ hvar, Tm.subst_snoc_congr_of_not_hasVar hvar (F₂ := F₁)]
-  exact ht
+  rw [Tm.act_of_strengthenLast? h, Tm.act_of_strengthenLast? h,
+    Tm.act_of_strengthenLast? h, Tm.subst_snoc_of_strengthenLast? h]
+  rwa [Tm.subst_snoc_of_strengthenLast? h] at ht
 
 private theorem act_arg_congr_of {Δ : Sig s} {I : Tm s 0} {ℓ k₁ k₂ : Nat} {p : Polarity}
     {Γ : Ctx s m} {Γ' : Ctx s n} {σ : Subst m n s} {B : Tm s (m + 1)}
@@ -267,13 +248,16 @@ private theorem act_arg_congr_of {Δ : Sig s} {I : Tm s 0} {ℓ k₁ k₂ : Nat}
     (hFX : Δ ∣ Γ' ⊢ F_X ∶ Π̶ I.ofClosed (𝓤 k₁))
     (hFY : Δ ∣ Γ' ⊢ F_Y ∶ Π̶ I.ofClosed (𝓤 k₂))
     (hact : Δ ∣ Γ' ∷ B.subst (σ.snoc (p.select F_X F_Y))
-      ⊢ B.act p σ.weaken f.weaken # 0 ∶ ⇡ (B.subst (σ.snoc (p.select F_Y F_X))))
+      ⊢ B.act p σ.weaken f.weaken # 0 ∶ B.subst (σ.weaken.snoc (p.select (⇡ F_Y) (⇡ F_X))))
     (ht : Δ ∣ Γ' ⊢ t₁ ≡ t₂ ∶ B.subst (σ.snoc (p.select F_X F_Y))) :
     Δ ∣ Γ' ⊢ B.act p σ f t₁ ≡ B.act p σ f t₂ ∶ B.subst (σ.snoc (p.select F_Y F_X)) := by
   have hDom := hB.formation_select (q := p) hk₁ hk₂ hσ hFX hFY
   have hCod := (hB.formation_select (q := p) hk₂ hk₁ hσ hFY hFX).weaken
     (υ := B.subst (σ.snoc (p.select F_X F_Y)))
-  simpa [Tm.subst1, Tm.act_subst] using DefEq.subst1_congr hDom hCod hact ht
+  have hact' : Δ ∣ Γ' ∷ B.subst (σ.snoc (p.select F_X F_Y))
+      ⊢ B.act p σ.weaken f.weaken # 0 ∶ ⇡ (B.subst (σ.snoc (p.select F_Y F_X))) := by
+    simpa using hact
+  simpa [Tm.subst1] using DefEq.subst1_congr hDom hCod hact' ht
 
 public theorem WfBody.act_map_congr {Δ : Sig s} {I : Tm s 0} {ℓ k₁ k₂ : Nat} {p : Polarity}
     {Γ : Ctx s m} {Γ' : Ctx s n} {σ : Subst m n s} {B : Tm s (m + 1)}
@@ -287,100 +271,74 @@ public theorem WfBody.act_map_congr {Δ : Sig s} {I : Tm s 0} {ℓ k₁ k₂ : N
     (ht : Δ ∣ Γ' ⊢ t ∶ B.subst (σ.snoc (p.select F_X F_Y))) :
     Δ ∣ Γ' ⊢ B.act p σ f₁ t ≡ B.act p σ f₂ t ∶ B.subst (σ.snoc (p.select F_Y F_X)) := by
   induction hB generalizing n with
-  | const hA =>
-    exact act_eq_of_not_hasVar (Tm.hasVar_castSucc _) ht
+  | const _ =>
+    exact act_eq_of_strengthenLast? (Tm.strengthenLast?_rename_castSucc _) ht
   | recur ha =>
-    simp only [Polarity.select, Tm.subst, Subst.snoc_last, Tm.rename_castSucc_subst_snoc] at ht ⊢
+    simp only [Polarity.select_pos, Tm.subst, Subst.snoc_last, Tm.rename_castSucc_subst_snoc] at ht ⊢
     simp only [Tm.act_app_var, beq_self_eq_true, ↓reduceIte, Tm.strengthenLast?_rename_castSucc]
     have ha' := ha.subst hσ
     rw [Tm.ofClosed_subst] at ha'
     exact heq.apply ha' ht
   | @piDep _ p _ A B hA hB ih =>
-    cases hvar : (Π̶ (A.rename Ren.castSucc) B).hasVar (Fin.last _) with
-    | false => exact act_eq_of_not_hasVar hvar ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_pi, hvar, ↓reduceIte, Tm.act_rename_castSucc]
-      simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift] at ht ⊢
+    cases hstr : (Π̶ (A.rename Ren.castSucc) B).strengthenLast? with
+    | some _ => exact act_eq_of_strengthenLast? hstr ht
+    | none =>
+      simp only [Tm.act_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none, ↓reduceIte,
+        Tm.act_rename_castSucc]
+      simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift,
+        Polarity.select_weaken] at ht ⊢
       have hA' := hA.subst hσ
       have hFX' := hFX.weaken_fam (τ := A.subst σ)
       have hFY' := hFY.weaken_fam (τ := A.subst σ)
       have hCod := hB.formation_select (q := p) hk₂ hk₁ hσ.lift hFY' hFX'
-      rw [← Polarity.select_weaken] at hCod
-      have happ : Δ ∣ Γ' ∷ A.subst σ ⊢ ⇡ t # 0 ∶ B.subst (σ.lift.snoc (p.select (⇡ F_X) (⇡ F_Y))) := by
-        rw [← Polarity.select_weaken]
-        exact DefEq.app_weaken_zero ht
-      have hbody := ih hσ.lift hFX' hFY' heq.weaken happ
-      rw [← Polarity.select_weaken] at hbody
+      have hbody := ih hσ.lift hFX' hFY' heq.weaken (DefEq.app_weaken_zero ht)
       exact DefEq.lam hCod hA' hbody
   | @sigmaDep _ p _ A B hA hB ih =>
-    cases hvar : (Σ̶ (A.rename Ren.castSucc) B).hasVar (Fin.last _) with
-    | false => exact act_eq_of_not_hasVar hvar ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_sigma, hvar, ↓reduceIte, Tm.act_rename_castSucc]
-      simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift] at ht ⊢
+    cases hstr : (Σ̶ (A.rename Ren.castSucc) B).strengthenLast? with
+    | some _ => exact act_eq_of_strengthenLast? hstr ht
+    | none =>
+      simp only [Tm.act_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, Tm.act_rename_castSucc]
+      simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift,
+        Polarity.select_weaken] at ht ⊢
       have hA' := hA.subst hσ
       have hCod := hB.formation_select (q := p) hk₂ hk₁ hσ.lift
         (hFY.weaken_fam (τ := A.subst σ)) (hFX.weaken_fam (τ := A.subst σ))
-      rw [← Polarity.select_weaken] at hCod
       have h1 : Δ ∣ Γ' ⊢ pr₁ t ∶ A.subst σ := DefEq.fst ht
       have h2 : Δ ∣ Γ' ⊢ pr₂ t ∶ B.subst ((σ.extend (pr₁ t)).snoc (p.select F_X F_Y)) := by
-        simpa [Tm.subst_snoc_lift_subst1] using DefEq.snd ht
+        simpa using DefEq.snd ht
       have hbody := ih (hσ.extend h1) hFX hFY heq h2
-      rw [← Tm.subst_snoc_lift_subst1] at hbody
-      exact DefEq.pair hA' hCod h1 hbody
+      exact DefEq.pair hA' hCod h1 (by simpa using hbody)
   | @piArr _ p _ B₁ B₂ h₁ h₂ ih₁ ih₂ =>
-    cases hvar : (Π̶ B₁ (⇡ B₂)).hasVar (Fin.last _) with
-    | false => exact act_eq_of_not_hasVar hvar ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_pi, hvar, ↓reduceIte, Tm.act_weaken_lift]
-      simp only [Tm.subst, Tm.weaken_subst] at ht ⊢
+    cases hstr : (Π̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ => exact act_eq_of_strengthenLast? hstr ht
+    | none =>
+      simp only [Tm.act_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none, ↓reduceIte,
+        Tm.act_weaken_lift]
+      simp only [Tm.subst, Tm.weaken_subst] at ht
+      simp only [Tm.subst, Tm.weaken_subst, Tm.subst_snoc_weaken, Polarity.select_weaken]
       let Dom := B₁.subst (σ.snoc (p.select F_Y F_X))
       have hDom := h₁.formation_select (q := p) hk₂ hk₁ hσ hFY hFX
-      have hCod := (h₂.formation_select (q := p) hk₂ hk₁ hσ hFY hFX).weaken (υ := Dom)
       have hFX' := hFX.weaken_fam (τ := Dom)
       have hFY' := hFY.weaken_fam (τ := Dom)
-      have h0 : Δ ∣ Γ' ∷ Dom ⊢ # 0 ∶ B₁.subst (σ.weaken.snoc (p.flip.select (⇡ F_X) (⇡ F_Y))) := by
-        rw [Polarity.select_flip, ← Polarity.select_weaken]
-        exact DefEq.var_here_snoc
-      have harg : Δ ∣ Γ' ∷ Dom ⊢ B₁.act p.flip σ.weaken f₁.weaken # 0
-          ≡ B₁.act p.flip σ.weaken f₂.weaken # 0
-          ∶ ⇡ (B₁.subst (σ.snoc (p.select F_X F_Y))) := by
-        have h := ih₁ hσ.weaken hFX' hFY' heq.weaken h0
-        rwa [Polarity.select_flip, ← Polarity.select_weaken, ← Tm.subst_snoc_weaken] at h
+      have hCod := h₂.formation_select (q := p) hk₂ hk₁ hσ.weaken hFY' hFX'
+      have harg := ih₁ hσ.weaken hFX' hFY' heq.weaken (DefEq.var_here (by simp [Dom]))
       have happ : Δ ∣ Γ' ∷ Dom ⊢ ⇡ t (B₁.act p.flip σ.weaken f₁.weaken # 0)
           ≡ ⇡ t (B₁.act p.flip σ.weaken f₂.weaken # 0)
           ∶ B₂.subst (σ.weaken.snoc (p.select (⇡ F_X) (⇡ F_Y))) := by
-        rw [← Polarity.select_weaken, ← Tm.subst_snoc_weaken]
-        simpa using DefEq.app (DefEq.weaken_pi_arr (τ := Dom) ht) harg
-      have hact₂ : Δ ∣ Γ' ∷ Dom ∷ B₂.subst (σ.weaken.snoc (p.select (⇡ F_X) (⇡ F_Y)))
-          ⊢ B₂.act p σ.weaken.weaken f₁.weaken.weaken # 0
-          ∶ ⇡ (B₂.subst (σ.weaken.snoc (p.select (⇡ F_Y) (⇡ F_X)))) := by
-        have h0' : Δ ∣ Γ' ∷ Dom ∷ B₂.subst (σ.weaken.snoc (p.select (⇡ F_X) (⇡ F_Y)))
-            ⊢ # 0 ∶ B₂.subst (σ.weaken.weaken.snoc (p.select (⇡ ⇡ F_X) (⇡ ⇡ F_Y))) := by
-          simpa only [Polarity.select_weaken] using
-            DefEq.var_here_snoc (Δ := Δ) (Γ' := Γ' ∷ Dom) (σ := σ.weaken) (B := B₂)
-              (F := p.select (⇡ F_X) (⇡ F_Y))
-        have h := ih₂ (Subst.WellTyped.weaken hσ.weaken) hFX'.weaken_fam hFY'.weaken_fam
-          heq.wf_left.weaken.weaken h0'
-        rwa [Tm.subst_snoc_weaken, Polarity.select_weaken]
+        simpa using DefEq.app_weaken_pi_arr ht (by simpa using harg)
+      have hact₂ := ih₂ (Subst.WellTyped.weaken hσ.weaken) hFX'.weaken_fam hFY'.weaken_fam
+        heq.wf_left.weaken.weaken
+        (DefEq.var_here (τ := B₂.subst (σ.weaken.snoc (p.select (⇡ F_X) (⇡ F_Y)))))
       have hstep1 := act_arg_congr_of h₂ hk₁ hk₂ hσ.weaken hFX' hFY' hact₂ happ
       have hstep2 := ih₂ hσ.weaken hFX' hFY' heq.weaken happ.wf_right
-      have hbody : Δ ∣ Γ' ∷ Dom ⊢
-          B₂.act p σ.weaken f₁.weaken (⇡ t (B₁.act p.flip σ.weaken f₁.weaken # 0))
-          ≡ B₂.act p σ.weaken f₂.weaken (⇡ t (B₁.act p.flip σ.weaken f₂.weaken # 0))
-          ∶ ⇡ (B₂.subst (σ.snoc (p.select F_Y F_X))) := by
-        have h := hstep1.trans hstep2
-        rwa [← Polarity.select_weaken, ← Tm.subst_snoc_weaken] at h
-      exact DefEq.lam hCod hDom hbody
+      exact DefEq.lam hCod hDom (hstep1.trans hstep2)
   | @sigmaProd _ p _ B₁ B₂ h₁ h₂ ih₁ ih₂ =>
-    cases hvar : (Σ̶ B₁ (⇡ B₂)).hasVar (Fin.last _) with
-    | false => exact act_eq_of_not_hasVar hvar ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_sigma, hvar, ↓reduceIte, Tm.act_weaken_extend]
+    cases hstr : (Σ̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ => exact act_eq_of_strengthenLast? hstr ht
+    | none =>
+      simp only [Tm.act_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, Tm.act_weaken_extend]
       simp only [Tm.subst, Tm.weaken_subst] at ht ⊢
       have hDom := h₁.formation_select (q := p) hk₂ hk₁ hσ hFY hFX
       have hCod := (h₂.formation_select (q := p) hk₂ hk₁ hσ hFY hFX).weaken
@@ -412,28 +370,9 @@ public theorem WfBody.act_arg_congr {Δ : Sig s} {I : Tm s 0} {ℓ k₁ k₂ : N
     (hFY : Δ ∣ Γ' ⊢ F_Y ∶ Π̶ I.ofClosed (𝓤 k₂))
     (hf : FamMap.WellTyped Δ I F_X F_Y Γ' f)
     (ht : Δ ∣ Γ' ⊢ t₁ ≡ t₂ ∶ B.subst (σ.snoc (p.select F_X F_Y))) :
-    Δ ∣ Γ' ⊢ B.act p σ f t₁ ≡ B.act p σ f t₂ ∶ B.subst (σ.snoc (p.select F_Y F_X)) := by
-  have h0 : Δ ∣ Γ' ∷ B.subst (σ.snoc (p.select F_X F_Y))
-      ⊢ # 0 ∶ B.subst (σ.weaken.snoc (p.select (⇡ F_X) (⇡ F_Y))) := by
-    rw [← Polarity.select_weaken]
-    exact DefEq.var_here_snoc
-  have hact := hB.act_typed hk₁ hk₂ hσ.weaken hFX.weaken_fam hFY.weaken_fam hf.weaken h0
-  rw [← Polarity.select_weaken, ← Tm.subst_snoc_weaken] at hact
-  exact act_arg_congr_of hB hk₁ hk₂ hσ hFX hFY hact ht
-
-public theorem WfBody.act_congr {Δ : Sig s} {I : Tm s 0} {ℓ k₁ k₂ : Nat} {p : Polarity}
-    {Γ : Ctx s m} {Γ' : Ctx s n} {σ : Subst m n s} {B : Tm s (m + 1)}
-    {F_X F_Y t₁ t₂ : Tm s n} {f₁ f₂ : FamMap s n}
-    (hB : WfBody Δ I ℓ p Γ B)
-    (hk₁ : ℓ ≤ k₁) (hk₂ : ℓ ≤ k₂)
-    (hσ : Subst.WellTyped Δ σ Γ Γ')
-    (hFX : Δ ∣ Γ' ⊢ F_X ∶ Π̶ I.ofClosed (𝓤 k₁))
-    (hFY : Δ ∣ Γ' ⊢ F_Y ∶ Π̶ I.ofClosed (𝓤 k₂))
-    (heq : FamMap.EqOn Δ I F_X F_Y Γ' f₁ f₂)
-    (ht : Δ ∣ Γ' ⊢ t₁ ≡ t₂ ∶ B.subst (σ.snoc (p.select F_X F_Y))) :
-    Δ ∣ Γ' ⊢ B.act p σ f₁ t₁ ≡ B.act p σ f₂ t₂ ∶ B.subst (σ.snoc (p.select F_Y F_X)) :=
-  (hB.act_arg_congr hk₁ hk₂ hσ hFX hFY heq.wf_left ht).trans
-    (hB.act_map_congr hk₁ hk₂ hσ hFX hFY heq ht.wf_right)
+    Δ ∣ Γ' ⊢ B.act p σ f t₁ ≡ B.act p σ f t₂ ∶ B.subst (σ.snoc (p.select F_Y F_X)) :=
+  act_arg_congr_of hB hk₁ hk₂ hσ hFX hFY
+    (hB.act_typed hk₁ hk₂ hσ.weaken hFX.weaken_fam hFY.weaken_fam hf.weaken DefEq.var_here) ht
 
 public theorem WfBody.act_id {Δ : Sig s} {I : Tm s 0} {ℓ k : Nat} {p : Polarity}
     {Γ : Ctx s m} {Γ' : Ctx s n} {σ : Subst m n s} {B : Tm s (m + 1)}
@@ -452,13 +391,13 @@ public theorem WfBody.act_id {Δ : Sig s} {I : Tm s 0} {ℓ k : Nat} {p : Polari
       FamMap.apply]
     exact ht
   | @piDep _ p _ A B hA hB ih =>
-    cases hvar : (Π̶ (A.rename Ren.castSucc) B).hasVar (Fin.last _) with
-    | false =>
-      rw [Tm.act_of_not_hasVar _ _ _ _ _ hvar]
+    cases hstr : (Π̶ (A.rename Ren.castSucc) B).strengthenLast? with
+    | some _ =>
+      rw [Tm.act_of_strengthenLast? hstr]
       exact ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_pi, hvar, ↓reduceIte, Tm.act_rename_castSucc, FamMap.weaken]
+    | none =>
+      simp only [Tm.act_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none, ↓reduceIte,
+        Tm.act_rename_castSucc, FamMap.weaken]
       simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift] at ht ⊢
       have hA' := hA.subst hσ
       have hF' := hF.weaken_fam (τ := A.subst σ)
@@ -466,13 +405,13 @@ public theorem WfBody.act_id {Δ : Sig s} {I : Tm s 0} {ℓ k : Nat} {p : Polari
       have hbody := ih hσ.lift hF' (DefEq.app_weaken_zero ht)
       exact (DefEq.lam hCod hA' hbody).trans (DefEq.lamη ht).symm
   | @sigmaDep _ p _ A B hA hB ih =>
-    cases hvar : (Σ̶ (A.rename Ren.castSucc) B).hasVar (Fin.last _) with
-    | false =>
-      rw [Tm.act_of_not_hasVar _ _ _ _ _ hvar]
+    cases hstr : (Σ̶ (A.rename Ren.castSucc) B).strengthenLast? with
+    | some _ =>
+      rw [Tm.act_of_strengthenLast? hstr]
       exact ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_sigma, hvar, ↓reduceIte, Tm.act_rename_castSucc]
+    | none =>
+      simp only [Tm.act_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, Tm.act_rename_castSucc]
       simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift] at ht ⊢
       have hA' := hA.subst hσ
       have hCod := hB.formation hk hσ.lift (hF.weaken_fam (τ := A.subst σ))
@@ -483,39 +422,33 @@ public theorem WfBody.act_id {Δ : Sig s} {I : Tm s 0} {ℓ k : Nat} {p : Polari
       rw [← Tm.subst_snoc_lift_subst1] at hbody
       exact (DefEq.pair hA' hCod h1 hbody).trans (DefEq.pairη ht).symm
   | @piArr _ p _ B₁ B₂ h₁ h₂ ih₁ ih₂ =>
-    cases hvar : (Π̶ B₁ (⇡ B₂)).hasVar (Fin.last _) with
-    | false =>
-      rw [Tm.act_of_not_hasVar _ _ _ _ _ hvar]
+    cases hstr : (Π̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ =>
+      rw [Tm.act_of_strengthenLast? hstr]
       exact ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_pi, hvar, ↓reduceIte, Tm.act_weaken_lift, FamMap.weaken]
-      simp only [Tm.subst, Tm.weaken_subst] at ht ⊢
+    | none =>
+      simp only [Tm.act_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none, ↓reduceIte,
+        Tm.act_weaken_lift, FamMap.weaken]
+      simp only [Tm.subst, Tm.weaken_subst] at ht
+      simp only [Tm.subst, Tm.weaken_subst, Tm.subst_snoc_weaken]
       let Dom := B₁.subst (σ.snoc F)
       have hDom := h₁.formation hk hσ hF
-      have hCod := (h₂.formation hk hσ hF).weaken (υ := Dom)
       have hF' := hF.weaken_fam (τ := Dom)
-      have harg : Δ ∣ Γ' ∷ Dom ⊢ B₁.act p.flip σ.weaken .id # 0 ≡ # 0 ∶ ⇡ Dom := by
-        have h := ih₁ hσ.weaken hF' DefEq.var_here_snoc
-        rwa [← Tm.subst_snoc_weaken] at h
+      have hCod := h₂.formation hk hσ.weaken hF'
+      have harg := ih₁ hσ.weaken hF' (DefEq.var_here (by simp [Dom]))
       have happ : Δ ∣ Γ' ∷ Dom ⊢ ⇡ t (B₁.act p.flip σ.weaken .id # 0)
           ≡ ⇡ t # 0 ∶ B₂.subst (σ.weaken.snoc (⇡ F)) := by
-        rw [← Tm.subst_snoc_weaken]
-        simpa using DefEq.app (DefEq.weaken_pi_arr (τ := Dom) ht) harg
-      have hbody : Δ ∣ Γ' ∷ Dom ⊢
-          B₂.act p σ.weaken .id (⇡ t (B₁.act p.flip σ.weaken .id # 0))
-          ≡ ⇡ t # 0 ∶ ⇡ (B₂.subst (σ.snoc F)) := by
-        have h := (ih₂ hσ.weaken hF' happ.wf_left).trans happ
-        rwa [← Tm.subst_snoc_weaken] at h
-      exact (DefEq.lam hCod hDom hbody).trans (DefEq.lamη ht).symm
+        simpa using DefEq.app_weaken_pi_arr ht (by simpa using harg)
+      have hbody := (ih₂ hσ.weaken hF' happ.wf_left).trans happ
+      exact (DefEq.lam hCod hDom hbody).trans (DefEq.symm (by simpa using DefEq.lamη ht))
   | @sigmaProd _ p _ B₁ B₂ h₁ h₂ ih₁ ih₂ =>
-    cases hvar : (Σ̶ B₁ (⇡ B₂)).hasVar (Fin.last _) with
-    | false =>
-      rw [Tm.act_of_not_hasVar _ _ _ _ _ hvar]
+    cases hstr : (Σ̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ =>
+      rw [Tm.act_of_strengthenLast? hstr]
       exact ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_sigma, hvar, ↓reduceIte, Tm.act_weaken_extend]
+    | none =>
+      simp only [Tm.act_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, Tm.act_weaken_extend]
       simp only [Tm.subst, Tm.weaken_subst] at ht ⊢
       have hDom := h₁.formation hk hσ hF
       have hCod := (h₂.formation hk hσ hF).weaken (υ := B₁.subst (σ.snoc F))
@@ -574,58 +507,50 @@ public theorem WfBody.act_comp {Δ : Sig s} {I : Tm s 0} {ℓ k₁ k₂ k₃ : N
       ∶ B.subst (σ.snoc (p.select F_Z F_X)) := by
   induction hB generalizing n with
   | const _ =>
-    exact act_comp_of_not_hasVar (Tm.hasVar_castSucc _) ht
+    exact act_comp_of_strengthenLast? (Tm.strengthenLast?_rename_castSucc _) ht
   | recur ha =>
-    simp only [Polarity.select, Tm.subst, Subst.snoc_last, Tm.rename_castSucc_subst_snoc] at ht ⊢
+    simp only [Polarity.select_pos, Tm.subst, Subst.snoc_last, Tm.rename_castSucc_subst_snoc] at ht ⊢
     simp only [Tm.act_app_var, beq_self_eq_true, ↓reduceIte, Tm.strengthenLast?_rename_castSucc,
       FamMap.apply]
     have ha' := ha.subst hσ
     rw [Tm.ofClosed_subst] at ha'
     exact hg.apply ha' (hf.apply ha' ht)
   | @piDep _ p _ A B hA hB ih =>
-    cases hvar : (Π̶ (A.rename Ren.castSucc) B).hasVar (Fin.last _) with
-    | false => exact act_comp_of_not_hasVar hvar ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_pi, hvar, ↓reduceIte, Tm.act_rename_castSucc, Polarity.select_fam_weaken,
-        FamMap.weaken]
-      simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift] at ht ⊢
+    cases hstr : (Π̶ (A.rename Ren.castSucc) B).strengthenLast? with
+    | some _ => exact act_comp_of_strengthenLast? hstr ht
+    | none =>
+      simp only [Tm.act_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none, ↓reduceIte,
+        Tm.act_rename_castSucc, Polarity.select_fam_weaken, FamMap.weaken]
+      simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift,
+        Polarity.select_weaken] at ht ⊢
       have hA' := hA.subst hσ
       have hFX' := hFX.weaken_fam (τ := A.subst σ)
       have hFY' := hFY.weaken_fam (τ := A.subst σ)
       have hFZ' := hFZ.weaken_fam (τ := A.subst σ)
       have hCodOut := hB.formation_select (q := p) hk₃ hk₁ hσ.lift hFZ' hFX'
-      rw [← Polarity.select_weaken] at hCodOut
-      have happ : Δ ∣ Γ' ∷ A.subst σ ⊢ ⇡ t # 0
-          ∶ B.subst (σ.lift.snoc (p.select (⇡ F_X) (⇡ F_Z))) := by
-        rw [← Polarity.select_weaken]
-        exact DefEq.app_weaken_zero ht
-      let M := B.act p σ.lift (p.select f.weaken g.weaken) (⇡ t # 0)
-      have hM : Δ ∣ Γ' ∷ A.subst σ ⊢ M ∶ B.subst (σ.lift.snoc (⇡ F_Y)) :=
-        hB.act_step1_typed hk₁ hk₂ hk₃ hσ.lift hFX' hFY' hFZ' hf.weaken hg.weaken happ
+      have happ := DefEq.app_weaken_zero ht
+      have hM := hB.act_step1_typed hk₁ hk₂ hk₃ hσ.lift hFX' hFY' hFZ' hf.weaken hg.weaken happ
       have hstep1 := hB.act_step2_arg_congr hk₁ hk₂ hk₃ hσ.lift hFX' hFY' hFZ'
         hf.weaken hg.weaken (DefEq.lamβ_weaken_zero hM)
       have hstep2 := ih hσ.lift hFX' hFY' hFZ' hf.weaken hg.weaken happ
-      have hbody := hstep1.trans hstep2
-      rw [← Polarity.select_weaken] at hbody
-      exact DefEq.lam hCodOut hA' hbody
+      exact DefEq.lam hCodOut hA' (hstep1.trans hstep2)
   | @sigmaDep _ p _ A B hA hB ih =>
-    cases hvar : (Σ̶ (A.rename Ren.castSucc) B).hasVar (Fin.last _) with
-    | false => exact act_comp_of_not_hasVar hvar ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_sigma, hvar, ↓reduceIte, Tm.act_rename_castSucc]
-      simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift] at ht ⊢
+    cases hstr : (Σ̶ (A.rename Ren.castSucc) B).strengthenLast? with
+    | some _ => exact act_comp_of_strengthenLast? hstr ht
+    | none =>
+      simp only [Tm.act_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, Tm.act_rename_castSucc]
+      simp only [Tm.subst, Tm.rename_castSucc_subst_snoc, Subst.snoc_lift,
+        Polarity.select_weaken] at ht ⊢
       have hA' := hA.subst hσ
       have hFX' := hFX.weaken_fam (τ := A.subst σ)
       have hFY' := hFY.weaken_fam (τ := A.subst σ)
       have hFZ' := hFZ.weaken_fam (τ := A.subst σ)
       have hCodMid := hB.formation hk₂ hσ.lift hFY'
       have hCodOut := hB.formation_select (q := p) hk₃ hk₁ hσ.lift hFZ' hFX'
-      rw [← Polarity.select_weaken] at hCodOut
       have h1 : Δ ∣ Γ' ⊢ pr₁ t ∶ A.subst σ := DefEq.fst ht
       have h2 : Δ ∣ Γ' ⊢ pr₂ t ∶ B.subst ((σ.extend (pr₁ t)).snoc (p.select F_X F_Z)) := by
-        simpa [Tm.subst_snoc_lift_subst1] using DefEq.snd ht
+        simpa using DefEq.snd ht
       let M := B.act p (σ.extend (pr₁ t)) (p.select f g) (pr₂ t)
       let t₁ := ⸨ pr₁ t , M ⸩
       have hM : Δ ∣ Γ' ⊢ M ∶ (B.subst (σ.lift.snoc (⇡ F_Y))) [/ pr₁ t ] := by
@@ -635,137 +560,97 @@ public theorem WfBody.act_comp {Δ : Sig s} {I : Tm s 0} {ℓ k₁ k₂ k₃ : N
       have hMidEq := DefEq.subst1_congr hA' DefEq.u hCodMid hfst.symm
       have hsnd := (DefEq.sndβ h1 hM).conv hMidEq
       let MidTy := B.subst (σ.lift.snoc (⇡ F_Y))
-      have h0 : Δ ∣ Γ' ∷ A.subst σ ∷ MidTy ⊢ # 0 ∶ B.subst (σ.lift.weaken.snoc (⇡ ⇡ F_Y)) := by
-        rw [← Tm.subst_lift_weaken_snoc]
-        exact DefEq.var LookupCtx.here
-      have hN : Δ ∣ Γ' ∷ A.subst σ ∷ MidTy ⊢
-          B.act p σ.lift.weaken (p.select g f).weaken.weaken # 0
-          ∶ ⇡ (B.subst (σ.lift.snoc (⇡ (p.select F_Z F_X)))) := by
-        rw [Tm.subst_lift_weaken_snoc, Polarity.select_fam_weaken, Polarity.select_fam_weaken]
-        have h := hB.act_step2_arg_congr hk₁ hk₂ hk₃ (Subst.WellTyped.weaken hσ.lift)
-          (hFX'.weaken_fam (τ := MidTy)) (hFY'.weaken_fam (τ := MidTy))
-          (hFZ'.weaken_fam (τ := MidTy)) hf.weaken.weaken hg.weaken.weaken h0
-        rwa [← Polarity.select_weaken, ← Polarity.select_weaken] at h
+      have hN := hB.act_step2_arg_congr hk₁ hk₂ hk₃ (Subst.WellTyped.weaken hσ.lift)
+        (hFX'.weaken_fam (τ := MidTy)) (hFY'.weaken_fam (τ := MidTy))
+        (hFZ'.weaken_fam (τ := MidTy)) hf.weaken.weaken hg.weaken.weaken
+        (DefEq.var_here (by simp [MidTy]))
       have hstep1 : Δ ∣ Γ' ⊢
           B.act p (σ.extend (pr₁ t₁)) (p.select g f) (pr₂ t₁)
           ≡ B.act p (σ.extend (pr₁ t)) (p.select g f) M
-          ∶ (B.subst (σ.lift.snoc (⇡ (p.select F_Z F_X)))) [/ pr₁ t₁ ] := by
-        have h := DefEq.subst2_congr hA' hCodMid hCodOut.weaken hN hfst hsnd
-        rw [Tm.subst2, Tm.subst2, Tm.subst2, Tm.act_subst, Tm.act_subst,
-          Subst.lift_weaken_comp_double, Subst.lift_weaken_comp_double,
-          FamMap.weaken_weaken_subst_double, FamMap.weaken_weaken_subst_double] at h
-        simpa [Subst.double, Tm.subst1, Subst.single] using h
+          ∶ (B.subst (σ.lift.snoc (p.select (⇡ F_Z) (⇡ F_X)))) [/ pr₁ t₁ ] := by
+        have hN' : Δ ∣ Γ' ∷ A.subst σ ∷ MidTy
+            ⊢ B.act p σ.lift.weaken (p.select g.weaken.weaken f.weaken.weaken) # 0
+            ∶ ⇡ (B.subst (σ.lift.snoc (p.select (⇡ F_Z) (⇡ F_X)))) := by
+          simpa using hN
+        have h := DefEq.subst2_congr hA' hCodMid hCodOut.weaken hN' hfst hsnd
+        simp only [Tm.subst2, Tm.act_subst, Polarity.select_fam_subst,
+          Subst.lift_weaken_comp_double, FamMap.weaken_weaken_subst_double,
+          Tm.subst_snoc_weaken, Polarity.select_weaken, Tm.subst_subst, Subst.snoc_comp] at h
+        simpa [Subst.double] using h
       have hOutEq := DefEq.subst1_congr hA' DefEq.u hCodOut hfst.symm
       have hstep2 : Δ ∣ Γ' ⊢
           B.act p (σ.extend (pr₁ t)) (p.select g f) M
           ≡ B.act p (σ.extend (pr₁ t)) (g.comp f) (pr₂ t)
-          ∶ (B.subst (σ.lift.snoc (⇡ (p.select F_Z F_X)))) [/ pr₁ t₁ ] := by
-        have h := ih (hσ.extend h1) hFX hFY hFZ hf hg h2
-        rw [← Tm.subst_snoc_lift_subst1] at h
+          ∶ (B.subst (σ.lift.snoc (p.select (⇡ F_Z) (⇡ F_X)))) [/ pr₁ t₁ ] := by
+        have h : Δ ∣ Γ' ⊢ B.act p (σ.extend (pr₁ t)) (p.select g f) M
+            ≡ B.act p (σ.extend (pr₁ t)) (g.comp f) (pr₂ t)
+            ∶ (B.subst (σ.lift.snoc (p.select (⇡ F_Z) (⇡ F_X)))) [/ pr₁ t ] := by
+          simpa using ih (hσ.extend h1) hFX hFY hFZ hf hg h2
         exact h.conv hOutEq
       exact DefEq.pair hA' hCodOut hfst (hstep1.trans hstep2)
   | @piArr _ p _ B₁ B₂ h₁ h₂ ih₁ ih₂ =>
-    cases hvar : (Π̶ B₁ (⇡ B₂)).hasVar (Fin.last _) with
-    | false => exact act_comp_of_not_hasVar hvar ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_pi, hvar, ↓reduceIte, Tm.act_weaken_lift, Polarity.select_fam_weaken,
-        FamMap.weaken]
-      simp only [Tm.subst, Tm.weaken_subst] at ht ⊢
+    cases hstr : (Π̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ => exact act_comp_of_strengthenLast? hstr ht
+    | none =>
+      simp only [Tm.act_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none, ↓reduceIte,
+        Tm.act_weaken_lift, Polarity.select_fam_weaken, FamMap.weaken]
+      simp only [Tm.subst, Tm.weaken_subst] at ht
+      simp only [Tm.subst, Tm.weaken_subst, Tm.subst_snoc_weaken, Polarity.select_weaken]
       let DomOut := B₁.subst (σ.snoc (p.select F_Z F_X))
       let DomMid := B₁.subst (σ.snoc F_Y)
       have hDomOut := h₁.formation_select (q := p) hk₃ hk₁ hσ hFZ hFX
-      have hCodOut := (h₂.formation_select (q := p) hk₃ hk₁ hσ hFZ hFX).weaken (υ := DomOut)
+      have hFX_o := hFX.weaken_fam (τ := DomOut)
+      have hFY_o := hFY.weaken_fam (τ := DomOut)
+      have hFZ_o := hFZ.weaken_fam (τ := DomOut)
+      have hCodOut := h₂.formation_select (q := p) hk₃ hk₁ hσ.weaken hFZ_o hFX_o
       -- Type M in Γ' ∷ DomMid
       have hFX_m := hFX.weaken_fam (τ := DomMid)
       have hFY_m := hFY.weaken_fam (τ := DomMid)
       have hFZ_m := hFZ.weaken_fam (τ := DomMid)
-      have harg_m : Δ ∣ Γ' ∷ DomMid ⊢
-          B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) # 0
-          ∶ ⇡ (B₁.subst (σ.snoc (p.select F_X F_Z))) := by
-        have h := h₁.act_step2_arg_congr hk₁ hk₂ hk₃ hσ.weaken hFX_m hFY_m hFZ_m
-          hf.weaken hg.weaken DefEq.var_here_snoc
-        rwa [Polarity.select_flip, Polarity.select_flip, ← Polarity.select_weaken,
-          ← Tm.subst_snoc_weaken] at h
+      have harg_m := h₁.act_step2_arg_congr hk₁ hk₂ hk₃ hσ.weaken hFX_m hFY_m hFZ_m
+        hf.weaken hg.weaken (DefEq.var_here (by simp [DomMid]))
       have happ_m : Δ ∣ Γ' ∷ DomMid ⊢
           ⇡ t (B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) # 0)
           ∶ B₂.subst (σ.weaken.snoc (p.select (⇡ F_X) (⇡ F_Z))) := by
-        rw [← Polarity.select_weaken, ← Tm.subst_snoc_weaken]
-        simpa using DefEq.app (DefEq.weaken_pi_arr (τ := DomMid) ht) harg_m
+        simpa using DefEq.app_weaken_pi_arr ht (by simpa using harg_m)
       let M := B₂.act p σ.weaken (p.select f.weaken g.weaken)
         (⇡ t (B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) # 0))
-      have hM : Δ ∣ Γ' ∷ DomMid ⊢ M ∶ ⇡ (B₂.subst (σ.snoc F_Y)) := by
-        have h := h₂.act_step1_typed hk₁ hk₂ hk₃ hσ.weaken hFX_m hFY_m hFZ_m
-          hf.weaken hg.weaken happ_m
-        rwa [← Tm.subst_snoc_weaken] at h
+      have hM : Δ ∣ Γ' ∷ DomMid ⊢ M ∶ B₂.subst (σ.weaken.snoc (⇡ F_Y)) :=
+        h₂.act_step1_typed hk₁ hk₂ hk₃ hσ.weaken hFX_m hFY_m hFZ_m hf.weaken hg.weaken happ_m
       -- Now work in Γ' ∷ DomOut
-      have hFX_o := hFX.weaken_fam (τ := DomOut)
-      have hFY_o := hFY.weaken_fam (τ := DomOut)
-      have hFZ_o := hFZ.weaken_fam (τ := DomOut)
-      have h0_o : Δ ∣ Γ' ∷ DomOut ⊢ # 0 ∶ B₁.subst (σ.weaken.snoc (p.flip.select (⇡ F_X) (⇡ F_Z))) := by
-        rw [Polarity.select_flip, ← Polarity.select_weaken]
-        exact DefEq.var_here_snoc
+      have h0_o : Δ ∣ Γ' ∷ DomOut ⊢ # 0 ∶ B₁.subst (σ.weaken.snoc (p.flip.select (⇡ F_X) (⇡ F_Z))) :=
+        DefEq.var_here (by simp [DomOut])
       let u := B₁.act p.flip σ.weaken (p.select g.weaken f.weaken) # 0
       have hu : Δ ∣ Γ' ∷ DomOut ⊢ u ∶ ⇡ DomMid := by
-        have h := h₁.act_step1_typed hk₁ hk₂ hk₃ hσ.weaken hFX_o hFY_o hFZ_o
+        simpa [u, DomMid] using h₁.act_step1_typed hk₁ hk₂ hk₃ hσ.weaken hFX_o hFY_o hFZ_o
           hf.weaken hg.weaken h0_o
-        rwa [Polarity.select_flip, ← Tm.subst_snoc_weaken] at h
       have hβ : Δ ∣ Γ' ∷ DomOut ⊢ ⇡ (ƛ M) u ≡
           B₂.act p σ.weaken (p.select f.weaken g.weaken)
             (⇡ t (B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) u))
           ∶ B₂.subst (σ.weaken.snoc (⇡ F_Y)) := by
-        have h := DefEq.lamβ_weaken_app hM hu
+        have h := DefEq.lamβ_weaken_app (by simpa using hM : Δ ∣ Γ' ∷ DomMid ⊢ M ∶ ⇡ (B₂.subst (σ.snoc F_Y))) hu
         rw [Tm.weaken_head, Tm.subst_snoc_weaken] at h
         simp only [M, Tm.subst, Tm.act_subst, Subst.weaken_comp_head, Tm.weaken_head,
           ← Polarity.select_fam_weaken, FamMap.weaken_subst_head] at h
         rw [Polarity.select_fam_weaken] at h
         simpa [M, Subst.head] using h
-      have hstep1 : Δ ∣ Γ' ∷ DomOut ⊢
-          B₂.act p σ.weaken (p.select g.weaken f.weaken) (⇡ (ƛ M) u)
-          ≡ B₂.act p σ.weaken (p.select g.weaken f.weaken)
-            (B₂.act p σ.weaken (p.select f.weaken g.weaken)
-              (⇡ t (B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) u)))
-          ∶ ⇡ (B₂.subst (σ.snoc (p.select F_Z F_X))) := by
-        have h := h₂.act_step2_arg_congr hk₁ hk₂ hk₃ hσ.weaken hFX_o hFY_o hFZ_o
-          hf.weaken hg.weaken hβ
-        rwa [← Polarity.select_weaken, ← Tm.subst_snoc_weaken] at h
-      have harg_comp : Δ ∣ Γ' ∷ DomOut ⊢
-          B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) u
-          ≡ B₁.act p.flip σ.weaken (g.weaken.comp f.weaken) # 0
-          ∶ ⇡ (B₁.subst (σ.snoc (p.select F_X F_Z))) := by
-        have h := ih₁ hσ.weaken hFX_o hFY_o hFZ_o hf.weaken hg.weaken h0_o
-        rwa [Polarity.select_flip, Polarity.select_flip, Polarity.select_flip,
-          ← Polarity.select_weaken, ← Tm.subst_snoc_weaken] at h
+      have hstep1 := h₂.act_step2_arg_congr hk₁ hk₂ hk₃ hσ.weaken hFX_o hFY_o hFZ_o
+        hf.weaken hg.weaken hβ
+      have harg_comp := ih₁ hσ.weaken hFX_o hFY_o hFZ_o hf.weaken hg.weaken h0_o
       have happ_o : Δ ∣ Γ' ∷ DomOut ⊢
           ⇡ t (B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) u)
           ≡ ⇡ t (B₁.act p.flip σ.weaken (g.weaken.comp f.weaken) # 0)
           ∶ B₂.subst (σ.weaken.snoc (p.select (⇡ F_X) (⇡ F_Z))) := by
-        rw [← Polarity.select_weaken, ← Tm.subst_snoc_weaken]
-        simpa using DefEq.app (DefEq.weaken_pi_arr (τ := DomOut) ht) harg_comp
-      have hstep2 : Δ ∣ Γ' ∷ DomOut ⊢
-          B₂.act p σ.weaken (p.select g.weaken f.weaken)
-            (B₂.act p σ.weaken (p.select f.weaken g.weaken)
-              (⇡ t (B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) u)))
-          ≡ B₂.act p σ.weaken (g.weaken.comp f.weaken)
-            (⇡ t (B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) u))
-          ∶ ⇡ (B₂.subst (σ.snoc (p.select F_Z F_X))) := by
-        have h := ih₂ hσ.weaken hFX_o hFY_o hFZ_o hf.weaken hg.weaken happ_o.wf_left
-        rwa [← Polarity.select_weaken, ← Tm.subst_snoc_weaken] at h
-      have hstep3 : Δ ∣ Γ' ∷ DomOut ⊢
-          B₂.act p σ.weaken (g.weaken.comp f.weaken)
-            (⇡ t (B₁.act p.flip σ.weaken (p.select f.weaken g.weaken) u))
-          ≡ B₂.act p σ.weaken (g.weaken.comp f.weaken)
-            (⇡ t (B₁.act p.flip σ.weaken (g.weaken.comp f.weaken) # 0))
-          ∶ ⇡ (B₂.subst (σ.snoc (p.select F_Z F_X))) := by
-        have h := h₂.act_arg_congr hk₁ hk₃ hσ.weaken hFX_o hFZ_o (hg.comp hf).weaken happ_o
-        rwa [← Polarity.select_weaken, ← Tm.subst_snoc_weaken] at h
+        simpa using DefEq.app_weaken_pi_arr ht (by simpa using harg_comp)
+      have hstep2 := ih₂ hσ.weaken hFX_o hFY_o hFZ_o hf.weaken hg.weaken happ_o.wf_left
+      have hstep3 := h₂.act_arg_congr hk₁ hk₃ hσ.weaken hFX_o hFZ_o (hg.comp hf).weaken happ_o
       exact DefEq.lam hCodOut hDomOut (hstep1.trans (hstep2.trans hstep3))
   | @sigmaProd _ p _ B₁ B₂ h₁ h₂ ih₁ ih₂ =>
-    cases hvar : (Σ̶ B₁ (⇡ B₂)).hasVar (Fin.last _) with
-    | false => exact act_comp_of_not_hasVar hvar ht
-    | true =>
-      simp only [Tm.hasVar, Fin.succ_last] at hvar
-      simp only [Tm.act_sigma, hvar, ↓reduceIte, Tm.act_weaken_extend]
+    cases hstr : (Σ̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ => exact act_comp_of_strengthenLast? hstr ht
+    | none =>
+      simp only [Tm.act_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, Tm.act_weaken_extend]
       simp only [Tm.subst, Tm.weaken_subst] at ht ⊢
       have hDomOut := h₁.formation_select (q := p) hk₃ hk₁ hσ hFZ hFX
       have hCodOut := (h₂.formation_select (q := p) hk₃ hk₁ hσ hFZ hFX).weaken
@@ -870,11 +755,13 @@ public theorem FamMap.WellTyped.down {Δ : Sig s} {c : Fin s} {Γ : Ctx s n}
   simpa [FamMap.WellTyped, FamMap.EqOn, Γ', Decl.indexTy, Tm.weaken] using
     (DefEq.fst (h0.conv htot)).conv (Sig.muFam_app_eq h1).symm
 
-public theorem FamMap.WellTyped.up {Δ : Sig s} {c : Fin s} {Γ : Ctx s n}
-    {P : Tm s (n + 2)} {rec : Tm s n} {m : Nat}
-    (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 m)
+private theorem FamMap.up_setup {Δ : Sig s} {c : Fin s} {Γ : Ctx s n}
+    {P : Tm s (n + 2)} {rec : Tm s n}
     (hrec : Δ ∣ Γ ⊢ rec ∶ Π̶ Δ[c].indexTy (Π̶ (μ c # 0) P)) :
-    FamMap.WellTyped Δ Δ[c].index (ƛ (μ c # 0)) (Δ[c].total P) Γ (.up rec) := by
+    let Γ' := Γ ∷ Δ[c].indexTy ∷ (⇡ (ƛ (μ c # 0))) # 0
+    (Δ ∣ Γ' ⊢ # 1 ∶ Δ[c].indexTy) ∧
+    (Δ ∣ Γ' ⊢ # 0 ∶ μ c # 1) ∧
+    (Δ ∣ Γ' ⊢ (⇡ ⇡ rec) # 1 # 0 ∶ (P.weakenUnder2.subst (Subst.single # 1).lift) [/ # 0 ]) := by
   let Γ' := Γ ∷ Δ[c].indexTy ∷ (⇡ (ƛ (μ c # 0))) # 0
   have h1 : Δ ∣ Γ' ⊢ # 1 ∶ Δ[c].indexTy := by
     have hv := DefEq.var (Δ := Δ) (LookupCtx.there (υ := (⇡ (ƛ (μ c # 0))) # 0)
@@ -884,35 +771,31 @@ public theorem FamMap.WellTyped.up {Δ : Sig s} {c : Fin s} {Γ : Ctx s n}
     simpa [Γ', Tm.weaken] using
       DefEq.var (Δ := Δ) (LookupCtx.here (Γ := Γ ∷ Δ[c].indexTy) (τ := (⇡ (ƛ (μ c # 0))) # 0))
   have h0 : Δ ∣ Γ' ⊢ # 0 ∶ μ c # 1 := h0_fam.conv (Sig.muFam_app_eq h1)
-  have hP' := Sig.weakenUnder2_motive (τ := Δ[c].indexTy) (υ := (⇡ (ƛ (μ c # 0))) # 0) hP
   have hrec' : Δ ∣ Γ' ⊢ ⇡ ⇡ rec ∶ Π̶ Δ[c].indexTy (Π̶ (μ c # 0) P.weakenUnder2) := by
     simpa [Tm.weaken, Tm.weakenUnder2, Ren.lift_comp] using hrec.weaken.weaken
   have happ : Δ ∣ Γ' ⊢ (⇡ ⇡ rec) # 1 # 0 ∶ (P.weakenUnder2.subst (Subst.single # 1).lift) [/ # 0 ] :=
     DefEq.app (by simpa [Tm.subst1] using DefEq.app hrec' h1) h0
-  have hP_1 : Δ ∣ Γ' ∷ μ c # 1 ⊢ P.weakenUnder2.subst (Subst.single # 1).lift ∶ 𝓤 m :=
+  exact ⟨h1, h0, happ⟩
+
+public theorem FamMap.WellTyped.up {Δ : Sig s} {c : Fin s} {Γ : Ctx s n}
+    {P : Tm s (n + 2)} {rec : Tm s n} {m : Nat}
+    (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 m)
+    (hrec : Δ ∣ Γ ⊢ rec ∶ Π̶ Δ[c].indexTy (Π̶ (μ c # 0) P)) :
+    FamMap.WellTyped Δ Δ[c].index (ƛ (μ c # 0)) (Δ[c].total P) Γ (.up rec) := by
+  obtain ⟨h1, h0, happ⟩ := FamMap.up_setup hrec
+  have hP' := Sig.weakenUnder2_motive (τ := Δ[c].indexTy) (υ := (⇡ (ƛ (μ c # 0))) # 0) hP
+  have hP_1 : Δ ∣ _ ∷ μ c # 1 ⊢ P.weakenUnder2.subst (Subst.single # 1).lift ∶ 𝓤 m :=
     hP'.subst (Subst.WellTyped.lift_eq (Subst.WellTyped.single h1) rfl)
   have hpair := DefEq.pair (DefEq.mu h1) hP_1 h0 happ
-  simpa [FamMap.WellTyped, FamMap.EqOn, Γ', Decl.indexTy, Decl.weaken_weaken_total] using
+  simpa [FamMap.WellTyped, FamMap.EqOn, Decl.indexTy, Decl.weaken_weaken_total] using
     hpair.conv (Sig.total_app_eq hP' h1).symm
 
 public theorem FamMap.EqOn.down_comp_up {Δ : Sig s} {c : Fin s} {Γ : Ctx s n}
     {P : Tm s (n + 2)} {rec : Tm s n}
     (hrec : Δ ∣ Γ ⊢ rec ∶ Π̶ Δ[c].indexTy (Π̶ (μ c # 0) P)) :
     FamMap.EqOn Δ Δ[c].index (ƛ (μ c # 0)) (ƛ (μ c # 0)) Γ (FamMap.down.comp (.up rec)) .id := by
-  let Γ' := Γ ∷ Δ[c].indexTy ∷ (⇡ (ƛ (μ c # 0))) # 0
-  have h1 : Δ ∣ Γ' ⊢ # 1 ∶ Δ[c].indexTy := by
-    have hv := DefEq.var (Δ := Δ) (LookupCtx.there (υ := (⇡ (ƛ (μ c # 0))) # 0)
-      (.here (Γ := Γ) (τ := Δ[c].indexTy)))
-    rwa [Decl.indexTy_weaken, Decl.indexTy_weaken] at hv
-  have h0_fam : Δ ∣ Γ' ⊢ # 0 ∶ (ƛ (μ c # 0)) # 1 := by
-    simpa [Γ', Tm.weaken] using
-      DefEq.var (Δ := Δ) (LookupCtx.here (Γ := Γ ∷ Δ[c].indexTy) (τ := (⇡ (ƛ (μ c # 0))) # 0))
-  have h0 : Δ ∣ Γ' ⊢ # 0 ∶ μ c # 1 := h0_fam.conv (Sig.muFam_app_eq h1)
-  have hrec' : Δ ∣ Γ' ⊢ ⇡ ⇡ rec ∶ Π̶ Δ[c].indexTy (Π̶ (μ c # 0) P.weakenUnder2) := by
-    simpa [Tm.weaken, Tm.weakenUnder2, Ren.lift_comp] using hrec.weaken.weaken
-  have happ : Δ ∣ Γ' ⊢ (⇡ ⇡ rec) # 1 # 0 ∶ (P.weakenUnder2.subst (Subst.single # 1).lift) [/ # 0 ] :=
-    DefEq.app (by simpa [Tm.subst1] using DefEq.app hrec' h1) h0
-  simpa [FamMap.EqOn, Γ', Decl.indexTy, Tm.weaken] using
+  obtain ⟨h1, h0, happ⟩ := FamMap.up_setup hrec
+  simpa [FamMap.EqOn, Decl.indexTy, Tm.weaken] using
     (DefEq.fstβ h0 happ).conv (Sig.muFam_app_eq h1).symm
 
 private theorem Subst.WellTyped.index (Δ : Sig s) (c : Fin s) {Γ : Ctx s n} {j : Tm s n}
@@ -938,16 +821,6 @@ public theorem Sig.totalBody_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s) (k : 
   rw [Sig.decl_body_subst2, ← Subst.snoc_extend_nil]
   exact (Sig.decl_body_wf hΔ c k).formation (Nat.le_max_left _ _) (Subst.WellTyped.index Δ c hj)
     (Sig.total_typed hΔ c hP)
-
-public theorem Sig.methodArgTy_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s) (k : Fin Δ[c].arity)
-    {Γ : Ctx s n} {P : Tm s (n + 2)} {m : Nat}
-    (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 m) :
-    Δ ∣ Γ ∷ Δ[c].indexTy ⊢ Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ] ∶ 𝓤 (max Δ[c].level m) := by
-  rw [Sig.decl_body_subst2, ← Subst.snoc_extend_nil]
-  have h0 : Δ ∣ Γ ∷ Δ[c].indexTy ⊢ # 0 ∶ Δ[c].indexTy := by
-    simpa using DefEq.var (Δ := Δ) (LookupCtx.here (Γ := Γ) (τ := Δ[c].indexTy))
-  exact (Sig.decl_body_wf hΔ c k).formation (Nat.le_max_left _ _)
-    (Subst.WellTyped.index Δ c h0) ((Sig.total_typed hΔ c hP).weaken_fam (τ := Δ[c].indexTy))
 
 public theorem Sig.down_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s) (k : Fin Δ[c].arity)
     {Γ : Ctx s n} {P : Tm s (n + 2)} {j y : Tm s n} {m : Nat}
@@ -1034,7 +907,7 @@ public theorem Sig.ctorβ_rhs_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s) (k :
     have hty : (Δ[c].methodTy k P) [/ j , Δ[c].up k e j u ]
         = P [/ j , Tm.ctor c k (Δ[c].down k j (Δ[c].up k e j u)) ] := by
       rw [Decl.methodTy, Tm.subst2, Tm.subst2_subst, Tm.weakenUnder2_subst_double]
-      simp [Decl.down_subst]
+      simp [Decl.etaMethods]
     rwa [hty] at h
   have hctor : Δ ∣ Γ ⊢ Tm.ctor c k (Δ[c].down k j (Δ[c].up k e j u)) ≡ Tm.ctor c k u ∶ μ c j :=
     DefEq.ctor hj (Sig.down_up_cancel hΔ c k hP he hj hu)
@@ -1050,7 +923,7 @@ public theorem Sig.ctorβ_rhs_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s) (k :
 public theorem Sig.elimη_method_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s) (k : Fin Δ[c].arity)
     {Γ : Ctx s n} :
     Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (μ c # 1)) , # 0 ])
-      ⊢ Tm.ctor c k (Δ[c].down k # 1 # 0) ∶ Δ[c].methodTy k (μ c # 1) := by
+      ⊢ Δ[c].etaMethods k ∶ Δ[c].methodTy k (μ c # 1) := by
   let Γ' := Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (μ c # 1)) , # 0 ])
   have hP' : Δ ∣ Γ' ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ μ c # 1 ∶ 𝓤 Δ[c].level :=
     DefEq.mu (by simpa using DefEq.var (.there (.here (Γ := Γ') (τ := Δ[c].indexTy))))
@@ -1067,7 +940,7 @@ public theorem Sig.elimη_method_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s) (
 public theorem Sig.elimη_lhs_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s)
     {Γ : Ctx s n} {j t : Tm s n}
     (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) (ht : Δ ∣ Γ ⊢ t ∶ μ c j) :
-    Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity (fun k => Tm.ctor c k (Δ[c].down k # 1 # 0)) j t ∶ μ c j := by
+    Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity Δ[c].etaMethods j t ∶ μ c j := by
   have hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ μ c # 1 ∶ 𝓤 Δ[c].level :=
     DefEq.mu (by simpa using DefEq.var (.there (.here (Γ := Γ) (τ := Δ[c].indexTy))))
   exact DefEq.elim hP (fun k => Sig.elimη_method_typed hΔ c k) hj ht

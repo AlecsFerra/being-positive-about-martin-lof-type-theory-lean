@@ -87,14 +87,20 @@ public theorem Sig.eval_down (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (j : Fin (�
   rw [Decl.down, Tm.eval_comap, Subst.eval_extend, Subst.eval_nil, Sig.decl_body_zero]
   exact Tm.actDen_embed (Nat.le_of_lt c.isLt) (fun _ => rfl) _ _ _ _ _
 
+public theorem Sig.eval_etaMethods (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
+    (j : Fin (Δ.prefix hk)[c].arity) (ρ : ValEnv n) (d v : D∞) :
+    ⟦ Δ ∣ (Δ.prefix hk)[c].etaMethods j ⟧ᵈ (ρ ∷ d ∷ v)
+      = Dinf.inj j (Tm.actDen Δ ⁺ ((Δ (Fin.castLE hk c)).body j) (∅ ∷ d) Dinf.down v) := by
+  simp [Decl.etaMethods, Sig.eval_down Δ hk c j]
+
 public theorem Sig.eval_methodTy (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity)
     (P : Tm k (n + 2)) (ρ : ValEnv n) (d v : D∞) :
     ⟦ Δ ∣ (Δ.prefix hk)[c].methodTy j P ⟧ᵈ (ρ ∷ d ∷ v)
       = ⟦ Δ ∣ P ⟧ᵈ (ρ ∷ d ∷ Dinf.inj j
           (Tm.actDen Δ ⁺ ((Δ (Fin.castLE hk c)).body j) (∅ ∷ d) Dinf.down v)) := by
-  rw [Decl.methodTy, Tm.eval_subst2, Tm.eval_weakenUnder2]
-  simp [Sig.eval_down Δ hk c j]
+  rw [Decl.methodTy, Tm.eval_subst2, Tm.eval_weakenUnder2, Sig.eval_etaMethods]
+  simp
 
 public structure BodyFam (Δ : Sig s) (c : Fin s) (W : World) where
   world    : World
@@ -239,26 +245,25 @@ public theorem WfBody.decode {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
       fun _ _ _ => by simpa using ih₂ hρ
     exact ⟨_, d⟩
 
-public theorem WfBody.decode_of_not_hasVar {Δ : Sig s} {c : Fin s}
+public theorem WfBody.decode_of_strengthenLast? {Δ : Sig s} {c : Fin s}
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
-    {p : Polarity} {Γ : Ctx c.val m} {B : Tm c.val (m + 1)}
+    {p : Polarity} {Γ : Ctx c.val m} {B : Tm c.val (m + 1)} {B₀ : Tm c.val m}
     (hB : WfBody (Δ.prefix (le_of_lt c.isLt)) (Δ c).index (Δ c).level p Γ B)
-    (hvar : B.hasVar (Fin.last m) = false)
+    (h : B.strengthenLast? = some B₀)
     {ρ₁ ρ₂ : ValEnv m} (hρ : Δ ⊨[Δ.recompute c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ) :
     ∃ R, ∀ F₁ F₂,
       ⊨[Δ.stage c W] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend F₁ ρ₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (Env.prepend F₂ ρ₂)
         ∈[Δ[c].level] R := by
-  obtain ⟨A, hA⟩ := Option.isSome_iff_exists.mp (by rw [Tm.strengthenLast?_isSome, hvar]; rfl)
-  obtain ⟨R, d⟩ := ih.type_recompute hW.levels hρ (hB.strengthenLast_typed hA)
+  obtain ⟨R, d⟩ := ih.type_recompute hW.levels hρ (hB.strengthenLast_typed h)
   exact ⟨R, fun _ _ => by
-    simpa [← (Tm.strengthenLast?_eq_some_iff B A).mp hA] using
+    simpa [← (Tm.strengthenLast?_eq_some_iff B B₀).mp h] using
       Decode.agree (Sig.recompute_agree hW hc) d⟩
 
-public theorem WfBody.decode_eq_of_not_hasVar {Δ : Sig s} {c : Fin s}
+public theorem WfBody.decode_eq_of_strengthenLast? {Δ : Sig s} {c : Fin s}
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
-    {p : Polarity} {Γ : Ctx c.val m} {B : Tm c.val (m + 1)}
+    {p : Polarity} {Γ : Ctx c.val m} {B : Tm c.val (m + 1)} {B₀ : Tm c.val m}
     (hB : WfBody (Δ.prefix (le_of_lt c.isLt)) (Δ c).index (Δ c).level p Γ B)
-    (hvar : B.hasVar (Fin.last m) = false)
+    (h : B.strengthenLast? = some B₀)
     {ρ₁ ρ₂ : ValEnv m} (hρ : Δ ⊨[Δ.recompute c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ)
     (X Y : BodyFam Δ c W) {R_X R_Y : PER D∞}
     (dX : ⊨[X.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend X.fn₁ ρ₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (Env.prepend X.fn₂ ρ₂)
@@ -266,7 +271,7 @@ public theorem WfBody.decode_eq_of_not_hasVar {Δ : Sig s} {c : Fin s}
     (dY : ⊨[Y.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend Y.fn₁ ρ₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (Env.prepend Y.fn₂ ρ₂)
       ∈[Y.level] R_Y) :
     R_X = R_Y := by
-  obtain ⟨R, d⟩ := hB.decode_of_not_hasVar ih hW hc hvar hρ
+  obtain ⟨R, d⟩ := hB.decode_of_strengthenLast? ih hW hc h hρ
   exact (Decode.left_eq dX (X.extend (d X.fn₁ X.fn₂))).trans
     (Decode.left_eq dY (Y.extend (d Y.fn₁ Y.fn₂))).symm
 

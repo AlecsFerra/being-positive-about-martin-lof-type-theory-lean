@@ -7,7 +7,7 @@ import PositiveTT.Syntax.SyntaxProperties
 open Normalization in
 private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     (hlow : ∀ c : Fin s, c.val < k → Δ.Sound c (le_of_lt c.isLt)) (hk : k ≤ s)
-    (hpre : Δ.prefix hk = Δ') (h : Δ' ∣ Γ ⊢ t ≡ t' ∶ τ) : Δ.Valid k Γ t t' τ :=
+    (hpre : Δ.prefix hk = Δ') (h : Δ' ∣ Γ ⊢ t ≡ t' ∶ τ) : Δ ∣ Γ ⊨ t ≡ t' ∶ τ :=
   match h with
   | .symm h => fun W hW => (h.valid hΔ hlow hk hpre W hW).symm
   | .trans h₁ h₂ => fun W hW => (h₁.valid hΔ hlow hk hpre W hW).trans
@@ -30,11 +30,11 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
   | .u (ℓ := ℓ) => fun W _ _ _ _ => by
     refine ⟨ℓ + 2, Universe W (ℓ + 1), ?_, ?_⟩
     · simpa using Decode.univ (ℓ + 1)
-    · simpa using Universe.rel_iff.mpr ⟨_, Decode.univ ℓ⟩
+    · simpa using univRel_iff.mpr ⟨_, Decode.univ ℓ⟩
   | .top => fun W _ _ _ _ => by
     refine ⟨1, Universe W 0, ?_, ?_⟩
     · simpa using Decode.univ 0
-    · simpa using Universe.rel_iff.mpr ⟨_, Decode.top⟩
+    · simpa using univRel_iff.mpr ⟨_, Decode.top⟩
   | .star => fun _ _ _ _ _ => by
     refine ⟨0, TopRel.mixNe, ?_, .inl ⟨rfl, rfl⟩, .inl ⟨rfl, rfl⟩⟩
     simpa using Decode.top
@@ -66,7 +66,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl := Decode.right_eq dA dA₂
     obtain ⟨_, d, -⟩ := Decode.pi_eval hW.good (dA.cumul (le_max_left ℓ₁ ℓ₂)) fun a₁ a₂ r =>
       ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA₁ r)).1.imp fun _ d => d.cumul (le_max_right ℓ₁ ℓ₂)
-    refine ⟨max ℓ₁ ℓ₂ + 1, Universe W (max ℓ₁ ℓ₂), ?_, Universe.rel_iff.mpr ⟨_, d⟩⟩
+    refine ⟨max ℓ₁ ℓ₂ + 1, Universe W (max ℓ₁ ℓ₂), ?_, univRel_iff.mpr ⟨_, d⟩⟩
     simpa using Decode.univ (max ℓ₁ ℓ₂)
   | .lam (ℓ := ℓ) (ℓ' := ℓ') hυ hτ ht => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨-, ⟨A, dA⟩, -⟩ := (hτ.valid hΔ hlow hk hpre W hW).types hρ
@@ -107,7 +107,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl := Decode.right_eq dA dA₂
     obtain ⟨_, d, -⟩ := Decode.sigma_eval hW.good (dA.cumul (le_max_left ℓ₁ ℓ₂)) fun a₁ a₂ r =>
       ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA₁ r)).1.imp fun _ d => d.cumul (le_max_right ℓ₁ ℓ₂)
-    refine ⟨max ℓ₁ ℓ₂ + 1, Universe W (max ℓ₁ ℓ₂), ?_, Universe.rel_iff.mpr ⟨_, d⟩⟩
+    refine ⟨max ℓ₁ ℓ₂ + 1, Universe W (max ℓ₁ ℓ₂), ?_, univRel_iff.mpr ⟨_, d⟩⟩
     simpa using Decode.univ (max ℓ₁ ℓ₂)
   | .pair (ℓ := ℓ) (ℓ' := ℓ') hτ hυ ha hb => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨-, ⟨A, dA⟩, -⟩ := (hτ.valid hΔ hlow hk hpre W hW).types hρ
@@ -162,7 +162,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl := Decode.left_eq dT₁ d₁
     obtain ⟨_, _, d₂, y⟩ := hb.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     obtain rfl := Decode.left_eq dT₁ d₂
-    refine ⟨ℓ + 1, Universe W ℓ, ?_, Universe.rel_iff.mpr ⟨(IdRel T (⟦ Δ ∣ a₁ ⟧ᵈ ρ₁) (⟦ Δ ∣ b₂ ⟧ᵈ ρ₂)).addNe, ?_⟩⟩
+    refine ⟨ℓ + 1, Universe W ℓ, ?_, univRel_iff.mpr ⟨(IdRel T (⟦ Δ ∣ a₁ ⟧ᵈ ρ₁) (⟦ Δ ∣ b₂ ⟧ᵈ ρ₂)).addNe, ?_⟩⟩
     · simpa using Decode.univ ℓ
     · simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Dinf.seq_of_ne_bot, ne_eq, not_false_eq_true,
         dT.left_ne_bot, dT.ne_bot hW.good x, dT.ne_bot hW.good y]
@@ -220,7 +220,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     have dI := (hlow _ hc).index hΔ hW hc
     rw [Sig.eval_indexTy, Sig.eval_indexTy] at hR
     obtain rfl := Decode.left_eq hR dI
-    refine ⟨(Δ.prefix hk)[c].level + 1, Universe W (Δ.prefix hk)[c].level, ?_, Universe.rel_iff.mpr
+    refine ⟨(Δ.prefix hk)[c].level + 1, Universe W (Δ.prefix hk)[c].level, ?_, univRel_iff.mpr
       ⟨Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) (⟦ Δ ∣ a₁ ⟧ᵈ ρ₁), ?_⟩⟩
     · simpa using Decode.univ _
     · simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Dinf.seq_of_ne_bot, ne_eq, not_false_eq_true,
@@ -300,17 +300,15 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl : _ = _ := by simpa using e
     cases (hW.fixed _ hc).symm.trans entry
     have good : GoodFam (Δ.etaFam hk c hW fun a => cond a ρ₂ ρ₁) :=
-      Sig.recFam_good hW.good (Sig.fix_good _ _ _) fun a _ => by
+      recFam_good hW.good (Sig.fix_good _ _ _) fun a _ => by
         cases a with
         | none => rfl
         | some b => exact Sig.recVal_ne ..
-    have hM : Sig.methodsVal Δ hk c (fun κ => Tm.ctor c κ ((Δ.prefix hk)[c].down κ # 1 # 0)) ρ₁ ≠ ⊥ :=
-      Sig.etaMethods_def hΔ (hlow _ hc) hW ρ₁
     refine ⟨_, _, hR, ?_⟩
-    rw [Sig.eval_elim, Dinf.seq_of_ne_bot hM,
+    rw [Sig.eval_elim, Dinf.seq_of_ne_bot (Sig.etaMethods_def hΔ (hlow _ hc) hW ρ₁),
       Dinf.seq_of_ne_bot (Dinf.seq_ne_bot hR'.left_ne_bot.1).1,
       ← Decode.per_eq (Decode.mu entry level index)]
-    exact (Sig.mem_recFam.mp (x _ ⟨good, Sig.eta_closed hΔ (hlow _ hc) hW _⟩)).2
+    exact (mem_recFam.mp (x _ ⟨good, Sig.eta_closed hΔ (hlow _ hc) hW _⟩)).2
       (some false) none _ _ (PER.refl_left _ index) index
 
 namespace Normalization
@@ -322,16 +320,9 @@ theorem Sig.sound_step {Δ : Sig s} (hΔ : ⊢ Δ)
     Δ.Sound k hk :=
   fun _ _ _ _ _ h => DefEq.valid hΔ hlow hk rfl h
 
-theorem Sig.sound_below {Δ : Sig s} (hΔ : ⊢ Δ) :
-    ∀ k, k ≤ s → ∀ c : Fin s, c.val < k → Δ.Sound c (le_of_lt c.isLt)
-  | 0, _ => fun _ hc => absurd hc (Nat.not_lt_zero _)
-  | k + 1, hk => fun c hc => by
-    by_cases h : c.val < k
-    · exact Sig.sound_below hΔ k (by omega) c h
-    · exact Sig.sound_step hΔ (fun c' hc' => Sig.sound_below hΔ k (by omega) c' (by omega)) _
-
 public theorem Sig.sound {Δ : Sig s} (hΔ : ⊢ Δ) : Δ.Sound s le_rfl :=
-  Sig.sound_step hΔ (Sig.sound_below hΔ s le_rfl) le_rfl
+  Nat.strong_induction_on (p := fun k => ∀ hk : k ≤ s, Δ.Sound k hk) s
+    (fun _ ih hk => Sig.sound_step hΔ (fun c hc => ih c.val hc (le_of_lt c.isLt)) hk) le_rfl
 
 public theorem Sig.admissible (Δ : Sig s) : ∃ W, Δ.Admissible s W :=
   ⟨_, Sig.recompute_admissible (V := fun _ => none) Δ s (fun _ _ h => by simp at h)
@@ -364,7 +355,7 @@ theorem Models.neEnv {Δ : Sig s} {Γ : Ctx s n} (hΔ : ⊢ Δ) (hW : Δ.Admissi
   | cons _ hτ ih =>
     obtain ⟨_, R, hR, r⟩ := hτ.sound hΔ hW ih
     obtain rfl := Decode.univ_eq (by simpa using hR)
-    obtain ⟨_, d⟩ := Universe.rel_iff.mp r
+    obtain ⟨_, d⟩ := univRel_iff.mp r
     exact ih.cons d (d.ne_mem hW.good)
 
 public theorem DefEq.total {Δ : Sig s} {Γ : Ctx s n} (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)

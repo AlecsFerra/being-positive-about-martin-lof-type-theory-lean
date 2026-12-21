@@ -244,13 +244,6 @@ public theorem Subst.WellTyped.nil {Δ : Sig s} {Γ : Ctx s n} :
   intro x _ _
   exact x.elim0
 
-public theorem Subst.WellTyped.ofRen {Δ : Sig s} {Γ : Ctx s n} {Γ' : Ctx s m} {r : Ren n m}
-    (hr : Ren.WellTyped r Γ Γ') :
-    Subst.WellTyped Δ (Subst.ren r) Γ Γ' := by
-  intro x τ hlook
-  rw [← Tm.rename_eq_subst]
-  exact DefEq.var (hr hlook)
-
 public theorem Subst.WellTyped.extend {Δ : Sig s} {Γ : Ctx s n} {Γ' : Ctx s m}
     {σ : Subst n m s} {τ : Tm s n} {u : Tm s m}
     (hσ : Subst.WellTyped Δ σ Γ Γ') (hu : Δ ∣ Γ' ⊢ u ∶ τ.subst σ) :

@@ -148,7 +148,7 @@ public theorem DefEq.embed {Δ : Sig s'} (h : s ≤ s')
     subst hΔ₀
     have iht := iht rfl
     have hη := DefEq.elimη iht
-    simp only [Tm.embed, Sig.prefix_decl_down] at hη ⊢
+    simp only [Tm.embed, Sig.prefix_decl_etaMethods] at hη ⊢
     exact hη
 
 public theorem WfBody.embed {Δ : Sig s'} (h : s ≤ s')
@@ -277,25 +277,22 @@ public theorem WfBody.strengthenLast_typed {Δ : Sig s} {I : Tm s 0} {ℓ : Nat}
   | const hA =>
     rw [Tm.strengthenLast?_rename_castSucc, Option.some.injEq] at h
     exact h ▸ hA
-  | recur _ =>
-    simp [Tm.strengthenLast?] at h
+  | recur _ => simp at h
   | piDep hA _ ih =>
-    simp only [Tm.strengthenLast?_pi, Tm.strengthenLast?_rename_castSucc, Option.bind_some,
-      Option.map_eq_some_iff] at h
-    obtain ⟨B₀, hB₀, rfl⟩ := h
-    simpa [Nat.max_self] using DefEq.pi hA (ih hB₀)
+    obtain ⟨_, B₀, h₁, hB₀, rfl⟩ := Tm.strengthenLast?_pi_eq_some_iff.mp h
+    rw [Tm.strengthenLast?_rename_castSucc, Option.some.injEq] at h₁
+    simpa [Nat.max_self, h₁] using DefEq.pi hA (ih hB₀)
   | sigmaDep hA _ ih =>
-    simp only [Tm.strengthenLast?_sigma, Tm.strengthenLast?_rename_castSucc, Option.bind_some,
-      Option.map_eq_some_iff] at h
-    obtain ⟨B₀, hB₀, rfl⟩ := h
-    simpa [Nat.max_self] using DefEq.sigma hA (ih hB₀)
+    obtain ⟨_, B₀, h₁, hB₀, rfl⟩ := Tm.strengthenLast?_sigma_eq_some_iff.mp h
+    rw [Tm.strengthenLast?_rename_castSucc, Option.some.injEq] at h₁
+    simpa [Nat.max_self, h₁] using DefEq.sigma hA (ih hB₀)
   | piArr _ _ ih₁ ih₂ =>
-    simp only [Tm.strengthenLast?_pi, Tm.strengthenLast?_weaken, Option.bind_eq_some_iff,
-      Option.map_eq_some_iff] at h
-    obtain ⟨A₁, h₁, _, ⟨A₂, h₂, rfl⟩, rfl⟩ := h
+    obtain ⟨A₁, _, h₁, h₂, rfl⟩ := Tm.strengthenLast?_pi_eq_some_iff.mp h
+    rw [Tm.strengthenLast?_weaken, Option.map_eq_some_iff] at h₂
+    obtain ⟨A₂, h₂, rfl⟩ := h₂
     simpa [Nat.max_self] using DefEq.pi (ih₁ h₁) ((ih₂ h₂).weaken (υ := A₁))
   | sigmaProd _ _ ih₁ ih₂ =>
-    simp only [Tm.strengthenLast?_sigma, Tm.strengthenLast?_weaken, Option.bind_eq_some_iff,
-      Option.map_eq_some_iff] at h
-    obtain ⟨A₁, h₁, _, ⟨A₂, h₂, rfl⟩, rfl⟩ := h
+    obtain ⟨A₁, _, h₁, h₂, rfl⟩ := Tm.strengthenLast?_sigma_eq_some_iff.mp h
+    rw [Tm.strengthenLast?_weaken, Option.map_eq_some_iff] at h₂
+    obtain ⟨A₂, h₂, rfl⟩ := h₂
     simpa [Nat.max_self] using DefEq.sigma (ih₁ h₁) ((ih₂ h₂).weaken (υ := A₁))

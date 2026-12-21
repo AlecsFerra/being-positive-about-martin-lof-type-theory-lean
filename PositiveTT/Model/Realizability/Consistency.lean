@@ -241,7 +241,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl : _ = _ := by simpa using e
     have dmu := Decode.mu entry level index
     cases (hW.fixed _ hc).symm.trans entry
-    have η := (x _ (Sig.eta_closed hΔ (hlow _ hc) hW (fun a => cond a ρ₂ ρ₁))).2
+    have η := (mem_recFam.mp (x _ (Sig.eta_closed hΔ (hlow _ hc) hW (fun a => cond a ρ₂ ρ₁)))).2
     have l := η (some false) none _ _ (PER.refl_left _ index) index
     rw [Decode.per_eq dmu] at l
     exact ⟨_, _, hR, by simpa [Sig.recVal] using l⟩
@@ -254,16 +254,9 @@ theorem Sig.sound_step {Δ : Sig s} (hΔ : ⊢ Δ)
     (hlow : ∀ c : Fin s, c.val < k → Δ.Sound c (le_of_lt c.isLt)) (hk : k ≤ s) : Δ.Sound k hk :=
   fun _ _ _ _ _ h => DefEq.valid hΔ hlow hk rfl h
 
-theorem Sig.sound_below {Δ : Sig s} (hΔ : ⊢ Δ) :
-    ∀ k, k ≤ s → ∀ c : Fin s, c.val < k → Δ.Sound c (le_of_lt c.isLt)
-  | 0, _ => fun _ hc => absurd hc (Nat.not_lt_zero _)
-  | k + 1, hk => fun c hc => by
-    by_cases h : c.val < k
-    · exact Sig.sound_below hΔ k (by omega) c h
-    · exact Sig.sound_step hΔ (fun c' hc' => Sig.sound_below hΔ k (by omega) c' (by omega)) _
-
 public theorem Sig.sound {Δ : Sig s} (hΔ : ⊢ Δ) : Δ.Sound s le_rfl :=
-  Sig.sound_step hΔ (Sig.sound_below hΔ s le_rfl) le_rfl
+  (Nat.strong_induction_on (p := fun k => ∀ hk : k ≤ s, Δ.Sound k hk) s fun _ ih hk =>
+    Sig.sound_step hΔ (fun c hc => ih c.val hc (le_of_lt c.isLt)) hk) le_rfl
 
 public theorem Sig.admissible (Δ : Sig s) : ∃ W, Δ.Admissible s W :=
   ⟨_, Δ.recompute_admissible (V := fun _ => none) s fun _ _ h => by cases h⟩

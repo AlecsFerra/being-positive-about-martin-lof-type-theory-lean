@@ -528,19 +528,6 @@ public theorem Ren.liftLast_succ : (Ren.succ : Ren m (m + 1)).liftLast = Ren.suc
   | last => simp [Fin.succ_last]
   | cast j => simp
 
-public theorem Ren.lift_injective {r : Ren m n} (hr : Function.Injective r) :
-    Function.Injective r.lift := by
-  intro i j h
-  induction i using Fin.cases with
-  | zero =>
-    induction j using Fin.cases with
-    | zero => rfl
-    | succ j => exact absurd h (Fin.succ_ne_zero _).symm
-  | succ i =>
-    induction j using Fin.cases with
-    | zero => exact absurd h (Fin.succ_ne_zero _)
-    | succ j => exact congrArg Fin.succ (hr (Fin.succ_inj.mp h))
-
 @[simp]
 public theorem Subst.snoc_last (σ : Subst m n s) (F : Tm s n) : σ.snoc F (Fin.last m) = F :=
   Fin.lastCases_last
@@ -582,18 +569,21 @@ public theorem Subst.snoc_comp (σ : Subst m n s) (F : Tm s n) (θ : Subst n k s
   funext i
   induction i using Fin.lastCases <;> simp
 
+@[simp]
 public theorem Tm.subst_snoc_weaken (B : Tm s (m + 1)) (σ : Subst m n s) (F : Tm s n) :
     ⇡ (B.subst (σ.snoc F)) = B.subst (σ.weaken.snoc (⇡ F)) := by
   rw [Tm.weaken, Tm.subst_rename, Subst.comp_ren_succ, Subst.snoc_weaken]
   rfl
 
+@[simp]
+public theorem Tm.subst_weaken_snoc_subst1 (B : Tm s (m + 1)) (σ : Subst m n s) (F u : Tm s n) :
+    (B.subst (σ.weaken.snoc (⇡ F))) [/ u ] = B.subst (σ.snoc F) := by
+  rw [← Tm.subst_snoc_weaken, Tm.weaken_subst1]
+
+@[simp]
 public theorem Tm.subst_snoc_lift_subst1 (B : Tm s (m + 2)) (σ : Subst m n s) (F u : Tm s n) :
     (B.subst (σ.lift.snoc (⇡ F))) [/ u ] = B.subst ((σ.extend u).snoc F) := by
   rw [← Subst.snoc_lift, Tm.subst_lift_subst1, Subst.snoc_extend]
-
-public theorem Tm.subst_lift_weaken_snoc (B : Tm s (m + 2)) (σ : Subst m n s) (F : Tm s n) :
-    ⇡ (B.subst (σ.lift.snoc (⇡ F))) = B.subst (σ.lift.weaken.snoc (⇡ ⇡ F)) :=
-  Tm.subst_snoc_weaken B σ.lift (⇡ F)
 
 @[simp]
 public theorem Tm.rename_castSucc_subst_snoc (A : Tm s m) (σ : Subst m n s) (F : Tm s n) :
@@ -630,87 +620,40 @@ public theorem Subst.liftLast_lift (σ : Subst m n s) : σ.liftLast.lift = σ.li
       simp [Fin.castSucc_zero, Fin.castSucc_succ, Tm.weaken, Ren.castSucc_comp_succ]
 
 @[simp]
-public theorem Subst.liftLast_single (u : Tm s n) :
-    (Subst.single u).liftLast = Subst.single (u.rename Ren.castSucc) := by
-  funext i
-  induction i using Fin.lastCases with
-  | last => rw [Subst.liftLast_last, ← Fin.succ_last, Subst.single_succ]
-  | cast j =>
-    rw [Subst.liftLast_castSucc]
-    induction j using Fin.cases <;> simp [Fin.castSucc_zero, Fin.castSucc_succ]
-
-@[simp]
 public theorem Tm.rename_castSucc_subst_liftLast (A : Tm s m) (σ : Subst m n s) :
     (A.rename Ren.castSucc).subst σ.liftLast = (A.subst σ).rename Ren.castSucc := by
   rw [Subst.liftLast, Tm.rename_castSucc_subst_snoc, Tm.subst_rename]
 
-@[simp]
-public theorem Subst.liftLast_comp_snoc (σ : Subst m n s) (θ : Subst n k s) (F : Tm s k) :
-    σ.liftLast.comp (θ.snoc F) = (σ.comp θ).snoc F := by
-  funext i
-  induction i using Fin.lastCases with
-  | last => simp
-  | cast j =>
-    simp only [Subst.comp_apply, Subst.liftLast_castSucc, Tm.rename_castSucc_subst_snoc,
-      Subst.snoc_castSucc]
+private theorem Option.seq_eq_bind (of : Option (α → β)) (ox : Option α) :
+    (of <*> ox) = of.bind fun f => ox.map f := by
+  cases of <;> cases ox <;> rfl
 
-public theorem Subst.ren_liftLast (r : Ren m n) :
-    (Subst.ren r.liftLast : Subst (m + 1) (n + 1) s) = (Subst.ren r).liftLast := by
-  funext i
-  induction i using Fin.lastCases <;> simp
-
-theorem Fin.anyBool_congr {f g : Fin k → Bool} (h : ∀ c, f c = g c) :
-    Fin.anyBool k f = Fin.anyBool k g := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp [Fin.anyBool, h 0, ih fun c => h c.succ]
+private theorem Option.seq_eq_some_iff {of : Option (α → β)} {ox : Option α} {y : β} :
+    (of <*> ox) = some y ↔ ∃ f x, of = some f ∧ ox = some x ∧ f x = y := by
+  cases of <;> cases ox <;> simp [Option.seq_eq_bind]
 
 theorem Fin.sequenceOpt_eq_some_iff {f : Fin k → Option α} {g : Fin k → α} :
     Fin.sequenceOpt k f = some g ↔ ∀ c, f c = some (g c) := by
   induction k with
   | zero =>
     simp only [Fin.sequenceOpt, Option.some.injEq]
-    exact ⟨fun h c => c.elim0, fun _ => funext fun c => c.elim0⟩
+    exact ⟨fun _ c => c.elim0, fun _ => funext fun c => c.elim0⟩
   | succ k ih =>
     constructor
     · intro h c
-      simp only [Fin.sequenceOpt] at h
-      cases h0 : f 0 with
-      | none => simp [h0] at h
-      | some x =>
-        cases htl : Fin.sequenceOpt k (fun j => f j.succ) with
-        | none => simp [h0, htl] at h
-        | some xs =>
-          simp only [h0, htl, Option.some.injEq] at h
-          subst h
-          induction c using Fin.cases with
-          | zero => exact h0
-          | succ j => exact ih.mp htl j
+      simp only [Fin.sequenceOpt, Option.seq_eq_some_iff, Option.map_eq_map,
+        Option.map_eq_some_iff] at h
+      obtain ⟨_, xs, ⟨x, h0, rfl⟩, htl, rfl⟩ := h
+      induction c using Fin.cases with
+      | zero => exact h0
+      | succ j => exact ih.mp htl j
     · intro h
       have htl : Fin.sequenceOpt k (fun j => f j.succ) = some (fun j => g j.succ) :=
         ih.mpr fun j => h j.succ
-      simp only [Fin.sequenceOpt, h 0, htl, Option.some.injEq]
+      simp only [Fin.sequenceOpt, h 0, htl, Option.map_eq_map, Option.map_some, Option.seq_eq_bind,
+        Option.bind_some, Option.some.injEq]
       funext c
       induction c using Fin.cases <;> rfl
-
-theorem Fin.sequenceOpt_isSome {f : Fin k → Option α} :
-    (Fin.sequenceOpt k f).isSome = !Fin.anyBool k (fun c => !(f c).isSome) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simp only [Fin.sequenceOpt, Fin.anyBool]
-    cases h0 : f 0 with
-    | none => simp
-    | some x =>
-      cases htl : Fin.sequenceOpt k (fun j => f j.succ) with
-      | none =>
-        have h := ih (f := fun j => f j.succ)
-        simp [htl] at h
-        simp [h]
-      | some xs =>
-        have h := ih (f := fun j => f j.succ)
-        simp [htl] at h
-        simp [h]
 
 theorem Fin.sequenceOpt_map {f : Fin k → Option α} {φ : α → β} :
     Fin.sequenceOpt k (fun c => (f c).map φ) = (Fin.sequenceOpt k f).map (fun g c => φ (g c)) := by
@@ -720,7 +663,7 @@ theorem Fin.sequenceOpt_map {f : Fin k → Option α} {φ : α → β} :
     funext c
     exact c.elim0
   | succ k ih =>
-    simp only [Fin.sequenceOpt, ih]
+    simp only [Fin.sequenceOpt, ih, Option.seq_eq_bind, Option.map_eq_map]
     cases f 0 <;> cases Fin.sequenceOpt k (fun c => f c.succ) <;> simp
     funext c
     induction c using Fin.cases <;> rfl
@@ -776,18 +719,6 @@ theorem Ren.strengthenZero?_iff :
   | zero => simp [Fin.succ_ne_zero]
   | succ k => simp [eq_comm]
 
-theorem Ren.liftOpt_isSome {f : Fin n → Option (Fin m)} {k : Fin n}
-    (h : ∀ i, (f i).isSome = !decide (i = k)) :
-    ∀ i, (Ren.liftOpt f i).isSome = !decide (i = k.succ) := by
-  intro i
-  induction i using Fin.cases with
-  | zero => simp [(Fin.succ_ne_zero k).symm]
-  | succ j => simp [h j]
-
-private theorem Option.isSome_bind_const (o : Option α) (g : α → Option β) (b : Bool)
-    (hg : ∀ x, (g x).isSome = b) : (o.bind g).isSome = (o.isSome && b) := by
-  cases o <;> simp [hg]
-
 private theorem Tm.unrename?_rename_eq_some {r : Ren m n} {f : Fin n → Option (Fin m)}
     (h : ∀ j, f (r j) = some j) (t₀ : Tm s m) :
     (t₀.rename r).unrename? f = some t₀ := by
@@ -797,8 +728,9 @@ private theorem Tm.unrename?_rename_eq_some {r : Ren m n} {f : Fin n → Option 
     induction j using Fin.cases <;> simp [h]
   induction t₀ generalizing n with
   | elim _ _ _ _ _ ihe ihj iha =>
-    simp [Fin.sequenceOpt_eq_some_iff.mpr fun κ => ihe κ (hlift (hlift h)), ihj h, iha h]
-  | _ => simp_all [hlift h]
+    simp [Fin.sequenceOpt_eq_some_iff.mpr fun κ => ihe κ (hlift (hlift h)), ihj h, iha h,
+      Option.seq_eq_bind]
+  | _ => simp_all [hlift h, Option.seq_eq_bind]
 
 private theorem Tm.rename_of_unrename?_eq_some {r : Ren m n} {f : Fin n → Option (Fin m)}
     (h : ∀ i j, f i = some j → r j = i) {t : Tm s n} {t₀ : Tm s m}
@@ -817,12 +749,13 @@ private theorem Tm.rename_of_unrename?_eq_some {r : Ren m n} {f : Fin n → Opti
       simp [h i j' hj']
   induction t generalizing m t₀ with
   | var x =>
-    simp only [Tm.unrename?, Option.map_eq_some_iff] at ht
+    simp only [Tm.unrename?, Option.map_eq_map, Option.map_eq_some_iff] at ht
     obtain ⟨j, hj, rfl⟩ := ht
     simp [h x j hj]
   | elim c k e ix a ihe ihj iha =>
-    simp only [Tm.unrename?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at ht
-    obtain ⟨e', he', ix', hix', a', ha', rfl⟩ := ht
+    simp only [Tm.unrename?, Option.seq_eq_bind, Option.map_eq_map, Option.bind_eq_some_iff,
+      Option.map_eq_some_iff] at ht
+    obtain ⟨_, ⟨_, ⟨e', he', rfl⟩, ix', hix', rfl⟩, a', ha', rfl⟩ := ht
     simp only [Tm.rename, ihj h hix', iha h ha']
     congr 1
     funext κ
@@ -831,24 +764,27 @@ private theorem Tm.rename_of_unrename?_eq_some {r : Ren m n} {f : Fin n → Opti
     simp only [Tm.unrename?, Option.some.injEq] at ht
     subst ht; rfl
   | lam _ ih =>
-    simp only [Tm.unrename?, Option.map_eq_some_iff] at ht
+    simp only [Tm.unrename?, Option.map_eq_map, Option.map_eq_some_iff] at ht
     obtain ⟨x, hx, rfl⟩ := ht
     exact congrArg Tm.lam (ih (hlift h) hx)
   | fst _ ih | snd _ ih | mu _ _ ih | ctor _ _ _ ih =>
-    simp only [Tm.unrename?, Option.map_eq_some_iff] at ht
+    simp only [Tm.unrename?, Option.map_eq_map, Option.map_eq_some_iff] at ht
     obtain ⟨x, hx, rfl⟩ := ht
     simp [ih h hx]
   | pi _ _ ih₁ ih₂ | sigma _ _ ih₁ ih₂ =>
-    simp only [Tm.unrename?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at ht
-    obtain ⟨x, hx, y, hy, rfl⟩ := ht
+    simp only [Tm.unrename?, Option.seq_eq_bind, Option.map_eq_map, Option.bind_eq_some_iff,
+      Option.map_eq_some_iff] at ht
+    obtain ⟨_, ⟨x, hx, rfl⟩, y, hy, rfl⟩ := ht
     simp [ih₁ h hx, ih₂ (hlift h) hy]
   | app _ _ ih₁ ih₂ | pair _ _ ih₁ ih₂ | topElim _ _ ih₁ ih₂ | j _ _ ih₁ ih₂ =>
-    simp only [Tm.unrename?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at ht
-    obtain ⟨x, hx, y, hy, rfl⟩ := ht
+    simp only [Tm.unrename?, Option.seq_eq_bind, Option.map_eq_map, Option.bind_eq_some_iff,
+      Option.map_eq_some_iff] at ht
+    obtain ⟨_, ⟨x, hx, rfl⟩, y, hy, rfl⟩ := ht
     simp [ih₁ h hx, ih₂ h hy]
   | id _ _ _ ih₁ ih₂ ih₃ =>
-    simp only [Tm.unrename?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at ht
-    obtain ⟨x, hx, y, hy, z, hz, rfl⟩ := ht
+    simp only [Tm.unrename?, Option.seq_eq_bind, Option.map_eq_map, Option.bind_eq_some_iff,
+      Option.map_eq_some_iff] at ht
+    obtain ⟨_, ⟨_, ⟨x, hx, rfl⟩, y, hy, rfl⟩, z, hz, rfl⟩ := ht
     simp [ih₁ h hx, ih₂ h hy, ih₃ h hz]
 
 public theorem Tm.unrename?_eq_some_iff {r : Ren m n} {f : Fin n → Option (Fin m)}
@@ -857,40 +793,16 @@ public theorem Tm.unrename?_eq_some_iff {r : Ren m n} {f : Fin n → Option (Fin
   ⟨Tm.rename_of_unrename?_eq_some fun i j => (h i j).mp,
    fun heq => heq ▸ Tm.unrename?_rename_eq_some (fun j => (h (r j) j).mpr rfl) t₀⟩
 
-public theorem Tm.unrename?_isSome_of_forbid {f : Fin n → Option (Fin m)} {k : Fin n}
-    (h : ∀ i, (f i).isSome = !decide (i = k)) (t : Tm s n) :
-    (t.unrename? f).isSome = !t.hasVar k := by
-  induction t generalizing m with
-  | var x => simp [h x]
-  | pi _ _ ih₁ ih₂ | sigma _ _ ih₁ ih₂ =>
-    simp [Option.isSome_bind_const _ _ _ fun _ => Option.isSome_map,
-      ih₁ h, ih₂ (Ren.liftOpt_isSome h)]
-  | lam _ ih => simpa using ih (Ren.liftOpt_isSome h)
-  | app _ _ ih₁ ih₂ | pair _ _ ih₁ ih₂ | topElim _ _ ih₁ ih₂ | j _ _ ih₁ ih₂ =>
-    simp [Option.isSome_bind_const _ _ _ fun _ => Option.isSome_map, ih₁ h, ih₂ h]
-  | fst _ ih | snd _ ih | mu _ _ ih | ctor _ _ _ ih => simpa using ih h
-  | id _ _ _ ih₁ ih₂ ih₃ =>
-    simp [Option.isSome_bind_const _ _ _ fun _ =>
-      Option.isSome_bind_const _ _ _ fun _ => Option.isSome_map, ih₁ h, ih₂ h, ih₃ h,
-      Bool.and_assoc]
-  | top | star | «refl» | u _ => rfl
-  | elim c l e ix a ihe ihj iha =>
-    have he : (Fin.sequenceOpt l fun κ => (e κ).unrename? (Ren.liftOpt (Ren.liftOpt f))).isSome =
-        !Fin.anyBool l (fun κ => (e κ).hasVar k.succ.succ) := by
-      rw [Fin.sequenceOpt_isSome]
-      congr 1
-      exact Fin.anyBool_congr fun κ => by
-        rw [ihe κ (Ren.liftOpt_isSome (Ren.liftOpt_isSome h)), Bool.not_not]
-    simp [Option.isSome_bind_const _ _ _ fun _ =>
-      Option.isSome_bind_const _ _ _ fun _ => Option.isSome_map, he, ihj h, iha h, Bool.and_assoc]
-
 @[simp]
 public theorem Tm.unrename?_embed (h : s ≤ s') (f : Fin n → Option (Fin m)) (t : Tm s n) :
     (t.embed h).unrename? f = (t.unrename? f).map (Tm.embed h) := by
   induction t generalizing m with
   | elim _ _ _ _ _ ihe ihj iha =>
-    simp [ihe, ihj, iha, Fin.sequenceOpt_map, Option.map_bind, Option.bind_map, Function.comp_def]
-  | _ => simp_all [Option.map_bind, Option.bind_map, Function.comp_def]
+    simp [ihe, ihj, iha, Fin.sequenceOpt_map, Option.seq_eq_bind, Option.map_bind,
+      Option.bind_map, Option.bind_assoc, Function.comp_def]
+  | _ =>
+    simp_all [Option.seq_eq_bind, Option.map_bind, Option.bind_map, Option.bind_assoc,
+      Function.comp_def]
 
 public theorem Tm.unrename?_rename (r : Ren n k) (f : Fin k → Option (Fin l)) (t : Tm s n) :
     (t.rename r).unrename? f = t.unrename? (fun i => f (r i)) := by
@@ -916,15 +828,17 @@ public theorem Tm.unrename?_map_rename (r : Ren m k) (f : Fin n → Option (Fin 
   induction t generalizing m k with
   | var x => cases hfx : f x <;> simp [hfx] <;> rfl
   | pi _ _ ih₁ ih₂ | sigma _ _ ih₁ ih₂ =>
-    simp [← ih₁, ← ih₂, hlift, Option.map_bind, Option.bind_map, Function.comp_def]
+    simp [← ih₁, ← ih₂, hlift, Option.seq_eq_bind, Option.map_bind, Option.bind_map,
+      Function.comp_def]
   | lam _ ih =>
     simp [← ih, hlift, Function.comp_def]
   | app _ _ ih₁ ih₂ | pair _ _ ih₁ ih₂ | topElim _ _ ih₁ ih₂ | j _ _ ih₁ ih₂ =>
-    simp [← ih₁, ← ih₂, Option.map_bind, Option.bind_map, Function.comp_def]
+    simp [← ih₁, ← ih₂, Option.seq_eq_bind, Option.map_bind, Option.bind_map, Function.comp_def]
   | fst _ ih | snd _ ih | mu _ _ ih | ctor _ _ _ ih =>
     simp [← ih, Function.comp_def]
   | id _ _ _ ih₁ ih₂ ih₃ =>
-    simp [← ih₁, ← ih₂, ← ih₃, Option.map_bind, Option.bind_map, Function.comp_def]
+    simp [← ih₁, ← ih₂, ← ih₃, Option.seq_eq_bind, Option.map_bind, Option.bind_map,
+      Option.bind_assoc, Function.comp_def]
   | top | star | «refl» | u _ => rfl
   | elim c l e ix a ihe ihj iha =>
     have hseq : (Fin.sequenceOpt l fun κ => (e κ).unrename? fun i =>
@@ -935,7 +849,8 @@ public theorem Tm.unrename?_map_rename (r : Ren m k) (f : Fin n → Option (Fin 
       congr 1
       funext κ
       exact (ihe κ r.lift.lift _).symm
-    simp [← ihj, ← iha, hlift, hseq, Option.map_bind, Option.bind_map, Function.comp_def]
+    simp [← ihj, ← iha, hlift, hseq, Option.seq_eq_bind, Option.map_bind, Option.bind_map,
+      Option.bind_assoc, Function.comp_def]
 
 public theorem Tm.strengthenLast?_eq_some_iff (t : Tm s (m + 1)) (t₀ : Tm s m) :
     t.strengthenLast? = some t₀ ↔ t₀.rename Ren.castSucc = t :=
@@ -951,43 +866,19 @@ public theorem Tm.strengthenLast?_rename_castSucc (t₀ : Tm s m) :
   (Tm.strengthenLast?_eq_some_iff _ _).mpr rfl
 
 @[simp]
+public theorem Tm.strengthenLast?_app_last (a : Tm s (m + 1)) :
+    ((# (Fin.last m)) a).strengthenLast? = none := by
+  simp [Tm.strengthenLast?, Option.seq_eq_bind]
+
+@[simp]
 public theorem Tm.strengthenZero?_weaken (t₀ : Tm s m) :
     (⇡ t₀).strengthenZero? = some t₀ :=
   (Tm.strengthenZero?_eq_some_iff _ _).mpr rfl
-
-public theorem Tm.strengthenLast?_isSome (t : Tm s (m + 1)) :
-    t.strengthenLast?.isSome = !t.hasVar (Fin.last m) :=
-  Tm.unrename?_isSome_of_forbid (fun i => by
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast j => simp [Fin.ext_iff, Nat.ne_of_lt j.isLt]) t
-
-public theorem Tm.strengthenLast?_eq_none_iff (t : Tm s (m + 1)) :
-    t.strengthenLast? = none ↔ t.hasVar (Fin.last m) = true := by
-  have h := Tm.strengthenLast?_isSome t
-  cases h1 : t.strengthenLast? <;> cases h2 : t.hasVar (Fin.last m) <;> simp_all
-
-public theorem Tm.strengthenZero?_isSome (t : Tm s (m + 1)) :
-    t.strengthenZero?.isSome = !t.hasVar 0 :=
-  Tm.unrename?_isSome_of_forbid (fun i => by
-    induction i using Fin.cases with
-    | zero => simp
-    | succ j => simp [Fin.succ_ne_zero]) t
-
-public theorem Tm.strengthenZero?_eq_none_iff (t : Tm s (m + 1)) :
-    t.strengthenZero? = none ↔ t.hasVar 0 = true := by
-  have h := Tm.strengthenZero?_isSome t
-  cases h1 : t.strengthenZero? <;> cases h2 : t.hasVar 0 <;> simp_all
 
 @[simp]
 public theorem Tm.strengthenLast?_embed (h : s ≤ s') (t : Tm s (m + 1)) :
     (t.embed h).strengthenLast? = t.strengthenLast?.map (Tm.embed h) :=
   Tm.unrename?_embed h Ren.strengthenLast? t
-
-@[simp]
-public theorem Tm.strengthenZero?_embed (h : s ≤ s') (t : Tm s (m + 1)) :
-    (t.embed h).strengthenZero? = t.strengthenZero?.map (Tm.embed h) :=
-  Tm.unrename?_embed h Ren.strengthenZero? t
 
 @[simp]
 public theorem Tm.strengthenLast?_rename_liftLast (r : Ren m k) (t : Tm s (m + 1)) :
@@ -1004,74 +895,38 @@ public theorem Tm.strengthenLast?_weaken (t : Tm s (m + 1)) :
   simpa [Tm.weaken] using Tm.strengthenLast?_rename_liftLast Ren.succ t
 
 public theorem Tm.strengthenLast?_pi (τ : Tm s (m + 1)) (υ : Tm s (m + 2)) :
-    (Π̶ τ υ).strengthenLast? = τ.strengthenLast?.bind fun τ' => υ.strengthenLast?.map (Tm.pi τ') := by
+    (Π̶ τ υ).strengthenLast? = Tm.pi <$> τ.strengthenLast? <*> υ.strengthenLast? := by
   simp [Tm.strengthenLast?]
 
 public theorem Tm.strengthenLast?_sigma (τ : Tm s (m + 1)) (υ : Tm s (m + 2)) :
-    (Σ̶ τ υ).strengthenLast? = τ.strengthenLast?.bind fun τ' => υ.strengthenLast?.map (Tm.sigma τ') := by
+    (Σ̶ τ υ).strengthenLast? = Tm.sigma <$> τ.strengthenLast? <*> υ.strengthenLast? := by
   simp [Tm.strengthenLast?]
 
-@[simp]
-public theorem Tm.hasVar_embed (h : s ≤ s') (t : Tm s n) (i : Fin n) :
-    (t.embed h).hasVar i = t.hasVar i := by
-  induction t with
-  | elim _ _ _ _ _ ihe ihj iht =>
-    simp [Fin.anyBool_congr fun c => ihe c _, ihj, iht]
-  | _ => simp_all
+public theorem Tm.strengthenLast?_pi_isNone (τ : Tm s (m + 1)) (υ : Tm s (m + 2)) :
+    (Π̶ τ υ).strengthenLast?.isNone = (τ.strengthenLast?.isNone || υ.strengthenLast?.isNone) := by
+  rw [Tm.strengthenLast?_pi]
+  cases τ.strengthenLast? <;> cases υ.strengthenLast? <;> rfl
 
-@[simp]
-public theorem Tm.hasVar_castSucc (A : Tm s m) :
-    (A.rename Ren.castSucc).hasVar (Fin.last m) = false := by
-  have h := Tm.strengthenLast?_isSome (A.rename Ren.castSucc)
-  simp at h
-  exact h
+public theorem Tm.strengthenLast?_sigma_isNone (τ : Tm s (m + 1)) (υ : Tm s (m + 2)) :
+    (Σ̶ τ υ).strengthenLast?.isNone = (τ.strengthenLast?.isNone || υ.strengthenLast?.isNone) := by
+  rw [Tm.strengthenLast?_sigma]
+  cases τ.strengthenLast? <;> cases υ.strengthenLast? <;> rfl
 
-@[simp]
-public theorem Tm.hasVar_weaken_zero (B : Tm s n) :
-    (⇡ B).hasVar 0 = false := by
-  have h := Tm.strengthenZero?_isSome (⇡ B)
-  simp at h
-  exact h
+public theorem Tm.strengthenLast?_pi_eq_some_iff {τ : Tm s (m + 1)} {υ : Tm s (m + 2)}
+    {t₀ : Tm s m} :
+    (Π̶ τ υ).strengthenLast? = some t₀ ↔
+      ∃ τ₀ υ₀, τ.strengthenLast? = some τ₀ ∧ υ.strengthenLast? = some υ₀ ∧ Π̶ τ₀ υ₀ = t₀ := by
+  rw [Tm.strengthenLast?_pi]
+  cases τ.strengthenLast? <;> cases υ.strengthenLast? <;> simp [Option.seq_eq_bind]
 
-@[simp]
-public theorem Tm.hasVar_rename_liftLast (r : Ren m k) (t : Tm s (m + 1)) :
-    (t.rename r.liftLast).hasVar (Fin.last k) = t.hasVar (Fin.last m) := by
-  have h1 := Tm.strengthenLast?_isSome (t.rename r.liftLast)
-  have h2 := Tm.strengthenLast?_isSome t
-  rw [Tm.strengthenLast?_rename_liftLast, Option.isSome_map] at h1
-  cases h3 : (t.rename r.liftLast).hasVar (Fin.last k) <;> cases h4 : t.hasVar (Fin.last m) <;>
-    simp_all
+public theorem Tm.strengthenLast?_sigma_eq_some_iff {τ : Tm s (m + 1)} {υ : Tm s (m + 2)}
+    {t₀ : Tm s m} :
+    (Σ̶ τ υ).strengthenLast? = some t₀ ↔
+      ∃ τ₀ υ₀, τ.strengthenLast? = some τ₀ ∧ υ.strengthenLast? = some υ₀ ∧ Σ̶ τ₀ υ₀ = t₀ := by
+  rw [Tm.strengthenLast?_sigma]
+  cases τ.strengthenLast? <;> cases υ.strengthenLast? <;> simp [Option.seq_eq_bind]
 
-@[simp]
-public theorem Tm.hasVar_weaken_last (t : Tm s (m + 1)) :
-    (⇡ t).hasVar (Fin.last (m + 1)) = t.hasVar (Fin.last m) := by
-  simpa [Tm.weaken] using Tm.hasVar_rename_liftLast Ren.succ t
-
-public theorem Tm.hasVar_rename_inj {r : Ren m n} (hr : Function.Injective r) (t : Tm s m)
-    (i : Fin m) : (t.rename r).hasVar (r i) = t.hasVar i := by
-  induction t generalizing n with
-  | var x => simp [hr.eq_iff]
-  | pi _ _ ihτ ihυ =>
-    simp [ihτ hr, ← Ren.lift_succ, ihυ (Ren.lift_injective hr)]
-  | lam _ iht =>
-    simp [← Ren.lift_succ, iht (Ren.lift_injective hr)]
-  | sigma _ _ ihτ ihυ =>
-    simp [ihτ hr, ← Ren.lift_succ, ihυ (Ren.lift_injective hr)]
-  | elim _ _ _ _ _ ihe ihj iht =>
-    have hm : ∀ c, ((_ : Tm s _).rename r.lift.lift).hasVar (r i).succ.succ = _ :=
-      fun c => by simpa [Ren.lift_succ] using ihe c (Ren.lift_injective (Ren.lift_injective hr)) i.succ.succ
-    simp [Fin.anyBool_congr hm, ihj hr, iht hr]
-  | _ => simp_all
-
-@[simp]
-public theorem Tm.hasVar_weaken_succ (B : Tm s n) (i : Fin n) :
-    (⇡ B).hasVar i.succ = B.hasVar i :=
-  Tm.hasVar_rename_inj (fun _ _ h => Fin.succ_inj.mp h) B i
-
-public theorem Tm.subst_snoc_congr_of_not_hasVar {B : Tm s (m + 1)} {σ : Subst m n s}
-    {F₁ F₂ : Tm s n} (h : B.hasVar (Fin.last m) = false) :
-    B.subst (σ.snoc F₁) = B.subst (σ.snoc F₂) := by
-  have hsome : B.strengthenLast?.isSome = true := by rw [Tm.strengthenLast?_isSome, h]; rfl
-  obtain ⟨B₀, hB₀⟩ := Option.isSome_iff_exists.mp hsome
-  rw [← (Tm.strengthenLast?_eq_some_iff B B₀).mp hB₀,
-    Tm.rename_castSucc_subst_snoc, Tm.rename_castSucc_subst_snoc]
+public theorem Tm.subst_snoc_of_strengthenLast? {B : Tm s (m + 1)} {B₀ : Tm s m}
+    {σ : Subst m n s} {F : Tm s n} (h : B.strengthenLast? = some B₀) :
+    B.subst (σ.snoc F) = B₀.subst σ := by
+  rw [← (Tm.strengthenLast?_eq_some_iff B B₀).mp h, Tm.rename_castSucc_subst_snoc]

@@ -46,10 +46,10 @@ private theorem strict_pair_rel_left {A : PER D∞} {G : A →ₚ PER D∞} (hA 
 
 private theorem BodyFam.refl_dec {Δ : Sig s} {c : Fin s} {W : World} {φ : BodyFam Δ c W}
     {B : Tm c (m + 1)} {ρ₁ ρ₂ : ValEnv m} {R : PER D∞}
-    (d : ⊨[φ.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ.left ρ₁) ∼
-      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ.right ρ₂) ∈[φ.level] R) :
-    ⊨[φ.refl.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ.refl.left ρ₁) ∼
-      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ.refl.right ρ₁) ∈[φ.refl.level] R := by
+    (d : ⊨[φ.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ.fn₁ ρ₁) ∼
+      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ.fn₂ ρ₂) ∈[φ.level] R) :
+    ⊨[φ.refl.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ.refl.fn₁ ρ₁) ∼
+      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ.refl.fn₂ ρ₁) ∈[φ.refl.level] R := by
   simpa [BodyFam.refl] using d.trans d.symm
 
 public theorem WfBody.actDen_rel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
@@ -61,59 +61,55 @@ public theorem WfBody.actDen_rel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
       f₁ d₁ x₁ ~ f₂ d₂ x₂ ∈ₚ φ₂.fam d₁)
     {ρ₁ ρ₂ : ValEnv m} (hρ : Δ ⊨[Sig.recompute Δ c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ)
     {R₁ R₂ : PER D∞}
-    (h₁ : ⊨[φ₁.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₁.left ρ₁) ∼
-      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₁.right ρ₂) ∈[φ₁.level] R₁)
-    (h₂ : ⊨[φ₂.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₂.left ρ₁) ∼
-      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₂.right ρ₂) ∈[φ₂.level] R₂) :
+    (h₁ : ⊨[φ₁.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₁.fn₁ ρ₁) ∼
+      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₁.fn₂ ρ₂) ∈[φ₁.level] R₁)
+    (h₂ : ⊨[φ₂.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₂.fn₁ ρ₁) ∼
+      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₂.fn₂ ρ₂) ∈[φ₂.level] R₂) :
     ∀ u₁ u₂, u₁ ~ u₂ ∈ₚ p.select R₁ R₂ →
       Tm.actDen Δ p B ρ₁ f₁ u₁ ~ Tm.actDen Δ p B ρ₂ f₂ u₂ ∈ₚ p.select R₂ R₁ := by
-  have hS := hW.good.stage Δ c
-  have hadm := Sig.recompute_admissible Δ c (Δ.stage_levels hW.levels c) hS
-  have hagRS := Sig.recompute_agree hW hc
-  have dIR := Decode.agree hagRS.symm (ih.index_stage hΔ hW hc)
-  have hconst : ∀ {m p} {Γ : Ctx c m} {B : Tm c (m + 1)}
+  have hadm := Sig.recompute_admissible Δ c (Δ.stage_levels hW.levels c) (hW.good.stage Δ c)
+  have dIR := Decode.agree (Sig.recompute_agree hW hc).symm (ih.index_stage hΔ hW hc)
+  have hconst : ∀ {m p} {Γ : Ctx c m} {B : Tm c (m + 1)} {B₀ : Tm c m}
       (hB : WfBody (Δ.prefix (le_of_lt c.isLt)) (Δ c).index (Δ c).level p Γ B)
       {ρ₁ ρ₂ : ValEnv m} (_ : Δ ⊨[Sig.recompute Δ c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ)
       {R₁ R₂ : PER D∞}
-      (_ : ⊨[φ₁.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₁.left ρ₁) ∼
-        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₁.right ρ₂) ∈[φ₁.level] R₁)
-      (_ : ⊨[φ₂.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₂.left ρ₁) ∼
-        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₂.right ρ₂) ∈[φ₂.level] R₂),
-      B.hasVar (Fin.last m) = false →
+      (_ : ⊨[φ₁.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₁.fn₁ ρ₁) ∼
+        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₁.fn₂ ρ₂) ∈[φ₁.level] R₁)
+      (_ : ⊨[φ₂.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₂.fn₁ ρ₁) ∼
+        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φ₂.fn₂ ρ₂) ∈[φ₂.level] R₂),
+      B.strengthenLast? = some B₀ →
       ∀ u₁ u₂, u₁ ~ u₂ ∈ₚ p.select R₁ R₂ →
         Tm.actDen Δ p B ρ₁ f₁ u₁ ~ Tm.actDen Δ p B ρ₂ f₂ u₂ ∈ₚ p.select R₂ R₁ := by
-    intro _ _ _ _ hB _ _ hρ _ _ h₁ h₂ habs u₁ u₂ ru
-    obtain rfl := hB.decode_eq_of_not_hasVar ih hW hc habs φ₁ φ₂ hρ h₁ h₂
-    rw [Tm.actDen_of_not_hasVar _ _ _ _ _ habs, Tm.actDen_of_not_hasVar _ _ _ _ _ habs]
+    intro _ _ _ _ _ hB _ _ hρ _ _ h₁ h₂ hstr u₁ u₂ ru
+    obtain rfl := hB.decode_eq_of_strengthenLast? ih hW hc hstr φ₁ φ₂ hρ h₁ h₂
+    rw [Tm.actDen_of_strengthenLast? hstr, Tm.actDen_of_strengthenLast? hstr]
     exact ru
   induction hB generalizing R₁ R₂ with
-  | const hA => exact hconst (.const hA) hρ h₁ h₂ (Tm.hasVar_castSucc _)
+  | const hA => exact hconst (.const hA) hρ h₁ h₂ (Tm.strengthenLast?_rename_castSucc _)
   | recur ha =>
     obtain ⟨_, R, dI', ra⟩ := ih _ _ _ _ _ ha _ hadm ρ₁ ρ₂ hρ
     rw [Sig.eval_index_ofClosed, Sig.eval_index_ofClosed] at dI'
     obtain rfl := Decode.left_eq dI' dIR
     simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Env.get_prepend_last,
       Tm.eval_castSucc_prepend] at h₁ h₂
-    obtain rfl := Decode.left_eq (Decode.unseq_left h₁) (φ₁.dec _ _ ra)
-    obtain rfl := Decode.left_eq (Decode.unseq_left h₂) (φ₂.dec _ _ ra)
+    obtain rfl := Decode.left_eq (Decode.unseq_left h₁) (φ₁.decodes _ _ ra)
+    obtain rfl := Decode.left_eq (Decode.unseq_left h₂) (φ₂.decodes _ _ ra)
     intro u₁ u₂ ru
     simp only [Tm.actDen_app_var, beq_self_eq_true, ↓reduceIte, Tm.strengthenLast?_rename_castSucc,
       ScottContinuousF.mk_lam_apply]
     exact hf _ _ u₁ u₂ ra ru
   | @piDep m p Γ A B' hA hB' ihB =>
-    cases hb : ((A.rename Ren.castSucc).hasVar (Fin.last m) || B'.hasVar (Fin.last (m + 1))) with
-    | false => exact hconst (.piDep hA hB') hρ h₁ h₂ (by simpa [Tm.hasVar, Fin.succ_last] using hb)
-    | true =>
+    cases hstr : (Π̶ (A.rename Ren.castSucc) B').strengthenLast? with
+    | some _ => exact hconst (.piDep hA hB') hρ h₁ h₂ hstr
+    | none =>
       obtain ⟨A₁, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_pi_inv h₁
       obtain ⟨A₂, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_pi_inv h₂
       obtain ⟨⟨A_per, dAR⟩, -, -⟩ := (ih _ _ _ _ _ hA _ hadm).types hρ
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φ₁.le φ₁.agree) dom₁
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φ₂.le φ₂.agree) dom₂
+      obtain rfl := Decode.left_eq (by simpa using φ₁.extend_recompute hW hc dAR) dom₁
+      obtain rfl := Decode.left_eq (by simpa using φ₂.extend_recompute hW hc dAR) dom₂
       intro u₁ u₂ ru
-      simp only [Tm.actDen_pi, hb, ↓reduceIte, ScottContinuousF.mk_lam_apply,
-        Tm.actDen_rename_castSucc]
+      simp only [Tm.actDen_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_rename_castSucc]
       cases p with
       | pos =>
         refine strict_lam_rel (dom₂.good φ₂.good) (fun a ha => (cod₂ a a ha).good φ₂.good) fun a₁ a₂ ra => ?_
@@ -128,19 +124,17 @@ public theorem WfBody.actDen_rel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
           ihB (hρ.cons dAR ra) (by simpa [Env.prepend_cons] using cod₁ a₁ a₂ ra)
             (by simpa [Env.prepend_cons] using cod₂ a₁ a₂ ra) _ _ (ru a₁ a₂ ra)
   | @sigmaDep m p Γ A B' hA hB' ihB =>
-    cases hb : ((A.rename Ren.castSucc).hasVar (Fin.last m) || B'.hasVar (Fin.last (m + 1))) with
-    | false => exact hconst (.sigmaDep hA hB') hρ h₁ h₂ (by simpa [Tm.hasVar, Fin.succ_last] using hb)
-    | true =>
+    cases hstr : (Σ̶ (A.rename Ren.castSucc) B').strengthenLast? with
+    | some _ => exact hconst (.sigmaDep hA hB') hρ h₁ h₂ hstr
+    | none =>
       obtain ⟨A₁, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_sigma_inv h₁
       obtain ⟨A₂, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_sigma_inv h₂
       obtain ⟨⟨A_per, dAR⟩, -, -⟩ := (ih _ _ _ _ _ hA _ hadm).types hρ
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φ₁.le φ₁.agree) dom₁
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φ₂.le φ₂.agree) dom₂
+      obtain rfl := Decode.left_eq (by simpa using φ₁.extend_recompute hW hc dAR) dom₁
+      obtain rfl := Decode.left_eq (by simpa using φ₂.extend_recompute hW hc dAR) dom₂
       intro u₁ u₂ ru
-      simp only [Tm.actDen_sigma, hb, ↓reduceIte, ScottContinuousF.mk_lam_apply,
-        Tm.actDen_rename_castSucc]
+      simp only [Tm.actDen_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_rename_castSucc]
       cases p with
       | pos =>
         refine strict_pair_rel (dom₂.good φ₂.good) (fun a ha => (cod₂ a a ha).good φ₂.good) ru.1 ?_
@@ -153,14 +147,14 @@ public theorem WfBody.actDen_rel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
           (by simpa [Env.prepend_cons] using cod₁ _ _ ru.1)
           (by simpa [Env.prepend_cons] using cod₂ _ _ ru.1) _ _ ru.2
   | @piArr m p Γ B₁ B₂ hB₁ hB₂ ihB₁ ihB₂ =>
-    cases hb : (B₁.hasVar (Fin.last m) || (⇡ B₂).hasVar (Fin.last (m + 1))) with
-    | false => exact hconst (.piArr hB₁ hB₂) hρ h₁ h₂ (by simpa [Tm.hasVar, Fin.succ_last] using hb)
-    | true =>
+    cases hstr : (Π̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ => exact hconst (.piArr hB₁ hB₂) hρ h₁ h₂ hstr
+    | none =>
       obtain ⟨A₁, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_pi_inv h₁
       obtain ⟨A₂, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_pi_inv h₂
       intro u₁ u₂ ru
-      simp only [Tm.actDen_pi, hb, ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_weaken,
-        Polarity.flip]
+      simp only [Tm.actDen_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_weaken, Polarity.flip]
       cases p with
       | pos =>
         refine strict_lam_rel (dom₂.good φ₂.good) (fun a ha => (cod₂ a a ha).good φ₂.good) fun a₁ a₂ ra => ?_
@@ -177,13 +171,14 @@ public theorem WfBody.actDen_rel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
         simpa [Dinf.seq_of_ne_bot hnbA.1, Dinf.seq_of_ne_bot hnbA.2] using
           ihB₂ hρ (by simpa using cod₁ _ _ ra) (by simpa using cod₂ _ _ harg) _ _ (ru _ _ harg)
   | @sigmaProd m p Γ B₁ B₂ hB₁ hB₂ ihB₁ ihB₂ =>
-    cases hb : (B₁.hasVar (Fin.last m) || (⇡ B₂).hasVar (Fin.last (m + 1))) with
-    | false => exact hconst (.sigmaProd hB₁ hB₂) hρ h₁ h₂ (by simpa [Tm.hasVar, Fin.succ_last] using hb)
-    | true =>
+    cases hstr : (Σ̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ => exact hconst (.sigmaProd hB₁ hB₂) hρ h₁ h₂ hstr
+    | none =>
       obtain ⟨A₁, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_sigma_inv h₁
       obtain ⟨A₂, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_sigma_inv h₂
       intro u₁ u₂ ru
-      simp only [Tm.actDen_sigma, hb, ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_weaken]
+      simp only [Tm.actDen_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_weaken]
       cases p with
       | pos =>
         have hp₁ := ihB₁ hρ dom₁ dom₂ _ _ ru.1
@@ -207,45 +202,43 @@ public theorem WfBody.actDen_cancel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
       g d₁ (f d₁ x₁) ~ x₂ ∈ₚ φZ.fam d₁)
     {ρ₁ ρ₂ : ValEnv m} (hρ : Δ ⊨[Sig.recompute Δ c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ)
     {RX RY RZ : PER D∞}
-    (dX : ⊨[φX.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.left ρ₁) ∼
-      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.right ρ₂) ∈[φX.level] RX)
-    (dY : ⊨[φY.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φY.left ρ₁) ∼
-      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φY.right ρ₂) ∈[φY.level] RY)
-    (dZ : ⊨[φZ.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.left ρ₁) ∼
-      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.right ρ₂) ∈[φZ.level] RZ) :
+    (dX : ⊨[φX.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.fn₁ ρ₁) ∼
+      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.fn₂ ρ₂) ∈[φX.level] RX)
+    (dY : ⊨[φY.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φY.fn₁ ρ₁) ∼
+      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φY.fn₂ ρ₂) ∈[φY.level] RY)
+    (dZ : ⊨[φZ.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.fn₁ ρ₁) ∼
+      ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.fn₂ ρ₂) ∈[φZ.level] RZ) :
     ∀ u₁ u₂, u₁ ~ u₂ ∈ₚ p.select RX RZ →
       Tm.actDen Δ p B ρ₁ (p.select g f) (Tm.actDen Δ p B ρ₁ (p.select f g) u₁)
       ~ u₂ ∈ₚ p.select RZ RX := by
-  have hS := hW.good.stage Δ c
-  have hadm := Sig.recompute_admissible Δ c (Δ.stage_levels hW.levels c) hS
-  have hagRS := Sig.recompute_agree hW hc
-  have dIR := Decode.agree hagRS.symm (ih.index_stage hΔ hW hc)
-  have hconst : ∀ {m p} {Γ : Ctx c m} {B : Tm c (m + 1)}
+  have hadm := Sig.recompute_admissible Δ c (Δ.stage_levels hW.levels c) (hW.good.stage Δ c)
+  have dIR := Decode.agree (Sig.recompute_agree hW hc).symm (ih.index_stage hΔ hW hc)
+  have hconst : ∀ {m p} {Γ : Ctx c m} {B : Tm c (m + 1)} {B₀ : Tm c m}
       (hB : WfBody (Δ.prefix (le_of_lt c.isLt)) (Δ c).index (Δ c).level p Γ B)
       {ρ₁ ρ₂ : ValEnv m} (_ : Δ ⊨[Sig.recompute Δ c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ)
       {RX RZ : PER D∞}
-      (_ : ⊨[φX.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.left ρ₁) ∼
-        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.right ρ₂) ∈[φX.level] RX)
-      (_ : ⊨[φZ.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.left ρ₁) ∼
-        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.right ρ₂) ∈[φZ.level] RZ),
-      B.hasVar (Fin.last m) = false →
+      (_ : ⊨[φX.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.fn₁ ρ₁) ∼
+        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.fn₂ ρ₂) ∈[φX.level] RX)
+      (_ : ⊨[φZ.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.fn₁ ρ₁) ∼
+        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.fn₂ ρ₂) ∈[φZ.level] RZ),
+      B.strengthenLast? = some B₀ →
       ∀ u₁ u₂, u₁ ~ u₂ ∈ₚ p.select RX RZ →
         Tm.actDen Δ p B ρ₁ (p.select g f) (Tm.actDen Δ p B ρ₁ (p.select f g) u₁)
         ~ u₂ ∈ₚ p.select RZ RX := by
-    intro _ _ _ _ hB _ _ hρ _ _ dX dZ habs u₁ u₂ ru
-    obtain rfl := hB.decode_eq_of_not_hasVar ih hW hc habs φX φZ hρ dX dZ
-    rw [Tm.actDen_of_not_hasVar _ _ _ _ _ habs, Tm.actDen_of_not_hasVar _ _ _ _ _ habs]
+    intro _ _ _ _ _ hB _ _ hρ _ _ dX dZ hstr u₁ u₂ ru
+    obtain rfl := hB.decode_eq_of_strengthenLast? ih hW hc hstr φX φZ hρ dX dZ
+    rw [Tm.actDen_of_strengthenLast? hstr, Tm.actDen_of_strengthenLast? hstr]
     exact ru
   have hInner : ∀ {m p} {Γ : Ctx c m} {B : Tm c (m + 1)}
       (hB : WfBody (Δ.prefix (le_of_lt c.isLt)) (Δ c).index (Δ c).level p Γ B)
       {ρ₁ ρ₂ : ValEnv m} (_ : Δ ⊨[Sig.recompute Δ c (Δ.stage c W)] ρ₁ ≡ ρ₂ ∶ Γ)
       {RX RY RZ : PER D∞}
-      (_ : ⊨[φX.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.left ρ₁) ∼
-        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.right ρ₂) ∈[φX.level] RX)
-      (_ : ⊨[φY.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φY.left ρ₁) ∼
-        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φY.right ρ₂) ∈[φY.level] RY)
-      (_ : ⊨[φZ.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.left ρ₁) ∼
-        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.right ρ₂) ∈[φZ.level] RZ)
+      (_ : ⊨[φX.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.fn₁ ρ₁) ∼
+        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φX.fn₂ ρ₂) ∈[φX.level] RX)
+      (_ : ⊨[φY.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φY.fn₁ ρ₁) ∼
+        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φY.fn₂ ρ₂) ∈[φY.level] RY)
+      (_ : ⊨[φZ.world] ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.fn₁ ρ₁) ∼
+        ⟦ Δ ∣ B ⟧ᵈ (Env.prepend φZ.fn₂ ρ₂) ∈[φZ.level] RZ)
       {u₁ u₂ : D∞}, u₁ ~ u₂ ∈ₚ p.select RX RZ →
       Tm.actDen Δ p B ρ₁ (p.select f g) u₁ ~ Tm.actDen Δ p B ρ₁ (p.select f g) u₁ ∈ₚ RY := by
     intro _ p _ _ hB _ _ hρ _ _ _ dX dY dZ _ _ ru
@@ -257,37 +250,34 @@ public theorem WfBody.actDen_cancel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
       exact hB.actDen_rel hΔ ih hW hc φY.refl φZ.refl hg hρ.refl_left
         (BodyFam.refl_dec dY) (BodyFam.refl_dec dZ) _ _ (PER.refl_left _ ru)
   induction hB generalizing RX RY RZ with
-  | const hA => exact hconst (.const hA) hρ dX dZ (Tm.hasVar_castSucc _)
+  | const hA => exact hconst (.const hA) hρ dX dZ (Tm.strengthenLast?_rename_castSucc _)
   | recur ha =>
     obtain ⟨_, R, dI', ra⟩ := ih _ _ _ _ _ ha _ hadm ρ₁ ρ₂ hρ
     rw [Sig.eval_index_ofClosed, Sig.eval_index_ofClosed] at dI'
     obtain rfl := Decode.left_eq dI' dIR
     simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Env.get_prepend_last,
       Tm.eval_castSucc_prepend] at dX dZ
-    obtain rfl := Decode.left_eq (Decode.unseq_left dX) (φX.dec _ _ ra)
-    obtain rfl := Decode.left_eq (Decode.unseq_left dZ) (φZ.dec _ _ ra)
+    obtain rfl := Decode.left_eq (Decode.unseq_left dX) (φX.decodes _ _ ra)
+    obtain rfl := Decode.left_eq (Decode.unseq_left dZ) (φZ.decodes _ _ ra)
     intro u₁ u₂ ru
     simp only [Tm.actDen_app_var, beq_self_eq_true, ↓reduceIte, Tm.strengthenLast?_rename_castSucc,
       ScottContinuousF.mk_lam_apply, Polarity.select]
     exact hfg _ _ u₁ u₂ ra ru
   | @piDep m p Γ A B' hA hB' ihB =>
-    cases hb : ((A.rename Ren.castSucc).hasVar (Fin.last m) || B'.hasVar (Fin.last (m + 1))) with
-    | false => exact hconst (.piDep hA hB') hρ dX dZ (by simpa [Tm.hasVar, Fin.succ_last] using hb)
-    | true =>
+    cases hstr : (Π̶ (A.rename Ren.castSucc) B').strengthenLast? with
+    | some _ => exact hconst (.piDep hA hB') hρ dX dZ hstr
+    | none =>
       obtain ⟨AX, GX, domX, codX, rfl⟩ := Decode.strict_pi_inv dX
       obtain ⟨AY, GY, domY, codY, rfl⟩ := Decode.strict_pi_inv dY
       obtain ⟨AZ, GZ, domZ, codZ, rfl⟩ := Decode.strict_pi_inv dZ
       obtain ⟨⟨A_per, dAR⟩, -, -⟩ := (ih _ _ _ _ _ hA _ hadm).types hρ
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φX.le φX.agree) domX
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φY.le φY.agree) domY
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φZ.le φZ.agree) domZ
+      obtain rfl := Decode.left_eq (by simpa using φX.extend_recompute hW hc dAR) domX
+      obtain rfl := Decode.left_eq (by simpa using φY.extend_recompute hW hc dAR) domY
+      obtain rfl := Decode.left_eq (by simpa using φZ.extend_recompute hW hc dAR) domZ
       intro u₁ u₂ ru
       have hv₁ := (dY.ne_bot φY.good (hInner (.piDep hA hB') hρ dX dY dZ ru)).1
-      simp only [Tm.actDen_pi, hb, ↓reduceIte, ScottContinuousF.mk_lam_apply,
-        Tm.actDen_rename_castSucc] at hv₁ ⊢
+      simp only [Tm.actDen_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_rename_castSucc] at hv₁ ⊢
       simp only [Dinf.seq_of_ne_bot (Dinf.seq_ne_bot hv₁).1]
       cases p with
       | pos =>
@@ -307,24 +297,21 @@ public theorem WfBody.actDen_cancel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
             (by simpa [Env.prepend_cons] using codY a₁ a₂ ra)
             (by simpa [Env.prepend_cons] using codZ a₁ a₂ ra) _ _ (ru a₁ a₂ ra)
   | @sigmaDep m p Γ A B' hA hB' ihB =>
-    cases hb : ((A.rename Ren.castSucc).hasVar (Fin.last m) || B'.hasVar (Fin.last (m + 1))) with
-    | false => exact hconst (.sigmaDep hA hB') hρ dX dZ (by simpa [Tm.hasVar, Fin.succ_last] using hb)
-    | true =>
+    cases hstr : (Σ̶ (A.rename Ren.castSucc) B').strengthenLast? with
+    | some _ => exact hconst (.sigmaDep hA hB') hρ dX dZ hstr
+    | none =>
       obtain ⟨AX, GX, domX, codX, rfl⟩ := Decode.strict_sigma_inv dX
       obtain ⟨AY, GY, domY, codY, rfl⟩ := Decode.strict_sigma_inv dY
       obtain ⟨AZ, GZ, domZ, codZ, rfl⟩ := Decode.strict_sigma_inv dZ
       obtain ⟨⟨A_per, dAR⟩, -, -⟩ := (ih _ _ _ _ _ hA _ hadm).types hρ
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φX.le φX.agree) domX
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φY.le φY.agree) domY
-      obtain rfl := Decode.left_eq
-        (by simpa using (Decode.agree hagRS dAR).extend φZ.le φZ.agree) domZ
+      obtain rfl := Decode.left_eq (by simpa using φX.extend_recompute hW hc dAR) domX
+      obtain rfl := Decode.left_eq (by simpa using φY.extend_recompute hW hc dAR) domY
+      obtain rfl := Decode.left_eq (by simpa using φZ.extend_recompute hW hc dAR) domZ
       intro u₁ u₂ ru
       have hr₁ : Dinf.fstNe u₁ ~ Dinf.fstNe u₂ ∈ₚ A_per := by cases p <;> exact ru.1
       have hv₁ := (dY.ne_bot φY.good (hInner (.sigmaDep hA hB') hρ dX dY dZ ru)).1
-      simp only [Tm.actDen_sigma, hb, ↓reduceIte, ScottContinuousF.mk_lam_apply,
-        Tm.actDen_rename_castSucc] at hv₁ ⊢
+      simp only [Tm.actDen_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_rename_castSucc] at hv₁ ⊢
       obtain ⟨hnb₁, hv₁'⟩ := Dinf.seq_ne_bot hv₁
       obtain ⟨hnb₂, -⟩ := Dinf.seq_ne_bot hv₁'
       rw [Dinf.seq_of_ne_bot hnb₁, Dinf.seq_of_ne_bot hnb₂, Dinf.fstNe_pair, Dinf.sndNe_pair]
@@ -342,16 +329,17 @@ public theorem WfBody.actDen_cancel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
           (by simpa [Env.prepend_cons] using codY _ _ hr₁)
           (by simpa [Env.prepend_cons] using codZ _ _ hr₁) _ _ ru.2
   | @piArr m p Γ B₁ B₂ hB₁ hB₂ ihB₁ ihB₂ =>
-    cases hb : (B₁.hasVar (Fin.last m) || (⇡ B₂).hasVar (Fin.last (m + 1))) with
-    | false => exact hconst (.piArr hB₁ hB₂) hρ dX dZ (by simpa [Tm.hasVar, Fin.succ_last] using hb)
-    | true =>
+    cases hstr : (Π̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ => exact hconst (.piArr hB₁ hB₂) hρ dX dZ hstr
+    | none =>
       obtain ⟨AX, GX, domX, codX, rfl⟩ := Decode.strict_pi_inv dX
       obtain ⟨AY, GY, domY, codY, rfl⟩ := Decode.strict_pi_inv dY
       obtain ⟨AZ, GZ, domZ, codZ, rfl⟩ := Decode.strict_pi_inv dZ
       intro u₁ u₂ ru
       have hv₁ := (dY.ne_bot φY.good (hInner (.piArr hB₁ hB₂) hρ dX dY dZ ru)).1
-      simp only [Tm.actDen_pi, hb, ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_weaken,
-        Polarity.flip, Polarity.select] at hv₁ ⊢
+      simp only [Tm.actDen_pi, ← Tm.strengthenLast?_pi_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_weaken, Polarity.flip,
+        Polarity.select] at hv₁ ⊢
       rw [Dinf.seq_of_ne_bot (Dinf.seq_ne_bot hv₁).1]
       cases p with
       | pos =>
@@ -375,17 +363,17 @@ public theorem WfBody.actDen_cancel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
           ihB₂ hρ (by simpa using codX _ _ ra) (by simpa using codY _ _ hargf)
             (by simpa using codZ _ _ harggf) _ _ (ru _ _ harggf)
   | @sigmaProd m p Γ B₁ B₂ hB₁ hB₂ ihB₁ ihB₂ =>
-    cases hb : (B₁.hasVar (Fin.last m) || (⇡ B₂).hasVar (Fin.last (m + 1))) with
-    | false => exact hconst (.sigmaProd hB₁ hB₂) hρ dX dZ (by simpa [Tm.hasVar, Fin.succ_last] using hb)
-    | true =>
+    cases hstr : (Σ̶ B₁ (⇡ B₂)).strengthenLast? with
+    | some _ => exact hconst (.sigmaProd hB₁ hB₂) hρ dX dZ hstr
+    | none =>
       obtain ⟨AX, GX, domX, codX, rfl⟩ := Decode.strict_sigma_inv dX
       obtain ⟨AY, GY, domY, codY, rfl⟩ := Decode.strict_sigma_inv dY
       obtain ⟨AZ, GZ, domZ, codZ, rfl⟩ := Decode.strict_sigma_inv dZ
       intro u₁ u₂ ru
       have hrY := hInner (.sigmaProd hB₁ hB₂) hρ dX dY dZ ru
       have hv₁ := (dY.ne_bot φY.good hrY).1
-      simp only [Tm.actDen_sigma, hb, ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_weaken,
-        Polarity.select] at hrY hv₁ ⊢
+      simp only [Tm.actDen_sigma, ← Tm.strengthenLast?_sigma_isNone, hstr, Option.isNone_none,
+        ↓reduceIte, ScottContinuousF.mk_lam_apply, Tm.actDen_weaken, Polarity.select] at hrY hv₁ ⊢
       obtain ⟨hnb₁, hv₁'⟩ := Dinf.seq_ne_bot hv₁
       obtain ⟨hnb₂, -⟩ := Dinf.seq_ne_bot hv₁'
       rw [Dinf.seq_of_ne_bot hnb₁, Dinf.seq_of_ne_bot hnb₂] at hrY ⊢
@@ -407,68 +395,6 @@ public theorem WfBody.actDen_cancel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
         refine strict_pair_rel_left (domX.good φX.good) (fun a ha => (codX a a ha).good φX.good) hq₁ ?_
         exact ihB₂ hρ (by simpa using codX _ _ hq₁) (by simpa using codY _ _ hp₁Y)
           (by simpa using codZ _ _ ru.1) _ _ ru.2
-
-@[expose]
-public noncomputable def Sig.recFam {I : PER D∞} (Fx : I →ₚ PER D∞) (W : World) (o : ι)
-    (P r : ι → D∞ → D∞ → D∞)
-    (hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
-      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R) :
-    I →ₚ PER D∞ where
-  toFun i :=
-    { rel v v' := (v ~ v' ∈ₚ Fx i) ∧ ∀ a b i₀ i₁, i ~ i₀ ∈ₚ I → i ~ i₁ ∈ₚ I →
-        r a i₀ v ~ r b i₁ v' ∈ₚ Decode.per W (P a i₀ v) (P b i₁ v')
-      sym := by
-        constructor
-        intro v v' hv
-        refine ⟨(Fx i).symm hv.1, fun a b i₀ i₁ h₀ h₁ => ?_⟩
-        obtain ⟨_, _, d⟩ := hP b a i₁ i₀ _ _ (I.trans (I.symm h₁) h₀) (Fx.congr h₁ ▸ hv.1)
-        rw [Decode.per_eq d.symm]
-        exact PER.symm _ (Decode.per_eq d ▸ hv.2 b a i₁ i₀ h₁ h₀)
-      tra := by
-        constructor
-        intro v v' v'' hv hv'
-        refine ⟨(Fx i).trans hv.1 hv'.1, fun a b i₀ i₁ h₀ h₁ => ?_⟩
-        obtain ⟨_, _, D₁⟩ := hP a o i₀ i _ _ (I.symm h₀) (Fx.congr h₀ ▸ hv.1)
-        obtain ⟨_, _, D₂⟩ := hP o b i i₁ _ _ h₁ hv'.1
-        obtain ⟨_, _, D₃⟩ := hP a b i₀ i₁ _ _ (I.trans (I.symm h₀) h₁)
-          (Fx.congr h₀ ▸ (Fx i).trans hv.1 hv'.1)
-        rw [Decode.per_eq D₃, ← Decode.left_eq D₁ D₃]
-        refine PER.trans _ (b := r o i v') ?_ ?_
-        · exact Decode.per_eq D₁ ▸ hv.2 a o i₀ i h₀ (I.refl_left h₀)
-        · rw [Decode.mid_eq D₁ D₂, ← Decode.per_eq D₂]
-          exact hv'.2 o b i i₁ (I.refl_left h₀) h₁ }
-  respCarrier _ _ _ := rfl
-  respRelation _ _ hd := by
-    show _ = _
-    ext v v'
-    constructor
-    · rintro ⟨x, y⟩
-      refine ⟨?_, fun a b i₀ i₁ h₀ h₁ => y a b i₀ i₁ (I.trans hd h₀) (I.trans hd h₁)⟩
-      simpa [Fx.congr hd] using x
-    · rintro ⟨x, y⟩
-      refine ⟨?_, fun a b i₀ i₁ h₀ h₁ => y a b i₀ i₁ (I.trans (I.symm hd) h₀) (I.trans (I.symm hd) h₁)⟩
-      simpa [Fx.congr hd] using x
-
-@[simp]
-public theorem Sig.mem_recFam {I : PER D∞} {Fx : I →ₚ PER D∞} {W : World} {o : ι}
-    {P r : ι → D∞ → D∞ → D∞}
-    {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
-      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R} {i v v' : D∞} :
-    v ~ v' ∈ₚ Sig.recFam Fx W o P r hP i ↔
-      (v ~ v' ∈ₚ Fx i) ∧ ∀ a b i₀ i₁, i ~ i₀ ∈ₚ I → i ~ i₁ ∈ₚ I →
-        r a i₀ v ~ r b i₁ v' ∈ₚ Decode.per W (P a i₀ v) (P b i₁ v') :=
-  Iff.rfl
-
-public theorem Sig.recFam_good {I : PER D∞} {Fx : I →ₚ PER D∞} {o : ι} {P r : ι → D∞ → D∞ → D∞}
-    {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i → ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R}
-    (hW : W.Good) (hF : GoodFam Fx) (hr : ∀ a i, r a i Dinf.ne = Dinf.ne) :
-    GoodFam (Sig.recFam Fx W o P r hP) := by
-  intro i hi
-  refine ⟨Sig.mem_recFam.mpr ⟨(hF i hi).1, fun a b i₀ i₁ h₀ h₁ => ?_⟩,
-    fun x y h => (hF i hi).2 x y (Sig.mem_recFam.mp h).1⟩
-  obtain ⟨_, _, d⟩ := hP a b i₀ i₁ _ _ (I.trans (I.symm h₀) h₁) (Fx.congr h₀ ▸ (hF i hi).1)
-  rw [hr, hr, Decode.per_eq d]
-  exact d.ne_mem hW
 
 public structure Sig.ElimData (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (Γ : Ctx k n) (P : Tm k (n + 2))
     (ℓ : Nat) (e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (W : World)
@@ -577,14 +503,14 @@ public noncomputable def totFam (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a b 
     BodyFam Δ (Fin.castLE hk c) W where
   world    := W
   level    := max Δ[Fin.castLE hk c].level ℓ
-  level_ge := le_max_left _ ℓ
+  fn₁      := ⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ a)
+  fn₂      := ⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ b)
   fam      := h.tot
-  left     := ⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ a)
-  right    := ⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ b)
   good     := h.adm.good
   le       := Δ.stage_le _ W
   agree    := Δ.stage_agree h.adm.levels _
-  dec      := fun _ _ rd => h.tot_dec a b rd
+  level_ge := le_max_left _ ℓ
+  decodes  := fun _ _ rd => h.tot_dec a b rd
 
 public theorem tot_fib (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (a b : Bool)
     (r : d ~ d' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
@@ -606,12 +532,12 @@ theorem tot_fst (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ)
 @[expose]
 public noncomputable def pred (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
     Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) →ₚ PER D∞ :=
-  Sig.recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) W false
+  recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) W false
     (fun a i v => ⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v)) (fun a i v => Sig.recVal Δ hk c (e a) (ρ a) i v)
     fun a b _ _ _ _ r x => have ⟨R, d⟩ := h.motive_dec a b r x; ⟨ℓ, R, d⟩
 
 public theorem pred_good (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) : GoodFam h.pred :=
-  Sig.recFam_good h.adm.good (Sig.fix_good _ _ _) fun _ _ => Sig.recVal_ne ..
+  recFam_good h.adm.good (Sig.fix_good _ _ _) fun _ _ => Sig.recVal_ne ..
 
 public theorem arg_dec (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) (j : Fin (Δ (Fin.castLE hk c)).arity)
     (a b : Bool) (r : i ~ i' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) :
@@ -666,13 +592,13 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
   have gFix : GoodFam Fix := Sig.fix_good Δ c₀ S
   let φG := BodyFam.set hΔ ih hW hc G gG
   let φFix := BodyFam.set hΔ ih hW hc Fix gFix
-  have fixG : G ≤ Fix := fun _ _ _ g => (Sig.mem_recFam.mp g).1
+  have fixG : G ≤ Fix := recFam_le
   have upEq : ∀ a d x, d ~ d ∈ₚ I → x ~ x ∈ₚ G d →
       Dinf.upFn (Sig.recFn Δ hk c (e a) (ρ a)) d x =
         Dinf.pair x (Sig.recVal Δ hk c (e a) (ρ a) d x) := by
     intro a d x rd xx
     have xF := fixG _ xx
-    have rVal := (Sig.mem_recFam.mp xx).2 a a d d rd rd
+    have rVal := (mem_recFam.mp xx).2 a a d d rd rd
     obtain ⟨_, dP⟩ := h.motive_dec a a rd xF
     rw [Decode.per_eq dP] at rVal
     simp [Dinf.upFn, h.recFn_eq, Dinf.seq_of_ne_bot (h.idx_ne_bot rd).1,
@@ -682,13 +608,13 @@ public theorem closed (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ) :
       Dinf.upFn (Sig.recFn Δ hk c (e b) (ρ b)) d₂ x₂ ∈ₚ h.tot d₁ := fun a b d₁ d₂ x₁ x₂ rd xy => by
     rw [upEq a d₁ x₁ (I.refl_left rd) (PER.refl_left _ xy),
       upEq b d₂ x₂ (I.refl_right rd) (G.congr rd ▸ PER.refl_right _ xy)]
-    exact (h.tot_fib a b rd (fixG _ xy)).mpr ((Sig.mem_recFam.mp xy).2 a b d₁ d₂ (I.refl_left rd) rd)
+    exact (h.tot_fib a b rd (fixG _ xy)).mpr ((mem_recFam.mp xy).2 a b d₁ d₂ (I.refl_left rd) rd)
   have upCancel : ∀ a d₁ d₂ x₁ x₂, d₁ ~ d₂ ∈ₚ I → x₁ ~ x₂ ∈ₚ G d₁ →
       Dinf.downFn d₁ (Dinf.upFn (Sig.recFn Δ hk c (e a) (ρ a)) d₁ x₁) ~ x₂ ∈ₚ Fix d₁ :=
     fun a d₁ d₂ x₁ x₂ rd xy => by
       simpa [Dinf.downFn, upEq a d₁ x₁ (I.refl_left rd) (PER.refl_left _ xy)] using fixG _ xy
   intro i x y hr
-  refine Sig.mem_recFam.mpr
+  refine mem_recFam.mpr
     ⟨Sig.fix_closed hΔ ih hW hc i x y (Sig.read_mono hΔ ih hW hc gG gFix fixG i x y hr),
       fun a b i₀ i₁ hi₀ hi₁ => ?_⟩
   obtain ⟨i', j, u, u', r, rfl, rfl, m⟩ := hr
@@ -741,7 +667,7 @@ public theorem induction (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ)
     (x : v ~ v' ∈ₚ Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) i) (a b : Bool) :
     Sig.recVal Δ hk c (e a) (ρ a) i v ~ Sig.recVal Δ hk c (e b) (ρ b) i' v' ∈ₚ
       Decode.per W (⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v)) (⟦ Δ ∣ P ⟧ᵈ (ρ b ∷ i' ∷ v')) :=
-  (Sig.mem_recFam.mp (Sig.fix_le _ _ _ h.pred_good h.closed i x)).2 a b i i' (PER.refl_left _ r) r
+  (mem_recFam.mp (Sig.fix_le _ _ _ h.pred_good h.closed i x)).2 a b i i' (PER.refl_left _ r) r
 
 end Sig.ElimData
 
@@ -772,19 +698,6 @@ public theorem Sig.ElimData.ofPair {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     · exact (ve j).symm.trans (ve j)
 
 @[expose]
-public def Sig.etaMethods (Δ : Sig s) (hk : k ≤ s) (c : Fin k) :
-    Fin (Δ.prefix hk)[c].arity → Tm k (n + 2) :=
-  fun κ => Tm.ctor c κ ((Δ.prefix hk)[c].down κ # 1 # 0)
-
-public theorem Sig.eval_etaMethods (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
-    (κ : Fin (Δ.prefix hk)[c].arity) (ρ : ValEnv n) (d v : D∞) :
-    ⟦ Δ ∣ Sig.etaMethods Δ hk c κ ⟧ᵈ (ρ ∷ d ∷ v) =
-      Tm.actDen Δ ⁺ ((Δ (Fin.castLE hk c)).body κ) (∅ ∷ d) Dinf.downFn v ⨾
-        Dinf.inj κ (Tm.actDen Δ ⁺ ((Δ (Fin.castLE hk c)).body κ)
-          (∅ ∷ d) Dinf.downFn v) := by
-  simp [Sig.etaMethods, Sig.eval_down]
-
-@[expose]
 public noncomputable def prodFam {I : PER D∞} (F : I →ₚ PER D∞) : I →ₚ PER D∞ where
   toFun d := SigmaRel Dinf.fstNe Dinf.sndNe (F d) (PERRespND.const (F d) (F d))
   respCarrier _ _ _ := rfl
@@ -803,7 +716,7 @@ theorem prodFam_good {I : PER D∞} {F : I →ₚ PER D∞} (hF : GoodFam F) : G
 public theorem Sig.etaMethods_def {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
     (ih : Δ.Sound (Fin.castLE hk c) (le_of_lt (Fin.castLE hk c).isLt))
     (hW : Δ.Admissible k W) (ρ : ValEnv n) :
-    Sig.methodsVal Δ hk c (Sig.etaMethods Δ hk c) ρ ≠ ⊥ := by
+    Sig.methodsVal Δ hk c (Δ.prefix hk)[c].etaMethods ρ ≠ ⊥ := by
   have hc : (Fin.castLE hk c).val < k := c.isLt
   set c₀ := Fin.castLE hk c
   set Fix := Sig.fix Δ c₀ (Δ.stage c₀ W)
@@ -811,7 +724,7 @@ public theorem Sig.etaMethods_def {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ :
   have gP : GoodFam (prodFam Fix) := prodFam_good gFix
   let φP := BodyFam.set hΔ ih hW hc (prodFam Fix) gP
   let φF := BodyFam.set hΔ ih hW hc Fix gFix
-  have hne : ∀ κ, ⟦ Δ ∣ Sig.etaMethods Δ hk c κ ⟧ᵈ (ρ ∷ Dinf.ne ∷ Dinf.ne) ≠ ⊥ := fun κ => by
+  have hne : ∀ κ, ⟦ Δ ∣ (Δ.prefix hk)[c].etaMethods κ ⟧ᵈ (ρ ∷ Dinf.ne ∷ Dinf.ne) ≠ ⊥ := fun κ => by
     obtain ⟨RP, dP⟩ := ih.body_set hΔ hW hc κ (prodFam Fix) gP (ih.ne_idx hΔ hW hc)
     obtain ⟨RF, dF⟩ := ih.body_set hΔ hW hc κ Fix gFix (ih.ne_idx hΔ hW hc)
     have hr := (Sig.body_wf hΔ c₀ κ).actDen_rel hΔ ih hW hc φP φF
@@ -829,9 +742,9 @@ public theorem Sig.etaMethods_def {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ :
 public noncomputable def Sig.etaFam (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (hW : Δ.Admissible k W) (ρ : Bool → ValEnv n) :
     Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) →ₚ PER D∞ :=
-  Sig.recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) W none
+  recFam (Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) W none
     (fun _ i _ => Dinf.mu c i)
-    (fun a i v => a.elim v fun b => Sig.recVal Δ hk c (Sig.etaMethods Δ hk c) (ρ b) i v)
+    (fun a i v => a.elim v fun b => Sig.recVal Δ hk c (Δ.prefix hk)[c].etaMethods (ρ b) i v)
     fun _ _ _ _ _ _ r _ => ⟨_, _, Decode.mu (hW.fixed (Fin.castLE hk c) c.isLt) le_rfl r⟩
 
 public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
@@ -848,20 +761,20 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
   have hS : S.Good := hW.good.stage Δ c₀
   have gFix : GoodFam Fix := Sig.fix_good Δ c₀ S
   have gP : GoodFam (prodFam Fix) := prodFam_good gFix
-  have gG : GoodFam G := Sig.recFam_good hW.good gFix fun a _ => by
+  have gG : GoodFam G := recFam_good hW.good gFix fun a _ => by
     cases a with
     | none => rfl
     | some b => exact Sig.recVal_ne ..
   let φG := BodyFam.set hΔ ih hW hc G gG
   let φP := BodyFam.set hΔ ih hW hc (prodFam Fix) gP
   let φFix := BodyFam.set hΔ ih hW hc Fix gFix
-  have fixG : G ≤ Fix := fun _ _ _ g => (Sig.mem_recFam.mp g).1
+  have fixG : G ≤ Fix := recFam_le
   have upEq : ∀ (g : Bool) d x, d ~ d ∈ₚ I → x ~ x ∈ₚ G d →
-      Dinf.upFn (Sig.recFn Δ hk c (Sig.etaMethods Δ hk c) (ρ g)) d x =
-        Dinf.pair x (Sig.recVal Δ hk c (Sig.etaMethods Δ hk c) (ρ g) d x) := by
+      Dinf.upFn (Sig.recFn Δ hk c (Δ.prefix hk)[c].etaMethods (ρ g)) d x =
+        Dinf.pair x (Sig.recVal Δ hk c (Δ.prefix hk)[c].etaMethods (ρ g) d x) := by
     intro g d x rd xx
     have xF := fixG _ xx
-    have rVal := (Sig.mem_recFam.mp xx).2 (some g) (some g) d d rd rd
+    have rVal := (mem_recFam.mp xx).2 (some g) (some g) d d rd rd
     simp only [Option.elim_some] at rVal
     rw [Decode.per_eq (Decode.mu (hW.fixed c₀ hc) le_rfl rd :
       ⊨[W] Dinf.mu c d ∼ Dinf.mu c d ∈[lv] Fix d)] at rVal
@@ -869,10 +782,10 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
       Dinf.seq_of_ne_bot ((ih.index_stage hΔ hW hc).ne_bot hS rd).1,
       Dinf.seq_of_ne_bot ((gFix d rd).2 x x xF), Dinf.seq_of_ne_bot ((gFix d rd).2 _ _ rVal)]
   have upRel : ∀ (g : Bool) d₁ d₂ x₁ x₂, d₁ ~ d₂ ∈ₚ I → x₁ ~ x₂ ∈ₚ G d₁ →
-      Dinf.upFn (Sig.recFn Δ hk c (Sig.etaMethods Δ hk c) (ρ g)) d₁ x₁ ~
-      Dinf.upFn (Sig.recFn Δ hk c (Sig.etaMethods Δ hk c) (ρ g)) d₂ x₂ ∈ₚ prodFam Fix d₁ := by
+      Dinf.upFn (Sig.recFn Δ hk c (Δ.prefix hk)[c].etaMethods (ρ g)) d₁ x₁ ~
+      Dinf.upFn (Sig.recFn Δ hk c (Δ.prefix hk)[c].etaMethods (ρ g)) d₂ x₂ ∈ₚ prodFam Fix d₁ := by
     intro g d₁ d₂ x₁ x₂ rd xy
-    have rVal := (Sig.mem_recFam.mp xy).2 (some g) (some g) d₁ d₂ (I.refl_left rd) rd
+    have rVal := (mem_recFam.mp xy).2 (some g) (some g) d₁ d₂ (I.refl_left rd) rd
     simp only [Option.elim_some] at rVal
     rw [Decode.per_eq (Decode.mu (hW.fixed c₀ hc) le_rfl rd :
       ⊨[W] Dinf.mu c d₁ ∼ Dinf.mu c d₂ ∈[lv] Fix d₁)] at rVal
@@ -882,11 +795,11 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
     change Dinf.sndNe (Dinf.pair _ _) ~ Dinf.sndNe (Dinf.pair _ _) ∈ₚ Fix d₁
     simpa using rVal
   have upCancel : ∀ (g : Bool) d₁ d₂ x₁ x₂, d₁ ~ d₂ ∈ₚ I → x₁ ~ x₂ ∈ₚ G d₁ →
-      Dinf.downFn d₁ (Dinf.upFn (Sig.recFn Δ hk c (Sig.etaMethods Δ hk c) (ρ g)) d₁ x₁) ~ x₂ ∈ₚ Fix d₁ :=
+      Dinf.downFn d₁ (Dinf.upFn (Sig.recFn Δ hk c (Δ.prefix hk)[c].etaMethods (ρ g)) d₁ x₁) ~ x₂ ∈ₚ Fix d₁ :=
     fun g d₁ d₂ x₁ x₂ rd xy => by
       simpa [Dinf.downFn, upEq g d₁ x₁ (I.refl_left rd) (PER.refl_left _ xy)] using fixG _ xy
   intro i x y hr
-  refine Sig.mem_recFam.mpr
+  refine mem_recFam.mpr
     ⟨Sig.fix_closed hΔ ih hW hc i x y (Sig.read_mono hΔ ih hW hc gG gFix fixG i x y hr),
       fun a b i₀ i₁ hi₀ hi₁ => ?_⟩
   obtain ⟨i', j, u, u', r, rfl, rfl, m⟩ := hr

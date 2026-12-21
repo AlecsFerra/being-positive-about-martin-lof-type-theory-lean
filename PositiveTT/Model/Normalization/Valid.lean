@@ -28,9 +28,11 @@ scoped notation:40 Δ:41 " ∣ " Γ:41 " ⊨[" W "] " t:42 " ≡ " t':42 " ∶ "
 public def Sig.Valid (Δ : Sig s) (k : Nat) (Γ : Ctx k n) (t t' τ : Tm k n) : Prop :=
   ∀ W, Δ.Admissible k W → Δ ∣ Γ ⊨[W] t ≡ t' ∶ τ
 
+scoped notation:40 Δ:41 " ∣ " Γ:41 " ⊨ " t:42 " ≡ " t':42 " ∶ " τ:42 => Sig.Valid Δ _ Γ t t' τ
+
 @[expose]
 public def Sig.Sound (Δ : Sig s) (k : Nat) (hk : k ≤ s) : Prop :=
-  ∀ n (Γ : Ctx k n) (t t' τ : Tm k n), (Δ.prefix hk ∣ Γ ⊢ t ≡ t' ∶ τ) → Δ.Valid k Γ t t' τ
+  ∀ n (Γ : Ctx k n) (t t' τ : Tm k n), (Δ.prefix hk ∣ Γ ⊢ t ≡ t' ∶ τ) → Δ ∣ Γ ⊨ t ≡ t' ∶ τ
 
 public theorem Models.nil (Δ : ActionEnv s) (W : World) (ρ₁ ρ₂ : ValEnv 0) :
     Δ ⊨[W] ρ₁ ≡ ρ₂ ∶ (∅ : Ctx s 0) :=
@@ -85,7 +87,7 @@ public theorem ValidIn.types (h : Δ ∣ Γ ⊨[W] τ ≡ τ' ∶ 𝓤 ℓ) (hρ
     (∃ R, ⊨[W] ⟦ Δ ∣ τ' ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] R) := by
   obtain ⟨_, R, d, r, r₁, r₂⟩ := h.diag hρ
   obtain rfl := Decode.univ_eq (by simpa using d)
-  exact ⟨Universe.rel_iff.mp r, Universe.rel_iff.mp r₁, Universe.rel_iff.mp r₂⟩
+  exact ⟨univRel_iff.mp r, univRel_iff.mp r₁, univRel_iff.mp r₂⟩
 
 public theorem ValidIn.ne_bot (h : Δ ∣ Γ ⊨[W] t ≡ t' ∶ τ) (hW : W.Good)
     (hρ : Δ ⊨[W] ρ₁ ≡ ρ₂ ∶ Γ) : ⟦ Δ ∣ t ⟧ᵈ ρ₁ ≠ ⊥ ∧ ⟦ Δ ∣ t' ⟧ᵈ ρ₂ ≠ ⊥ := by

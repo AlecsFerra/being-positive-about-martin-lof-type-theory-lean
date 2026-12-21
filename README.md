@@ -68,7 +68,7 @@ lake build
 | `PositiveTT/OperationalSemantics` | The reduction relation and strong normalization (`SN`) |
 | `PositiveTT/Domains` | The domain D∞ as an inverse limit, Scott continuity, approximations |
 | `PositiveTT/Structure` | Partial equivalence relations (PERs) |
-| `PositiveTT/Model` | Environments, universe-stratified worlds, and shared PER type formers |
+| `PositiveTT/Model` | Environments, universe-stratified worlds and staging, and shared PER/decoding abstractions |
 | `PositiveTT/Model/Realizability` | The realizability PER model and consistency |
 | `PositiveTT/Model/Normalization` | The strict model with neutral elements, and strong normalization |
 | `PositiveTT/Examples` | Examples from the paper, see below |
@@ -78,8 +78,8 @@ lake build
 ### Module Inventory
 
 - **`PositiveTT/Syntax`**:
-  - `Syntax.lean`, `SyntaxProperties.lean`: de Bruijn terms (`Tm`), renamings (`Ren`), substitutions (`Subst`), partial strengthening (`Tm.unrename?`, `Tm.strengthenLast?`, `Tm.strengthenZero?`), free-variable test (`Tm.hasVar`), and substitution lemmas.
-  - `Signature.lean`, `SignatureProperties.lean`: two-valued `Polarity` (`⁺`/`⁻`), first-order inductive family maps (`FamMap`), phantom-free unified polarized action `Tm.act` (specializing to `Tm.map`/`Decl.up` and unary `Tm.comap`/`Decl.down`), inductive signatures (`Sig`, `Entry`, `Decl`), and their substitution and embedding lemmas.
+  - `Syntax.lean`, `SyntaxProperties.lean`: de Bruijn terms (`Tm`), renamings (`Ren`), substitutions (`Subst`), applicative partial strengthening (`Tm.unrename?`, `Tm.strengthenLast?`, `Tm.strengthenZero?`), and substitution lemmas.
+  - `Signature.lean`, `SignatureProperties.lean`: two-valued `Polarity` (`⁺`/`⁻`), first-order inductive family maps (`FamMap`), phantom-free unified polarized action `Tm.act` (specializing to `Tm.map`/`Decl.up` and unary `Tm.comap`/`Decl.down`), inductive signatures (`Sig`, `Entry`, `Entry.actionTm`, `Decl`, `Decl.etaMethods`), and their substitution and embedding lemmas.
 - **`PositiveTT/Typing`**:
   - `Typing.lean`: context lookup (`LookupCtx`), typing and definitional equality (`DefEq`), 6-rule polarized body-formation judgement (`WfBody`), and signature/context well-formedness (`WfSig`, `WfCtx`).
   - `Substitution.lean`: well-typed renamings (`Ren.WellTyped`) and substitutions (`Subst.WellTyped`), weakening, and substitution admissibility for `DefEq`.
@@ -93,8 +93,8 @@ lake build
   - `PER.lean`: partial equivalence relations and complete lattice structure.
 - **`PositiveTT/Model`**:
   - `Env.lean`: value environments (`ValEnv`).
-  - `TypePERs.lean`: shared PER type formers (`PiRel`, `SigmaRel`, `IdRel`, `TopRel`, `NeRel`, `PER.addNe`, `PER.mixNe`).
-  - `World.lean`: universe-stratified worlds (`World`, `World.Entry`), level-bounded agreement (`World.Agree`), and declaration precedence/staging (`Sig.Prec`, `Sig.stage`, `Sig.Levels`).
+  - `TypePERs.lean`: shared PER type formers (`PiRel`, `SigmaRel`, `IdRel`, `TopRel`, `NeRel`, `PER.addNe`, `PER.mixNe`) and shared decoding/recursor-family abstractions (`Decoding`, `Decoding.Decodes`, `Decoding.recFam`).
+  - `World.lean`: universe-stratified worlds (`World`, `World.Entry`), level-bounded agreement (`World.Agree`), declaration precedence/staging (`Sig.Prec`, `Sig.stage`, `Sig.Levels`), and shared staged fixed-point specification (`Sig.StageSpec`).
 - **`PositiveTT/Model/Realizability`**:
   - `Eval.lean`: denotational evaluation (`Tm.eval`) on `D∞`, phantom-free polarized semantic action (`Tm.actDen`) over `X`-free value environments, family actions (`Dinf.up`, `Dinf.down`), signature descriptions (`Sig.descEnv`), and recursor fixed points (`Dinf.recursor`).
   - `Decode.lean`, `World.lean`, `Valid.lean`: universe decoding, world admissibility, and semantic validity.

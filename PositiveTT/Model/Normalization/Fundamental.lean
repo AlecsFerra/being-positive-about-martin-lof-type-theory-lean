@@ -151,18 +151,6 @@ theorem Cand.elim {Δ : Sig s} {c : Fin s} {U : Fin a → D∞ →ₛ D∞ →�
   exact Cand.of_isLUB (directedOn_range_of_monotone (hcont.monotone.comp hmono)) hlub
     (by rintro _ ⟨k, rfl⟩; exact iter k e he j t I T hj ht)
 
-theorem Sig.up_eq (Δ : Sig s) (c : Fin s) (κ : Fin Δ[c].arity) (e : Fin Δ[c].arity → Tm s (m + 2))
-    (j u : Tm s m) :
-    Δ[c].up κ e j u = (((Δ c).actionTm κ).embed (Nat.le_of_lt c.isLt)).subst
-      (((Subst.nil.extend j).extend (Δ[c].recursor e)).extend u) := by
-  rw [Decl.up, Sig.decl_body_zero]
-  unfold Entry.actionTm
-  rw [Tm.map_embed, Tm.map_subst]
-  congr 1
-  funext i
-  match i with
-  | 0 => rfl
-
 theorem Cand.elimArg {Δ : Sig s} (c : Fin s)
     (hF : ∀ (t : Tm c 3) {σ : Subst 3 m s} {ρ : ValEnv 3}, CandSubst Δ σ ρ →
       Δ ⊢ (t.embed (Nat.le_of_lt c.isLt)).subst σ ⊩ ⟦ (Δ : ActionEnv c) ∣ t ⟧ᵈ ρ)

@@ -22,10 +22,10 @@ meta def constructors : List Name :=
 meta def substitutions : List Name := [``Tm.weaken, ``Tm.rename, ``Tm.subst, ``Tm.subst1, ``Tm.subst2]
 
 meta def signatureOps : List Name :=
-  [``Tm.embed, ``Tm.ofClosed, ``Tm.weakenUnder2, ``Tm.hasVar, ``Fin.anyBool,
+  [``Tm.embed, ``Tm.ofClosed, ``Tm.weakenUnder2,
    ``Tm.unrename?, ``Tm.strengthenLast?, ``Tm.strengthenZero?, ``Tm.act, ``Tm.actCore,
    ``Tm.map, ``Tm.comap, ``FamMap.apply, ``FamMap.weaken,
-   ``Decl.body, ``Decl.indexTy, ``Decl.methodTy, ``Decl.down, ``Decl.total, ``Decl.up]
+   ``Decl.body, ``Decl.indexTy, ``Decl.etaMethods, ``Decl.methodTy, ``Decl.down, ``Decl.total, ``Decl.up]
 
 meta def opaqueOps : List Name := [``Tm.weaken, ``Tm.rename, ``Tm.subst, ``Decl.recursor]
 

@@ -100,7 +100,7 @@ public theorem ctorβ_rhs_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s) (k : Fin
 public theorem elimη_lhs_typed {Δ : Sig s} (hΔ : ⊢ Δ) (c : Fin s)
     {Γ : Ctx s n} {j t : Tm s n}
     (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) (ht : Δ ∣ Γ ⊢ t ∶ μ c j) :
-    Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity (fun k => Tm.ctor c k (Δ[c].down k # 1 # 0)) j t ∶ μ c j :=
+    Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity Δ[c].etaMethods j t ∶ μ c j :=
   Sig.elimη_lhs_typed hΔ c hj ht
 #print axioms elimη_lhs_typed
 

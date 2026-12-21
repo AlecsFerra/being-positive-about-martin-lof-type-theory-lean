@@ -179,8 +179,8 @@ public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → 
  → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity e j (Tm.ctor c k u) ≡ e k [/ j , Δ[c].up k e j u ] ∶ P [/ j , Tm.ctor c k u ]
 | elimη :
     Δ ∣ Γ ⊢ t ∶ μ c j
-    -------------------------------------------------------------------------------------------------------------
- → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity (fun k => Tm.ctor c k (Δ[c].down k # 1 # 0)) j t ≡ t ∶ μ c j
+    ---------------------------------------------------------
+ → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity Δ[c].etaMethods j t ≡ t ∶ μ c j
 
 public inductive WfBody (Δ : Sig s) (I : Tm s 0) (ℓ : Nat) :
     Polarity → {m : Nat} → Ctx s m → Tm s (m + 1) → Prop where
