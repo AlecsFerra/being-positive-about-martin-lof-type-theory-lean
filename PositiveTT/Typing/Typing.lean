@@ -19,21 +19,15 @@ notation:40 "⊢" Δ:41 => WfSig Δ
 
 notation:40 Δ:41 "⊢" Γ:41 => WfCtx Δ Γ
 
+notation:40 Δ:41 "∣" Γ:41 "⊢[" p ", " I ", " ℓ "]" B:41 => Positive Δ I ℓ Γ p B
+
+notation:40 Δ:41 "∣" Γ:41 "⊢⁺[" I ", " ℓ "]" B:41 => Positive Δ I ℓ Γ Polarity.pos B
+
+notation:40 Δ:41 "∣" Γ:41 "⊢⁻[" I ", " ℓ "]" B:41 => Positive Δ I ℓ Γ Polarity.neg B
+
 public inductive LookupCtx : Ctx s n → Fin n → Tm s n → Prop where
 | here  : Γ ∷ τ ∋ 0 ∶ ⇡ τ
 | there : Γ ∋ n ∶ τ → Γ ∷ υ ∋ n.succ ∶ ⇡ τ
-
-mutual
-public inductive WfSig : Sig s → Prop where
-| empty :
-    ---
-    ⊢ ∅
-| decl {B : Fin a → Tm s 2} :
-    ⊢ Δ → Δ ∣ ∅ ⊢ I ∶ 𝓤 ℓ
- → (∀ k, Δ ∣ ∅ ∷ Π̶ I (𝓤 ℓ) ∷ ⇡ I ⊢ B k ∶ 𝓤 ℓ)
- → (∀ k, (B k).VarPositive 1)
-    -----------------------------------------------
- → ⊢ Δ ∷ ⟨ℓ, I, a, B⟩
 
 public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → Prop where
 | symm :
@@ -191,11 +185,48 @@ public inductive DefEq : Sig s → Ctx s n → Tm s n → Tm s n → Tm s n → 
     --------------------------------------------------------------------------------------------------------------
  → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity e j (Tm.ctor c k u) ≡ e k [/ j , Δ[c].up k e j u ] ∶ P [/ j , Tm.ctor c k u ]
 | elimη :
-    Δ ∣ Γ ⊢ t ∶ μ c j
+    Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy
+ → Δ ∣ Γ ⊢ t ∶ μ c j
     -------------------------------------------------------------------------------------------------------------
  → Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity (fun k => Tm.ctor c k (Δ[c].down k # 1 # 0)) j t ≡ t ∶ μ c j
-end
-
 public inductive WfCtx (Δ : Sig s) : {n : Nat} → Ctx s n → Prop where
 | nil : Δ ⊢ ∅
 | cons : Δ ⊢ Γ → (Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) → Δ ⊢ Γ ∷ τ
+
+public inductive Positive (Δ : Sig s) (I : Tm s 0) (ℓ : Nat) :
+    {n : Nat} → Ctx s n → Polarity → Tm s (n + 1) → Prop where
+| leaf :
+    Δ ∣ Γ ⊢ A ∶ 𝓤 ℓ
+    ---------------------------------------
+ → Δ ∣ Γ ⊢[p, I, ℓ] A.rename Ren.castSucc
+| family :
+    Δ ∣ Γ ⊢ a ∶ I.ofClosed
+    -------------------------------------------------------
+ → Δ ∣ Γ ⊢⁺[I, ℓ] # (Fin.last _) (a.rename Ren.castSucc)
+| pi :
+    Δ ∣ Γ ⊢ A ∶ 𝓤 ℓ → Δ ∣ Γ ∷ A ⊢[p, I, ℓ] B
+    ------------------------------------------------
+ → Δ ∣ Γ ⊢[p, I, ℓ] Π̶ (A.rename Ren.castSucc) B
+| sigma :
+    Δ ∣ Γ ⊢ A ∶ 𝓤 ℓ → Δ ∣ Γ ∷ A ⊢[p, I, ℓ] B
+    ------------------------------------------------
+ → Δ ∣ Γ ⊢[p, I, ℓ] Σ̶ (A.rename Ren.castSucc) B
+| arr :
+    Δ ∣ Γ ⊢[p.flip, I, ℓ] B₁ → Δ ∣ Γ ⊢[p, I, ℓ] B₂
+    ------------------------------------------------
+ → Δ ∣ Γ ⊢[p, I, ℓ] Π̶ B₁ ⇡ B₂
+| prod :
+    Δ ∣ Γ ⊢[p, I, ℓ] B₁ → Δ ∣ Γ ⊢[p, I, ℓ] B₂
+    ------------------------------------------------
+ → Δ ∣ Γ ⊢[p, I, ℓ] Σ̶ B₁ ⇡ B₂
+
+public inductive WfSig : Sig s → Prop where
+| empty :
+    ---
+    ⊢ ∅
+| decl {B : Fin a → Tm s 2} :
+    ⊢ Δ → Δ ∣ ∅ ⊢ I ∶ 𝓤 ℓ
+ → (∀ k, Δ ∣ ∅ ∷ I ⊢⁺[I, ℓ] B k)
+    -----------------------------------------------------
+ → ⊢ Δ ∷ ⟨ℓ, I, a, B⟩
+

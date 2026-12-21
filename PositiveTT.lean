@@ -5,10 +5,12 @@ public import PositiveTT.Syntax.SyntaxProperties
 public import PositiveTT.Syntax.Signature
 public import PositiveTT.Syntax.SignatureProperties
 public import PositiveTT.Syntax.Polarity
-public import PositiveTT.Syntax.PolarityProperties
 public import PositiveTT.Typing.Typing
 public import PositiveTT.Typing.TypingProperties
 public import PositiveTT.Typing.Substitution
+public import PositiveTT.Typing.Positivity
+public import PositiveTT.Typing.Action
+public import PositiveTT.Typing.Eliminator
 public import PositiveTT.OperationalSemantics.Reduction
 public import PositiveTT.OperationalSemantics.ReductionProperties
 public import PositiveTT.Examples.Hofmann

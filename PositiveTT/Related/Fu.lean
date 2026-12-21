@@ -106,13 +106,10 @@ public noncomputable def z (a₀ : ℕ) : ℕ := encode (Classical.choose (exist
 public noncomputable def t : ℕ := encode (Classical.choose (exists_code.1 tFun_partrec))
 
 theorem app_z (a₀ x : ℕ) : app (z a₀) x = zFun a₀ x := by
-  simp only [app, z, ofNat_encode]
-  rw [Classical.choose_spec (exists_code.1 (zFun_partrec a₀))]
+  simp [app, z, Classical.choose_spec (exists_code.1 (zFun_partrec a₀))]
 
 theorem app_t (w : ℕ) : app t w = (app w 0).map fun _ => bot := by
-  simp only [app, t, ofNat_encode]
-  rw [Classical.choose_spec (exists_code.1 tFun_partrec)]
-  rfl
+  simp [app, t, Classical.choose_spec (exists_code.1 tFun_partrec), tFun]
 
 theorem app_t_of_dom (hu : u ∈ app w 0) : bot ∈ app t w := by
   rw [app_t]
@@ -165,8 +162,7 @@ theorem realizer_exists (a₀ b₀ : ℕ) : ∃ r, Realizer a₀ b₀ r := by
       (eval_part ⊚₂ (fst ∘ᶜ fst ∘ᶜ fst, snd)).to₂).to₂
   have hF : Partrec₂ F :=
     (Partrec.nat_casesOn_right (hIntro.to_comp ∘ᶜ Computable.snd)
-      (Computable.const b₀) hh).of_eq fun p => by
-        simp only [F]
+      (Computable.const b₀) hh).of_eq fun p => rfl
   obtain ⟨c, hc⟩ := fixed_point₂ hF
   have happ : app (encode c) = c.eval := by
     funext x; simp [app]

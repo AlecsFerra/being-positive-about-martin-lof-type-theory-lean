@@ -167,6 +167,9 @@ public def lenMethod : Fin 2 → Tm 2 (n + 2)
 @[expose]
 public def len : Tm 2 n := Δ[1].recursor lenMethod
 
+recursor_lemmas len : Δ[1] lenMethod in 2
+term_lemmas len : len in 2
+
 public theorem len_typed : Δ ∣ Γ ⊢ len ∶ Π̶ N (Π̶ (μ 1 # 0) N) := by
   apply TC.recursor_fn (P := N)
   tc

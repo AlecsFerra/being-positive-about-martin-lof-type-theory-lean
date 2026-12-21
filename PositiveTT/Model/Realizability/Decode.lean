@@ -283,7 +283,8 @@ public theorem Decode.pi_inv (h : ⊨[W] Dinf.pi t₁ υ₁ ∼ Dinf.pi t₂ υ�
 
 public theorem Decode.sigma_inv (h : ⊨[W] Dinf.sigma t₁ υ₁ ∼ Dinf.sigma t₂ υ₂ ∈[ℓ] τ) :
     ∃ A, ∃ F : A →ₚ PER D∞, (⊨[W] t₁ ∼ t₂ ∈[ℓ] A) ∧
-      (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] υ₁ a₁ ∼ υ₂ a₂ ∈[ℓ] F a₁) ∧ τ = SigmaRel Dinf.fst Dinf.snd A F := by
+      (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] υ₁ a₁ ∼ υ₂ a₂ ∈[ℓ] F a₁) ∧
+        τ = SigmaRel Dinf.fst Dinf.snd A F := by
   obtain ⟨_, _, A, F, e, dom, cod, rfl⟩ := DecodeAt.sigma_left h
   obtain ⟨rfl, rfl⟩ := Dinf.sigma_inj.mp e
   exact ⟨A, F, dom, cod, rfl⟩

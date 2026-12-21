@@ -94,7 +94,7 @@ public theorem Steps.subst_pointwise {Δ : Sig s} (t : Tm s n) :
     induction i using Fin.cases with
     | zero => exact Steps.refl _
     | succ i => simpa [Subst.lift_succ, Tm.weaken] using (h i).rename Ren.succ
-  induction t <;> intro m σ σ' h <;> simp only [Tm.subst, Steps.refl]
+  induction t <;> intro m σ σ' h <;> simp [Steps.refl]
   all_goals try
     apply Steps.congr₃ <;> intros <;> solve_by_elim [lift]
   all_goals try

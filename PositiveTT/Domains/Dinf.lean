@@ -155,7 +155,7 @@ public theorem Dinf.op_scottContinuous [Preorder E]
         using ((hw j (Dinf.emb y)).comp (Dinf.scottContinuous_approx _)) hne hd hc
 
 macro "op_cont" : tactic => `(tactic| (
-  repeat (apply ScottContinuousF.of_apply₂; intro _; simp only [ScottContinuousF.mk_lam_apply])
+  repeat (apply ScottContinuousF.of_apply₂; intro _)
   apply Dinf.op_scottContinuous <;>
     simp [Tag.arity, Fin.forall_fin_succ, List.Vector.get] <;> (try and_intros) <;> fun_prop))
 
@@ -267,7 +267,6 @@ public theorem Dinf.tagOf_of_approx {x : D∞} (h : x.approx (n + 1) = .op t v w
     simp [D.down, D.shift, Approx.imap] at hc
     exact ih hc.symm
 
-@[simp]
 public theorem Dinf.eq_bot_iff_tagOf {x : D∞} : x = ⊥ ↔ x.tagOf = none := by
   refine ⟨fun h => h ▸ rfl, fun h => Dinf.ext fun n => ?_⟩
   cases n with
@@ -276,6 +275,10 @@ public theorem Dinf.eq_bot_iff_tagOf {x : D∞} : x = ⊥ ↔ x.tagOf = none := 
     rcases e : x.approx (n + 1) with _ | ⟨t, v, w⟩
     · rfl
     · simp [Dinf.tagOf_of_approx e] at h
+
+@[simp]
+public theorem Dinf.tagOf_eq_none {x : D∞} : x.tagOf = none ↔ x = ⊥ :=
+  Dinf.eq_bot_iff_tagOf.symm
 
 public theorem Dinf.tagOf_mono {x y : D∞} (hxy : x ≤ y) (hx : x.tagOf = some t) :
     y.tagOf = some t := by
@@ -315,7 +318,7 @@ public def Dinf.case : (Tag → D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ := by
       | none => simp [ht]
       | some t =>
         obtain ⟨x₀, hx₀, h₀⟩ := Dinf.tagOf_of_isLUB hne hd ha ht
-        simp only [ht, Option.elim_some]
+        simp [ht]
         refine ((G t).scottContinuous hne hd ha).2 ?_
         rintro _ ⟨y, hy, rfl⟩
         obtain ⟨z, hz, hyz, hx₀z⟩ := hd y hy x₀ hx₀
@@ -326,7 +329,7 @@ public def Dinf.case : (Tag → D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ := by
     show ScottContinuous fun G : Tag → D∞ →ₛ D∞ => x.tagOf.elim ⊥ fun t => G t x
     cases x.tagOf with
     | none => exact ScottContinuous.const_fun ⊥
-    | some t => simp only [Option.elim_some]; fun_prop
+    | some t => simp; fun_prop
 
 @[simp]
 public theorem Dinf.case_apply (G : Tag → D∞ →ₛ D∞) (x : D∞) :
@@ -855,7 +858,7 @@ public def Dinf.dispatch (a : Nat) : (Fin a → D∞ →ₛ D∞) →ₛ D∞ �
   cases t with
   | inj c k =>
     by_cases hk : k < a
-    · simp only [hk, dite_true]
+    · simp [hk]
       fun_prop
     · simp [hk]
   | _ => fun_prop
@@ -933,93 +936,6 @@ public theorem Dinf.tagOf_of_fstNe (h : (Dinf.fstNe y).tagOf = some t) :
       exact .inr (Dinf.eq_ne_of_tagOf hy)
     · rw [Dinf.fstNe_apply, Dinf.guard_of_tagOf hy ht] at h
       exact .inl (hy ▸ Dinf.tagOf_of_fst h)
-
-@[expose]
-public def Dinf.unlessPair : (D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ :=
-  ƛₛ q y ↦ Dinf.case (fun t => if t = .pair then ƛₛ z ↦ z else q) y
-
-@[simp]
-public theorem Dinf.unlessPair_bot (q : D∞ →ₛ D∞) : Dinf.unlessPair q ⊥ = ⊥ := rfl
-
-public theorem Dinf.unlessPair_of_pair (h : y.tagOf = some .pair) (q : D∞ →ₛ D∞) :
-    Dinf.unlessPair q y = y := by
-  simp [Dinf.unlessPair, h]
-
-@[simp]
-theorem Dinf.unlessPair_pair (q : D∞ →ₛ D∞) (a b : D∞) :
-    Dinf.unlessPair q (Dinf.pair a b) = Dinf.pair a b :=
-  Dinf.unlessPair_of_pair (Dinf.tagOf_pair a b) q
-
-theorem Dinf.unlessPair_of_tagOf (h : y.tagOf = some t) (ht : t ≠ .pair) (q : D∞ →ₛ D∞) :
-    Dinf.unlessPair q y = q y := by
-  simp [Dinf.unlessPair, h, ht]
-
-@[expose]
-public noncomputable def Dinf.graphLeaf (r : D∞ →ₛ D∞ →ₛ D∞) : D∞ →ₛ D∞ →ₛ D∞ :=
-  ƛₛ d y ↦ Dinf.unlessPair (ƛₛ z ↦ Dinf.pair z (r d z)) y
-
-public theorem Dinf.graphLeaf_of_pair (h : y.tagOf = some .pair) (r : D∞ →ₛ D∞ →ₛ D∞) (d : D∞) :
-    Dinf.graphLeaf r d y = y := by
-  simp [Dinf.graphLeaf, Dinf.unlessPair_of_pair h]
-
-@[simp]
-public theorem Dinf.graphLeaf_pair (r : D∞ →ₛ D∞ →ₛ D∞) (d a b : D∞) :
-    Dinf.graphLeaf r d (Dinf.pair a b) = Dinf.pair a b := by
-  simp [Dinf.graphLeaf]
-
-theorem Dinf.graphLeaf_of_tagOf (h : y.tagOf = some t) (ht : t ≠ .pair) (r : D∞ →ₛ D∞ →ₛ D∞)
-    (d : D∞) : Dinf.graphLeaf r d y = Dinf.pair y (r d y) := by
-  simp [Dinf.graphLeaf, Dinf.unlessPair_of_tagOf h ht]
-
-public theorem Dinf.graphLeaf_inj (r : D∞ →ₛ D∞ →ₛ D∞) (d : D∞) (c j : Nat) (u : D∞) :
-    Dinf.graphLeaf r d (Dinf.inj c j u) = Dinf.pair (Dinf.inj c j u) (r d (Dinf.inj c j u)) :=
-  Dinf.graphLeaf_of_tagOf (Dinf.tagOf_inj c j u) (by simp) r d
-
-public theorem Dinf.graphLeaf_idem (r : D∞ →ₛ D∞ →ₛ D∞) (d d' y : D∞) :
-    Dinf.graphLeaf r d' (Dinf.graphLeaf r d y) = Dinf.graphLeaf r d y := by
-  cases h : y.tagOf with
-  | none => simp [Dinf.graphLeaf, Dinf.unlessPair, h]
-  | some t =>
-    by_cases ht : t = .pair
-    · subst ht
-      rw [Dinf.graphLeaf_of_pair h, Dinf.graphLeaf_of_pair h]
-    · rw [Dinf.graphLeaf_of_tagOf h ht, Dinf.graphLeaf_pair]
-
-@[expose]
-public def Dinf.graphLeafNe (r : D∞ →ₛ D∞ →ₛ D∞) : D∞ →ₛ D∞ →ₛ D∞ :=
-  ƛₛ d y ↦ Dinf.guard y (Dinf.graphLeaf r d y)
-
-strict_lemmas graphLeafNe (r : D∞ →ₛ D∞ →ₛ D∞) (d : D∞) : Dinf.graphLeafNe r d x
-
-public theorem Dinf.graphLeafNe_of_pair (h : y.tagOf = some .pair) (r : D∞ →ₛ D∞ →ₛ D∞) (d : D∞) :
-    Dinf.graphLeafNe r d y = y := by
-  simp [Dinf.graphLeafNe, Dinf.guard_of_tagOf h, Dinf.graphLeaf_of_pair h]
-
-@[simp]
-public theorem Dinf.graphLeafNe_pair (r : D∞ →ₛ D∞ →ₛ D∞) (d a b : D∞) :
-    Dinf.graphLeafNe r d (Dinf.pair a b) = Dinf.pair a b :=
-  Dinf.graphLeafNe_of_pair (Dinf.tagOf_pair a b) r d
-
-public theorem Dinf.graphLeafNe_inj (r : D∞ →ₛ D∞ →ₛ D∞) (d : D∞) (c j : Nat) (u : D∞) :
-    Dinf.graphLeafNe r d (Dinf.inj c j u) = Dinf.pair (Dinf.inj c j u) (r d (Dinf.inj c j u)) := by
-  simp [Dinf.graphLeafNe, Dinf.guard_of_tagOf (Dinf.tagOf_inj c j u), Dinf.graphLeaf_inj]
-
-public theorem Dinf.graphLeafNe_idem (r : D∞ →ₛ D∞ →ₛ D∞) (d d' y : D∞) :
-    Dinf.graphLeafNe r d' (Dinf.graphLeafNe r d y) = Dinf.graphLeafNe r d y := by
-  cases h : y.tagOf with
-  | none =>
-    obtain rfl := Dinf.eq_bot_iff_tagOf.mpr h
-    simp
-  | some t =>
-    by_cases hn : t = .ne
-    · subst hn
-      obtain rfl := Dinf.eq_ne_of_tagOf h
-      simp
-    · by_cases hp : t = .pair
-      · subst hp
-        rw [Dinf.graphLeafNe_of_pair h, Dinf.graphLeafNe_of_pair h]
-      · simp [Dinf.graphLeafNe, Dinf.guard_of_tagOf h hn, Dinf.graphLeaf_of_tagOf h hp,
-          Dinf.guard_of_tagOf (Dinf.tagOf_pair _ _)]
 
 public theorem Dinf.seq_assoc (x y z : D∞) : (x ⨾ y) ⨾ z = x ⨾ y ⨾ z := by
   by_cases hx : x = ⊥

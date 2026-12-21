@@ -24,7 +24,8 @@ public def Shape (R : Tm s m → D n → Prop) : Tm s m → D (n + 1) → Prop
   | .top, x => Approx.tag x = some .top
   | .star, x => Approx.tag x = some .star
   | .mu c _, x => Approx.tag x = some (.mu c)
-  | .ctor c k u, x => Approx.tag x = some (.inj c k) ∧ R u (Approx.getV (.inj c k) ⟨0, Nat.one_pos⟩ x)
+  | .ctor c k u, x =>
+    Approx.tag x = some (.inj c k) ∧ R u (Approx.getV (.inj c k) ⟨0, Nat.one_pos⟩ x)
   | _, _ => True
 
 @[expose]
@@ -55,7 +56,7 @@ theorem Shape.imap {R : Tm s m → D n → Prop} {R' : Tm s m → D n' → Prop}
   cases x with
   | bot => cases t <;> simp_all [Shape, Approx.tag]
   | op τ v w =>
-    cases t <;> simp only [Shape, Approx.tag, Approx.imap_op, Option.some.injEq] at h ⊢
+    cases t <;> simp [Shape, Approx.tag] at h ⊢
     case lam b =>
       obtain ⟨rfl, h⟩ := h
       exact ⟨rfl, fun a e hae => by simpa [List.Vector.get_map] using hf _ _ (h a _ (hg a e hae))⟩
@@ -74,30 +75,30 @@ theorem Shape.of_isLUB {R : Tm s m → D n → Prop}
     (h₀ : Approx.op τ v₀ w₀ ∈ S) (h : ∀ v' w', Approx.op τ v' w' ∈ S → Shape R t (.op τ v' w')) :
     Shape R t (.op τ v w) := by
   have h₀' := h _ _ h₀
-  cases t <;> simp only [Shape, Approx.tag, Option.some.injEq] at h₀' h ⊢
+  cases t <;> simp [Shape, Approx.tag] at h₀' h ⊢
   case lam b =>
     obtain ⟨rfl, -⟩ := h₀'
     refine ⟨by simp, fun a e hae => ?_⟩
-    simp only [Approx.getW, Approx.get'_op] at h ⊢
+    simp [Approx.getW] at h ⊢
     refine hR _ _ _ (Approx.directedOn_proj_w hd _ _ e) (Approx.isLUB_proj_w hd hx _ e) ?_
     rintro _ ⟨v', w', hm, rfl⟩
-    exact (h v' w' hm).2 a e hae
+    exact h v' w' hm a e hae
   case pair a b =>
     obtain ⟨rfl, -⟩ := h₀'
-    simp only [Approx.getV, Approx.get'_op] at h ⊢
-    refine ⟨by simp, ?_, ?_⟩
+    simp [Approx.getV] at h ⊢
+    constructor
     · refine hR _ _ _ (Approx.directedOn_proj_v hd _ _) (Approx.isLUB_proj_v hx _) ?_
       rintro _ ⟨v', w', hm, rfl⟩
-      exact (h v' w' hm).2.1
+      exact (h v' w' hm).1
     · refine hR _ _ _ (Approx.directedOn_proj_v hd _ _) (Approx.isLUB_proj_v hx _) ?_
       rintro _ ⟨v', w', hm, rfl⟩
-      exact (h v' w' hm).2.2
+      exact (h v' w' hm).2
   case ctor k u =>
     obtain ⟨rfl, -⟩ := h₀'
-    simp only [Approx.getV, Approx.get'_op] at h ⊢
-    refine ⟨by simp, hR _ _ _ (Approx.directedOn_proj_v hd _ _) (Approx.isLUB_proj_v hx _) ?_⟩
+    simp [Approx.getV] at h ⊢
+    refine hR _ _ _ (Approx.directedOn_proj_v hd _ _) (Approx.isLUB_proj_v hx _) ?_
     rintro _ ⟨v', w', hm, rfl⟩
-    exact (h v' w' hm).2
+    exact h v' w' hm
   all_goals exact h₀'
 
 theorem CandAt.steps (h : CandAt Δ n t x) (ht : Δ ⊢ t ⟶* t') : CandAt Δ n t' x := by

@@ -4,6 +4,7 @@ public import PositiveTT.Typing.Substitution
 import PositiveTT.Syntax.SignatureProperties
 import PositiveTT.Syntax.SyntaxProperties
 import PositiveTT.Typing.TypingProperties
+import Mathlib.Tactic.Conv
 
 namespace TC
 

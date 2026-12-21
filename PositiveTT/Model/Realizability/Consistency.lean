@@ -238,7 +238,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     refine ⟨_, RT, by simpa [Tm.eval_subst2] using dT, ?_⟩
     rw [eq]
     simpa [Sig.recVal] using z
-  | .elimη (c := c) ht => fun W hW ρ₁ ρ₂ hρ => by
+  | .elimη (c := c) _ ht => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, R, hR, x⟩ := ht.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt

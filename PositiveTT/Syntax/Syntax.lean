@@ -71,6 +71,9 @@ public def Ren.comp (r₁ : Ren n m) (r₂ : Ren m k) : Ren n k := fun i => r₂
 public def Ren.lift (r : Ren n m) : Ren (n + 1) (m + 1) :=
   Fin.cases 0 (fun i => (r i).succ)
 
+@[expose]
+public def Ren.castSucc : Ren n (n + 1) := Fin.castSucc
+
 @[simp, expose]
 public def Tm.rename (r : Ren n m) : Tm s n → Tm s m
 | .top       => .top

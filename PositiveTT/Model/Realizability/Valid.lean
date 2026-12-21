@@ -109,7 +109,8 @@ public theorem Decode.pi_eval (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ �
 public theorem Decode.sigma_eval (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[k] A)
     (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A →
       ∃ R, ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[k] R) :
-    ∃ F : A →ₚ PER D∞, (⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[k] SigmaRel Dinf.fst Dinf.snd A F) ∧
+    ∃ F : A →ₚ PER D∞,
+      (⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[k] SigmaRel Dinf.fst Dinf.snd A F) ∧
       ∀ a₁ a₂ k' R, a₁ ~ a₂ ∈ₚ A →
         (⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[k'] R) → F a₁ = R := by
   have fibers : Decodes W A (fun a => ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a)) (fun a => ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a)) := by

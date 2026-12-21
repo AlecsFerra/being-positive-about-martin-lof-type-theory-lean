@@ -111,12 +111,8 @@ term_lemmas precompEvalPair : precompEvalPair j k in 2
 term_lemmas kmap : kmap j φ in 2
 
 @[simp]
-theorem N_map (i : Fin m) (σ : Subst m n (s + 1)) (f t : Tm (s + 1) n) :
-    (N : Tm (s + 1) m).map i σ f t = t := rfl
-
-@[simp]
-theorem N_comap (i : Fin m) (σ : Subst m n (s + 1)) (f t : Tm (s + 1) n) :
-    (N : Tm (s + 1) m).comap i σ f t = t := rfl
+theorem N_act (i : Fin m) (σ : Subst m n (s + 1)) (f : Tm (s + 1) (n + 2)) (t : Tm (s + 1) n) :
+    (N : Tm (s + 1) m).act i σ f t = t := rfl
 
 theorem kIter_typed (hj : Δ ∣ Γ ⊢ j ∶ N) : Δ ∣ Γ ⊢ KIter j ∶ 𝓤 0 := by
   tc

@@ -126,18 +126,18 @@ public theorem Tm.rename_eq_subst (t : Tm s n) (r : Ren n m) : t.rename r = t.su
 
 theorem Ren.eq_elim0 (r : Ren 0 n) : r = Ren.elim0 := funext fun i => i.elim0
 
-theorem Subst.eq_nil (σ : Subst 0 n s) : σ = Subst.nil := funext fun i => i.elim0
+public theorem Subst.eq_nil (σ : Subst 0 n s) : σ = Subst.nil := funext fun i => i.elim0
 
 @[simp]
 theorem Tm.subst_closed (t : Tm s 0) (σ : Subst 0 n s) : t.subst σ = t.rename Ren.elim0 := by
   rw [Tm.rename_eq_subst, Subst.eq_nil σ, Subst.eq_nil (Subst.ren _)]
 
-theorem Subst.ren_comp_lift (r : Ren n m) (σ : Subst m k s) :
+public theorem Subst.ren_comp_lift (r : Ren n m) (σ : Subst m k s) :
     (Subst.ren r.lift).comp σ.lift = ((Subst.ren r).comp σ).lift := by
   funext i
   induction i using Fin.cases <;> rfl
 
-theorem Subst.lift_comp_ren (σ : Subst n m s) (r : Ren m k) :
+public theorem Subst.lift_comp_ren (σ : Subst n m s) (r : Ren m k) :
     σ.lift.comp (Subst.ren r.lift) = (σ.comp (Subst.ren r)).lift := by
   funext i
   induction i using Fin.cases with
@@ -152,13 +152,13 @@ public theorem Tm.rename_subst (t : Tm s n) (r : Ren n m) (σ : Subst m k s) :
   induction t generalizing m k <;> simp_all [Subst.ren_comp_lift]
 
 @[simp]
-theorem Tm.subst_rename (t : Tm s n) (σ : Subst n m s) (r : Ren m k) :
+public theorem Tm.subst_rename (t : Tm s n) (σ : Subst n m s) (r : Ren m k) :
     (t.subst σ).rename r = t.subst (σ.comp (Subst.ren r)) := by
   rw [Tm.rename_eq_subst]
   induction t generalizing m k <;> simp_all [Subst.lift_comp_ren, ← Subst.ren_lift]
 
 @[simp]
-theorem Subst.comp_ren_succ (θ : Subst m n s) : θ.comp (Subst.ren Ren.succ) = θ.weaken := by
+public theorem Subst.comp_ren_succ (θ : Subst m n s) : θ.comp (Subst.ren Ren.succ) = θ.weaken := by
   funext i
   simp [Tm.weaken, Tm.rename_eq_subst]
 
@@ -179,7 +179,7 @@ public theorem Tm.subst_subst (t : Tm s n) (σ : Subst n m s) (θ : Subst m k s)
   induction t generalizing m k <;> simp_all [Subst.lift_comp]
 
 @[simp]
-theorem Subst.id_lift : Subst.lift (Subst.id : Subst n n s) = Subst.id := by
+public theorem Subst.id_lift : Subst.lift (Subst.id : Subst n n s) = Subst.id := by
   funext i
   induction i using Fin.cases <;> rfl
 
@@ -188,10 +188,10 @@ public theorem Tm.subst_id (t : Tm s n) : t.subst Subst.id = t := by
   induction t <;> simp_all
 
 @[simp]
-theorem Subst.id_comp (σ : Subst n m s) : Subst.id.comp σ = σ := rfl
+public theorem Subst.id_comp (σ : Subst n m s) : Subst.id.comp σ = σ := rfl
 
 @[simp]
-theorem Subst.comp_id (σ : Subst n m s) : σ.comp Subst.id = σ :=
+public theorem Subst.comp_id (σ : Subst n m s) : σ.comp Subst.id = σ :=
   funext fun i => Tm.subst_id (σ i)
 
 @[simp]
@@ -339,7 +339,7 @@ public theorem Tm.subst_lift_subst2 (t : Tm s (n + 2)) (σ : Subst n m s) (x y :
     | succ i => simp [Subst.comp, Subst.double]
 
 public theorem Tm.weakenUnder2_subst_double (t : Tm s (n + 2)) (x y : Tm s n) :
-    t.weakenUnder2.subst (Subst.double x y).lift.lift = t := by
+    t.weakenUnder2.subst ((Subst.id.extend x).extend y).lift.lift = t := by
   rw [Tm.weakenUnder2, Tm.rename_subst]
   refine (congrArg (fun σ => t.subst σ) (funext fun i => ?_)).trans (Tm.subst_id t)
   induction i using Fin.cases with
@@ -352,7 +352,12 @@ public theorem Tm.weakenUnder2_subst_double (t : Tm s (n + 2)) (x y : Tm s n) :
 public theorem Tm.recursor_body (c : Fin s) (e : Fin a → Tm s (n + 2)) (x y : Tm s n) :
     (Tm.elim c a (fun k => (e k).weakenUnder2) # 1 # 0).subst (Subst.single x).lift [/ y ]
       = Tm.elim c a e x y := by
-  rw [Tm.subst1, Tm.subst_subst, Subst.lift_comp_single,
-    show (Subst.single x).extend y = Subst.double x y from rfl, Tm.subst]
-  simp only [Tm.weakenUnder2_subst_double]
-  rfl
+  rw [Tm.subst1, Tm.subst_subst, Subst.lift_comp_single, Subst.single, Tm.subst]
+  simp [Tm.weakenUnder2_subst_double]
+
+public theorem Ren.castSucc_ne_last (x : Fin n) : Ren.castSucc x ≠ Fin.last n :=
+  Fin.ne_of_lt (Fin.castSucc_lt_last x)
+
+@[simp]
+public theorem Ren.lift_castSucc : (Ren.castSucc : Ren n (n + 1)).lift = Ren.castSucc :=
+  funext fun i => by induction i using Fin.cases <;> rfl

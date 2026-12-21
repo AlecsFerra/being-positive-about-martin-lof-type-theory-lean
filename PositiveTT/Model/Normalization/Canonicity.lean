@@ -25,7 +25,8 @@ theorem Sig.eval_elimArg (Δ : Sig s) (c : Fin s) (κ : Fin a) (e : Fin a → Tm
 theorem Step.eval_le (h : Δ ⊢ t₁ ⟶ t₂) (ρ : ValEnv _) : ⟦ Δ ∣ t₁ ⟧ᵈ ρ ≤ ⟦ Δ ∣ t₂ ⟧ᵈ ρ := by
   induction h with
   | appLam b a =>
-    refine (Dinf.seq_le _ _).trans ((ScottContinuousF.le₂ Dinf.appNe (Dinf.seq_le _ _) le_rfl).trans ?_)
+    refine (Dinf.seq_le _ _).trans
+      ((ScottContinuousF.le₂ Dinf.appNe (Dinf.seq_le _ _) le_rfl).trans ?_)
     simp
   | fstPair a b =>
     refine (ScottContinuousF.le₁ Dinf.fstNe ((Dinf.seq_le _ _).trans (Dinf.seq_le _ _))).trans ?_
@@ -38,7 +39,8 @@ theorem Step.eval_le (h : Δ ⊢ t₁ ⟶ t₂) (ρ : ValEnv _) : ⟦ Δ ∣ t�
     simp
   | topElimStar d => simp
   | elimCtor κ e j u =>
-    refine (Dinf.seq_le _ _).trans ((Dinf.seq_le _ _).trans ((ScottContinuousF.le₁ _ (Dinf.seq_le _ _)).trans ?_))
+    refine (Dinf.seq_le _ _).trans
+      ((Dinf.seq_le _ _).trans ((ScottContinuousF.le₁ _ (Dinf.seq_le _ _)).trans ?_))
     simp [Dinf.elimFix_eq]
   | piDom _ ih =>
     exact ScottContinuousF.le₂ Dinf.seq (ih ρ)
@@ -82,7 +84,8 @@ theorem Step.eval_le (h : Δ ⊢ t₁ ⟶ t₂) (ρ : ValEnv _) : ⟦ Δ ∣ t�
   | topElimBase _ ih => exact ScottContinuousF.le₂ Dinf.whenStar le_rfl (ih ρ)
   | topElimTarget _ ih => exact ScottContinuousF.le₂ Dinf.whenStar (ih ρ) le_rfl
   | mu _ ih => exact ScottContinuousF.le₂ Dinf.seq (ih ρ) (ScottContinuousF.le₁ (Dinf.mu _) (ih ρ))
-  | ctor _ ih => exact ScottContinuousF.le₂ Dinf.seq (ih ρ) (ScottContinuousF.le₁ (Dinf.inj _ _) (ih ρ))
+  | ctor _ ih =>
+    exact ScottContinuousF.le₂ Dinf.seq (ih ρ) (ScottContinuousF.le₁ (Dinf.inj _ _) (ih ρ))
   | @elimMethod _ _ e u _ _ _ κ h ih =>
     have hE : ∀ k ρ, ⟦ Δ ∣ e k ⟧ᵈ ρ ≤ ⟦ Δ ∣ Function.update e κ u k ⟧ᵈ ρ := fun k ρ => by
       by_cases hk : k = κ
@@ -123,7 +126,7 @@ theorem Tm.eval_intro (h : t.IsIntro) :
   by_cases hne : ⟦ Δ ∣ t ⟧ᵈ ρ = ⊥
   · exact .inl hne
   · right
-    cases h <;> simp [Dinf.tagOf_seq] at hne ⊢ <;> exact hne
+    cases h <;> simp [Dinf.tagOf_seq, ← Dinf.tagOf_eq_none] at hne ⊢ <;> exact hne
 
 theorem Tm.eval_normal (Δ : Sig s) : (t : Tm s 0) → (∀ v, ¬ Δ ⊢ t ⟶ v) → (ρ : ValEnv 0) →
     ⟦ Δ ∣ t ⟧ᵈ ρ = ⊥ ∨ t.IsIntro ∧ (⟦ Δ ∣ t ⟧ᵈ ρ).tagOf = t.introTag

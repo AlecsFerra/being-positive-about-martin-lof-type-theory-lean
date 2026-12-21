@@ -48,12 +48,11 @@ theorem Cand.recursor {Δ : Sig s} {c : Fin s} {e : Fin a → Tm s (m + 2)} {M :
       SN Δ ((Tm.elim c a (fun k => (e k).weakenUnder2) # 1 # 0).subst (Subst.single x).lift) :=
     fun x hx => SN.of_subst
       (by rw [← Tm.subst1, Tm.recursor_body]; exact SN.elim_ne he hx)
-  simp only [Dinf.elimFun, ScottContinuousF.mk_lam_apply, Dinf.seq_of_ne_bot hM]
+  simp [Dinf.elimFun, hM]
   refine Cand.lam_of_sn (SN.lam (SN.of_subst (hsn _ (SN.of_stuck Tm.ne_stuck)))) fun x X hx => ?_
-  simp only [ScottContinuousF.mk_lam_apply]
   by_cases hX : X = ⊥
   · simpa [hX] using Cand.bot
-  rw [Dinf.seq_of_ne_bot hX]
+  simp [hX]
   refine Cand.lam_of_sn (hsn x (hx.sn hX)) fun y Y hy => ?_
   rw [Tm.recursor_body]
   simpa [Dinf.seq_of_ne_bot hM, Dinf.seq_of_ne_bot hX] using hg x y X Y hx hy
@@ -69,7 +68,7 @@ theorem CandMethods.step (he : CandMethods Δ E ρ e) (hs : FamilyStep Δ e' e) 
   intro κ'
   by_cases h : κ' = κ
   · subst h
-    simp only [Function.update_self]
+    rw [Function.update_self]
     exact ⟨(he κ').1.step hs, fun x y X Y hx hy =>
       ((he κ').2 x y X Y hx hy).steps (hs.subst _).steps⟩
   · simpa [Function.update_of_ne h] using he κ'
@@ -152,17 +151,17 @@ theorem Cand.elim {Δ : Sig s} {c : Fin s} {U : Fin a → D∞ →ₛ D∞ →�
     (by rintro _ ⟨k, rfl⟩; exact iter k e he j t I T hj ht)
 
 theorem Cand.fam {Δ : Sig s} (c : Fin s) : Δ ⊢ (ƛ (μ c # 0) : Tm s m) ⊩ Dinf.strictFam c := by
-  have h := Cand.lam (Δ := Δ) (b := (μ c # 0 : Tm s (m + 1))) (g := ƛₛ d ↦ d ⨾ Dinf.mu c d) fun a d ha => by
-    simpa [Tm.subst1] using Cand.mu ha
+  have h := Cand.lam (Δ := Δ) (b := (μ c # 0 : Tm s (m + 1))) (g := ƛₛ d ↦ d ⨾ Dinf.mu c d)
+    fun a d ha => by simpa [Tm.subst1] using Cand.mu ha
   simpa [Dinf.strictFam] using h
 
-public theorem Sig.up_eq (Δ : Sig s) (c : Fin s) (κ : Fin Δ[c].arity) (e : Fin Δ[c].arity → Tm s (m + 2))
-    (j u : Tm s m) :
+public theorem Sig.up_eq (Δ : Sig s) (c : Fin s) (κ : Fin Δ[c].arity)
+    (e : Fin Δ[c].arity → Tm s (m + 2)) (j u : Tm s m) :
     Δ[c].up κ e j u = (((Δ c).actionTm κ).embed (Nat.le_of_lt c.isLt)).subst
       ((((Subst.nil.extend (ƛ (μ c # 0))).extend j).extend (Δ[c].recursor e)).extend u) := by
   rw [Decl.up, Sig.decl_body_zero]
   unfold Entry.actionTm
-  rw [(Tm.map_comap_embed ..).1, (Tm.map_comap_subst ..).1]
+  rw [Tm.act_embed, Tm.act_subst]
   congr 1
   exact Subst.ext_two _ _ rfl rfl
 
@@ -174,7 +173,8 @@ theorem Cand.elimArg {Δ : Sig s} (c : Fin s)
     Δ ⊢ Δ.elimArg c a κ e j u ⊩ Δ.action c a κ I R V := by
   by_cases ha : a = (Δ c).arity
   · subst ha
-    have h := hF ((Δ c).actionTm κ) ((((CandSubst.nil.extend (Cand.fam c)).extend hj).extend hr).extend hu)
+    have h := hF ((Δ c).actionTm κ)
+      ((((CandSubst.nil.extend (Cand.fam c)).extend hj).extend hr).extend hu)
     rw [Sig.elimArg, dite_eq_left (show (Δ c).arity = Δ[c].arity from rfl), Sig.action,
       dite_eq_left c.isLt, dite_eq_left (show (Δ c).arity = (Δ ⟨c, c.isLt⟩).arity from rfl)]
     rw [Sig.up_eq]
@@ -222,7 +222,7 @@ public theorem Tm.fundamental (Δ : Sig s) : ∀ (k : Nat) (hk : k ≤ s) {n m :
   | ctor c κ t ih => exact fun hσ => Cand.ctor (ih hσ)
   | elim c a e ix t ihe ihix iht =>
     intro σ ρ hσ
-    simp only [Tm.embed, Tm.subst, Tm.eval, ScottContinuousF.mk_lam_apply]
+    simp
     by_cases hM : Dinf.methodsTest a (fun κ => ⟦ (Δ : ActionEnv k) ∣ e κ ⟧ᵈ) ρ = ⊥
     · rw [hM, Dinf.seq_bot]
       exact Cand.bot

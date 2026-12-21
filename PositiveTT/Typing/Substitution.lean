@@ -16,6 +16,10 @@ public theorem Ren.WellTyped.lift (hr : Ren.WellTyped r Γ Γ') :
   · simpa using LookupCtx.here
   · simpa using LookupCtx.there (hr hj)
 
+public theorem Ren.WellTyped.comp (h₁ : Ren.WellTyped r₁ Γ Γ') (h₂ : Ren.WellTyped r₂ Γ' Γ'') :
+    Ren.WellTyped (r₁.comp r₂) Γ Γ'' := fun h => by
+  simpa [Tm.rename_rename] using h₂ (h₁ h)
+
 public theorem Ren.WellTyped.lift_eq (hr : Ren.WellTyped r Γ Γ') (h : τ.rename r = τ') :
     Ren.WellTyped r.lift (Γ ∷ τ) (Γ' ∷ τ') := h ▸ hr.lift
 
@@ -134,10 +138,11 @@ theorem DefEq.subst_of_lift {Δ : Sig s}
       have hu' := DefEq.subst_of_lift hvar hlift hu hσ
       simp at he' hj' hu' ⊢
       exact DefEq.ctorβ hP' he' hj' hu'
-  | .elimη ht => by
+  | .elimη hj ht => by
+      have hj' := DefEq.subst_of_lift hvar hlift hj hσ
       have ht' := DefEq.subst_of_lift hvar hlift ht hσ
-      simp at ht' ⊢
-      exact DefEq.elimη ht'
+      simp at hj' ht' ⊢
+      exact DefEq.elimη hj' ht'
 
 public theorem DefEq.rename (heq : Δ ∣ Γ ⊢ t ≡ t' ∶ τ) (hr : Ren.WellTyped r Γ Γ') :
     Δ ∣ Γ' ⊢ t.rename r ≡ t'.rename r ∶ τ.rename r := by
@@ -193,3 +198,47 @@ public theorem Subst.WellTyped.double (hj : Δ ∣ Γ ⊢ j ∶ τ) (hu : Δ ∣
 public theorem DefEq.subst2 (heq : Δ ∣ Γ ∷ τ ∷ υ ⊢ t₁ ≡ t₂ ∶ ω) (ha : Δ ∣ Γ ⊢ a ∶ τ)
     (hb : Δ ∣ Γ ⊢ b ∶ υ [/ a ]) : Δ ∣ Γ ⊢ t₁ [/ a , b ] ≡ t₂ [/ a , b ] ∶ ω [/ a , b ] :=
   DefEq.subst heq (Subst.WellTyped.double ha hb)
+
+public theorem Subst.WellTyped.nil : Subst.WellTyped Δ σ ∅ Γ := fun h => nomatch h
+
+public theorem Subst.WellTyped.extend (hσ : Subst.WellTyped Δ σ Ξ Γ) (hu : Δ ∣ Γ ⊢ u ∶ K.subst σ) :
+    Subst.WellTyped Δ (σ.extend u) (Ξ ∷ K) Γ := by
+  intro x _ hlook
+  rcases hlook.inv rfl with ⟨rfl, rfl⟩ | ⟨j, τ', rfl, rfl, hj⟩
+  · simpa [Tm.weaken_subst_extend] using hu
+  · simpa [Tm.weaken_subst_extend] using hσ hj
+
+@[expose]
+public def Subst.tail (τ : Subst (k + 1) m s) : Subst k m s := fun x => τ x.succ
+
+@[simp]
+public theorem Subst.tail_apply (τ : Subst (k + 1) m s) (x : Fin k) : τ.tail x = τ x.succ := rfl
+
+public theorem Subst.extend_tail (τ : Subst (k + 1) m s) : τ.tail.extend (τ 0) = τ := by
+  funext x
+  induction x using Fin.cases <;> rfl
+
+public theorem Tm.weaken_subst_tail (t : Tm s k) (τ : Subst (k + 1) m s) : (⇡ t).subst τ = t.subst τ.tail := by
+  rw [← Subst.extend_tail τ, Tm.weaken_subst_extend, Subst.extend_tail]
+
+public theorem Subst.WellTyped.tail (h : Subst.WellTyped Δ τ (Ξ ∷ K) Ψ) : Subst.WellTyped Δ τ.tail Ξ Ψ :=
+  fun hx => by simpa [Tm.weaken_subst_tail] using h hx.there
+
+public theorem Subst.WellTyped.head (h : Subst.WellTyped Δ τ (Ξ ∷ K) Ψ) : Δ ∣ Ψ ⊢ τ 0 ∶ K.subst τ.tail := by
+  simpa [Tm.weaken_subst_tail] using h LookupCtx.here
+
+public theorem Subst.WellTyped.id : Subst.WellTyped Δ Subst.id Γ Γ :=
+  fun hx => by simpa using DefEq.var hx
+
+public theorem Subst.WellTyped.weaken (hσ : Subst.WellTyped Δ σ Γ Γ') :
+    Subst.WellTyped Δ σ.weaken Γ (Γ' ∷ υ) :=
+  fun hx => by simpa [Tm.weaken] using DefEq.weaken (υ := υ) (hσ hx)
+
+public theorem Subst.WellTyped.lift_conv (hσ : Subst.WellTyped Δ σ Γ Γ')
+    (h : Δ ∣ Γ' ∷ τ' ⊢ # 0 ∶ ⇡ (τ.subst σ)) : Subst.WellTyped Δ σ.lift (Γ ∷ τ) (Γ' ∷ τ') := by
+  intro x _ hlook
+  rcases hlook.inv rfl with ⟨rfl, rfl⟩ | ⟨j, τ'', rfl, rfl, hj⟩
+  · rw [Subst.lift_zero, Tm.weaken_subst]
+    exact h
+  · rw [Subst.lift_succ, Tm.weaken_subst]
+    exact DefEq.weaken (hσ hj)

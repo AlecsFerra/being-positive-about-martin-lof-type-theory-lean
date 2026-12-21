@@ -2,28 +2,41 @@ module
 
 public import PositiveTT.Syntax.Syntax
 
-mutual
+@[simp, expose]
+public def Tm.occurs : Tm s n → Fin n → Bool
+| # x,          i => x = i
+| Π̶ τ υ,        i => τ.occurs i || υ.occurs i.succ
+| ƛ t,          i => t.occurs i.succ
+| .app f a,     i => f.occurs i || a.occurs i
+| Σ̶ τ υ,        i => τ.occurs i || υ.occurs i.succ
+| ⸨ a , b ⸩,    i => a.occurs i || b.occurs i
+| pr₁ p,        i => p.occurs i
+| pr₂ p,        i => p.occurs i
+| Id τ a b,     i => τ.occurs i || a.occurs i || b.occurs i
+| J d p,        i => d.occurs i || p.occurs i
+| .topElim d t, i => d.occurs i || t.occurs i
+| μ _ a,        i => a.occurs i
+| .ctor _ _ t,  i => t.occurs i
+| .elim _ _ e ix t, i => decide (∃ k, (e k).occurs i.succ.succ) || ix.occurs i || t.occurs i
+| _,            _ => false
+
+@[expose]
+public def Subst.inst (ρ : Subst n m s) (F : Tm s m) : Subst (n + 1) m s :=
+  fun x => Fin.lastCases (motive := fun _ => Tm s m) F ρ x
+
+@[expose]
+public def Tm.weakenMap (f : Tm s (n + 2)) : Tm s (n + 3) := f.rename Ren.succ.lift.lift
 
 @[simp, expose]
-public def Tm.map : Tm s m → Fin m → Subst m m' s → Tm s m' → Tm s m' → Tm s m'
-  | .app # x a, i, θ, r, t => if x = i then ⸨ t , r (a.subst θ) t ⸩ else t
-  | Π̶ τ υ, i, θ, r, t =>
-      ƛ (υ.map i.succ (θ.weaken.extend (τ.comap i θ.weaken ⇡ r # 0)) ⇡ r
-        (⇡ t (τ.comap i θ.weaken ⇡ r # 0)))
-  | Σ̶ τ υ, i, θ, r, t =>
-      ⸨ τ.map i θ r (pr₁ t) , υ.map i.succ (θ.extend (pr₁ t)) r (pr₂ t) ⸩
-  | _, _, _, _, t => t
-
-@[simp, expose]
-public def Tm.comap : Tm s m → Fin m → Subst m m' s → Tm s m' → Tm s m' → Tm s m'
-  | .app # x _, i, _, _, t => if x = i then pr₁ t else t
-  | Π̶ τ υ, i, θ, r, t =>
-      ƛ (υ.comap i.succ θ.lift ⇡ r (⇡ t (τ.map i θ.weaken ⇡ r # 0)))
-  | Σ̶ τ υ, i, θ, r, t =>
-      ⸨ τ.comap i θ r (pr₁ t) , υ.comap i.succ (θ.extend (τ.comap i θ r (pr₁ t))) r (pr₂ t) ⸩
-  | _, _, _, _, t => t
-
-end
+public def Tm.act : Tm s m → Fin m → Subst m n s → Tm s (n + 2) → Tm s n → Tm s n
+| .app # x a, i, θ, f, t => if x = i then f [/ a.subst θ , t ] else t
+| Π̶ τ υ, i, θ, f, t =>
+    if (Π̶ τ υ).occurs i then ƛ (υ.act i.succ θ.lift f.weakenMap (⇡ t (τ.act i θ.weaken f.weakenMap # 0)))
+    else t
+| Σ̶ τ υ, i, θ, f, t =>
+    if (Σ̶ τ υ).occurs i then ⸨ τ.act i θ f (pr₁ t) , υ.act i.succ (θ.extend (pr₁ t)) f (pr₂ t) ⸩
+    else t
+| _, _, _, _, t => t
 
 public structure Entry (s : Nat) where
   level : Nat
@@ -63,11 +76,11 @@ public def Decl.recursor (D : Decl s) (e : Fin D.arity → Tm s (n + 2)) : Tm s 
 @[expose]
 public def Decl.up (D : Decl s) (k : Fin D.arity) (e : Fin D.arity → Tm s (n + 2))
     (j t : Tm s n) : Tm s n :=
-  (D.body k).map 1 (Subst.pair (ƛ (μ D.code # 0)) j) (D.recursor e) t
+  (D.body k).act (Fin.last 1) (Subst.pair (ƛ (μ D.code # 0)) j) ⸨ # 0 , ⇡ ⇡ (D.recursor e) # 1 # 0 ⸩ t
 
 @[expose]
 public def Decl.down (D : Decl s) (k : Fin D.arity) (j t : Tm s n) : Tm s n :=
-  (D.body k).comap 1 (Subst.pair (ƛ (μ D.code # 0)) j) ⋆ t
+  (D.body k).act (Fin.last 1) (Subst.pair (ƛ (μ D.code # 0)) j) (pr₁ # 0) t
 
 @[expose]
 public def Decl.methodTy (D : Decl s) (k : Fin D.arity) (P : Tm s (n + 2)) : Tm s (n + 2) :=

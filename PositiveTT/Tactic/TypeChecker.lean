@@ -2,9 +2,11 @@ module
 
 public import PositiveTT.Typing.Substitution
 public import PositiveTT.Typing.TypingProperties
+public import PositiveTT.Typing.Positivity
 public import PositiveTT.Syntax.SyntaxProperties
 public import PositiveTT.Syntax.SignatureProperties
 public import Mathlib.Tactic.FinCases
+public import Mathlib.Data.Fintype.Basic
 public import PositiveTT.Tactic.TypeCheckerLemmas
 public import PositiveTT.Tactic.SubstLemmas
 
@@ -22,7 +24,7 @@ meta def constructors : List Name :=
 meta def substitutions : List Name := [``Tm.weaken, ``Tm.rename, ``Tm.subst, ``Tm.subst1, ``Tm.subst2]
 
 meta def signatureOps : List Name :=
-  [``Tm.embed, ``Tm.ofClosed, ``Tm.weakenUnder2, ``Tm.map, ``Tm.comap,
+  [``Tm.embed, ``Tm.ofClosed, ``Tm.weakenUnder2, ``Tm.act, ``Tm.occurs, ``Tm.weakenMap,
    ``Decl.body, ``Decl.indexTy, ``Decl.methodTy, ``Decl.down, ``Decl.total, ``Decl.up]
 
 meta def opaqueOps : List Name := [``Tm.weaken, ``Tm.rename, ``Tm.subst, ``Decl.recursor]
@@ -506,6 +508,31 @@ meta partial def lookup (Γ : Expr) (k : Nat) : MetaM (Option Expr) := do
   let some τ ← if k == 0 then pure (some τ) else lookup Γ' (k - 1) | return none
   return some (← nfHead (← mkAppM ``Tm.weaken #[τ])).expr
 
+meta def literals (e : Expr) : MetaM Expr :=
+  Meta.transform e (post := fun e => do
+    let (``Fin.mk, #[m, v, _]) := e.getAppFnArgs | return .continue
+    let some b ← (evalNat m).run | return .continue
+    let some k ← (evalNat v).run | return .continue
+    return .done (← mkNumeral (mkApp (mkConst ``Fin) (mkNatLit b)) k))
+
+meta def evaluated (e : Expr) : MetaM Expr := do
+  literals (← reduce e)
+
+meta partial def entries (Γ : Expr) : MetaM (Array Expr) := do
+  match (← instantiateMVars Γ).getAppFnArgs with
+  | (``Env.cons, #[_, _, ρ, v]) => return (← entries ρ).push v
+  | _ => return #[]
+
+meta def strengthen? (s n e : Expr) : MetaM (Option Expr) := do
+  let e' ← evaluated (← mkAppM ``Tm.subst #[mkAppN (mkConst ``Subst.dropLast) #[n, s], e])
+  let back ← evaluated (← mkAppM ``Tm.rename #[mkApp (mkConst ``Ren.castSucc) n, e'])
+  if ← withNewMCtxDepth (isDefEq back (← evaluated e)) then return some e' else return none
+
+meta def unweaken? (s n e : Expr) : MetaM (Option Expr) := do
+  let e' ← evaluated (← mkAppM ``Tm.subst1 #[e, mkAppN (mkConst ``Tm.top) #[s, n]])
+  let back ← evaluated (← mkAppM ``Tm.weaken #[e'])
+  if ← withNewMCtxDepth (isDefEq back (← evaluated e)) then return some e' else return none
+
 end Views
 
 section Rules
@@ -604,11 +631,13 @@ meta def lemmaStep (cfg : Config) (Γ : Expr) (same : Bool) (t₁ t₂ T : Expr)
       return .next
     return .synthesise
 
+meta def lookupPath (k : Nat) : TacticM Term := do
+  (List.range k).foldlM (fun p _ => `(LookupCtx.there $p)) (← `(LookupCtx.here))
+
 meta def variableStep (Γ i : Expr) : TacticM Step := do
   let some k ← finLit? i | return .stuck
   let some _ ← lookup Γ k | return .stuck
-  let path ← (List.range k).foldlM (fun p _ => `(LookupCtx.there $p)) (← `(LookupCtx.here))
-  rule `(tactic| apply TC.var $path)
+  rule `(tactic| apply TC.var $(← lookupPath k))
 
 meta def former? (n : Name) : Option (Name × Name) :=
   match n with
@@ -664,8 +693,35 @@ meta def typingStep (cfg : Config) (ty : Expr) : TacticM Step := do
   | .stuck => indexStep t₁
   | step => return step
 
+meta def familyVar (n f : Expr) : MetaM Bool := do
+  let (``Tm.var, #[_, _, x]) := (← whnf f).getAppFnArgs | return false
+  let some i ← finLit? x | return false
+  return some i == (← (evalNat (← reduce n)).run)
+
+meta def positivityStep (s n B : Expr) : TacticM Step := do
+  let B ← whnf B
+  if let some A ← strengthen? s n B then
+    return ← rule `(tactic| refine Positive.leaf_of (A' := $(← term A)) ?_ rfl)
+  match B.getAppFnArgs with
+  | (``Tm.app, #[_, _, f, a]) =>
+    unless ← familyVar n f do return .stuck
+    let some a ← strengthen? s n a | return .stuck
+    rule `(tactic| refine Positive.family_of (a' := $(← term a)) ?_ rfl)
+  | (``Tm.pi, #[_, _, τ, υ]) =>
+    if let some A ← strengthen? s n τ then
+      return ← rule `(tactic| refine Positive.pi_of (A' := $(← term A)) ?_ ?_ rfl)
+    let some B₂ ← unweaken? s (mkNatAdd n (mkNatLit 1)) υ | return .stuck
+    rule `(tactic| refine Positive.arr_of (B₂ := $(← term B₂)) ?_ ?_ rfl)
+  | (``Tm.sigma, #[_, _, τ, υ]) =>
+    if let some A ← strengthen? s n τ then
+      return ← rule `(tactic| refine Positive.sigma_of (A' := $(← term A)) ?_ ?_ rfl)
+    let some B₂ ← unweaken? s (mkNatAdd n (mkNatLit 1)) υ | return .stuck
+    rule `(tactic| refine Positive.prod_of (B₂ := $(← term B₂)) ?_ ?_ rfl)
+  | _ => return .stuck
+
 meta def sideStep (ty : Expr) : TacticM Step := do
   match ty.getAppFnArgs with
+  | (``Positive, #[s, _, _, _, n, _, _, B]) => positivityStep s n B
   | (``LE.le, _) | (``LT.lt, _) =>
     if ty.hasExprMVar then return .stuck
     if ty.hasFVar then return ← rule `(tactic| omega)
@@ -679,7 +735,7 @@ meta def sideStep (ty : Expr) : TacticM Step := do
   | (``WfSig, #[s, _]) =>
     match ← (evalNat (← whnf s)).run with
     | some 0 => applyRule ``WfSig.empty
-    | some _ => rule `(tactic| refine WfSig.decl ?_ ?_ ?_ (by decide))
+    | some _ => applyRule ``WfSig.decl
     | none => return .stuck
   | _ =>
     let .forallE _ dom _ _ := ty | return .stuck

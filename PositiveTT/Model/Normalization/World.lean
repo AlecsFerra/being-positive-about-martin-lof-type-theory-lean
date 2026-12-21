@@ -11,7 +11,8 @@ open Normalization
 public noncomputable def Sig.indexVal (Δ : Sig s) (c : Fin s) : D∞ := ⟦ Δ ∣ (Δ c).index ⟧ᵈ ∅
 
 @[expose]
-public noncomputable def Sig.bodyVal (Δ : Sig s) (c : Fin s) (k : Fin (Δ c).arity) (X i : D∞) : D∞ :=
+public noncomputable def Sig.bodyVal (Δ : Sig s) (c : Fin s) (k : Fin (Δ c).arity) (X i : D∞) :
+    D∞ :=
   ⟦ Δ ∣ (Δ c).body k ⟧ᵈ (∅ ∷ X ∷ i)
 
 @[expose]
@@ -82,7 +83,8 @@ public theorem Sig.fix_le (Δ : Sig s) (c : Fin s) (S : World) {X : Sig.idx Δ c
   sInf_le ⟨hX, hc⟩
 
 public theorem Sig.fix_cases {Δ : Sig s} {c : Fin s} {S : World} (h : x ~ y ∈ₚ (Sig.fix Δ c S) i) :
-    (x = Dinf.ne ∧ y = Dinf.ne) ∨ ∃ (k : Nat) (u u' : D∞), x = Dinf.inj c k u ∧ y = Dinf.inj c k u' := by
+    (x = Dinf.ne ∧ y = Dinf.ne) ∨
+      ∃ (k : Nat) (u u' : D∞), x = Dinf.inj c k u ∧ y = Dinf.inj c k u' := by
   have tag : ∀ {k k' : Nat} {u u'}, Dinf.inj c k u = Dinf.inj c k' u' → k = k' := fun e => by
     simpa using congrArg Dinf.tagOf e
   let T : PER D∞ :=
@@ -104,7 +106,8 @@ public theorem Sig.fix_cases {Δ : Sig s} {c : Fin s} {S : World} (h : x ~ y ∈
     exact .inr ⟨k, u, u', rfl, rfl⟩
   exact h _ ⟨good, closed⟩
 
-theorem Sig.entry_congr (Δ : Sig s) (h : Δ.stage c W = Δ.stage c W') : Sig.entry Δ c W = Sig.entry Δ c W' := by
+theorem Sig.entry_congr (Δ : Sig s) (h : Δ.stage c W = Δ.stage c W') :
+    Sig.entry Δ c W = Sig.entry Δ c W' := by
   rw [Sig.entry, Sig.entry, h]
 
 theorem Sig.recEntry_level (Δ : Sig s) (k : Nat) (V : World) (m : Fin s) :
@@ -131,17 +134,17 @@ public theorem Sig.recompute_admissible (Δ : Sig s) (k : Nat) (hlev : Δ.Levels
   · obtain ⟨N, hN⟩ := hfin
     refine ⟨max N s, fun n hn => ?_⟩
     have h : ¬ (n < s ∧ n < k) := by omega
-    simp [Sig.recompute, h, hN n (le_of_max_le_left hn)]
+    simp [Sig.recompute, h, hN n ((le_max_left _ _).trans hn)]
   · by_cases h : c < s ∧ c < k
-    · simp only [Sig.recompute, h, and_self, dite_true, Option.some.injEq] at he
+    · simp [Sig.recompute, h] at he
       rw [Sig.recEntry] at he
       cases he
       exact Sig.fix_good Δ _ _
-    · simp only [Sig.recompute, h, dite_false] at he
-      exact hgood c l A F he
+    · exact hgood c l A F (by simpa [Sig.recompute, h] using he)
 
 theorem Sig.recEntry_eq {Δ : Sig s} (hW : Δ.Admissible k W) (hc : c.val < k)
-    (hV : Δ.StageLike c W V) (m : Fin s) (hm : Δ.Prec m c) : Sig.recEntry Δ c V m = Sig.entry Δ m W := by
+    (hV : Δ.StageLike c W V) (m : Fin s) (hm : Δ.Prec m c) :
+    Sig.recEntry Δ c V m = Sig.entry Δ m W := by
   rw [Sig.recEntry]
   refine Sig.entry_congr Δ (funext fun m' => ?_)
   by_cases hs : m' < s
@@ -169,7 +172,8 @@ public theorem Sig.recompute_agree {Δ : Sig s} (hW : Δ.Admissible k W) (hc : c
   funext n
   unfold World.upTo
   by_cases h : n < s ∧ n < c.val
-  · have hn : Sig.recompute Δ c V n = some (Sig.recEntry Δ c V ⟨n, h.1⟩) := by simp [Sig.recompute, h]
+  · have hn : Sig.recompute Δ c V n = some (Sig.recEntry Δ c V ⟨n, h.1⟩) := by
+      simp [Sig.recompute, h]
     rw [hn, hV.code n h.1 (Nat.ne_of_lt h.2)]
     by_cases hp : Δ.Prec ⟨n, h.1⟩ c
     · rw [Sig.recEntry_eq hW hc hV _ hp, ← hW.fixed ⟨n, h.1⟩ (h.2.trans hc)]
@@ -196,8 +200,8 @@ public theorem Sig.fix_world {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (
 public theorem World.Good.stage (hW : W.Good) (Δ : Sig s) (c : Fin s) : (Δ.stage c W).Good :=
   fun m l A F h => hW m l A F (Δ.stage_le c W m _ h)
 
-public theorem World.Good.set {W : World} {A : PER D∞} {X : A →ₚ PER D∞} (hW : W.Good) (hX : GoodFam X)
-    (a l : Nat) : (W.set a l A X).Good := by
+public theorem World.Good.set {W : World} {A : PER D∞} {X : A →ₚ PER D∞} (hW : W.Good)
+    (hX : GoodFam X) (a l : Nat) : (W.set a l A X).Good := by
   intro m l' A' F h
   rw [World.set_apply] at h
   split_ifs at h
@@ -205,23 +209,6 @@ public theorem World.Good.set {W : World} {A : PER D∞} {X : A →ₚ PER D∞}
     exact hX
   · exact hW m l' A' F h
 
-namespace Decode
-
-public theorem set (ha : W a = none) (hk : k ≤ l) (A : PER D∞) (F : A →ₚ PER D∞)
-    (d : ⊨[W] u ∼ v ∈[k] R) : ⊨[W.set a l A F] u ∼ v ∈[k] R :=
-  Decode.extend (World.le_set ha A F)
-    (fun _ hℓ => (World.upTo_set ha (lt_of_lt_of_le hℓ hk) A F).symm) d
-
-public theorem set_left {S : World} (hb : S b = none) (hab : a ≠ b)
-    (d : ⊨[S.set a l I X] t₁ ∼ t₂ ∈[l] τ) : ⊨[(S.set a l I X).set b l I Y] t₁ ∼ t₂ ∈[l] τ :=
-  Decode.set (by simp [World.set_apply, Ne.symm hab, hb]) le_rfl I Y d
-
-public theorem set_right {S : World} (ha : S a = none) (hab : a ≠ b)
-    (d : ⊨[S.set b l I Y] t₁ ∼ t₂ ∈[l] τ) : ⊨[(S.set a l I X).set b l I Y] t₁ ∼ t₂ ∈[l] τ := by
-  rw [World.set_comm S hab I X I Y]
-  exact Decode.set (by simp [World.set_apply, hab, ha]) le_rfl I X d
-
-end Decode
 
 
 end Normalization

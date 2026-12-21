@@ -105,7 +105,7 @@ public theorem Decode.strict_pi_inv {Δ : ActionEnv s}
     ∃ A, ∃ F : A →ₚ PER D∞, (⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A) ∧
       (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) ∧
       R = PiRel Dinf.appNe A F := by
-  simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at h
+  simp at h
   exact Decode.pi_inv (Decode.unseq_right (Decode.unseq_right
     (Decode.unseq_left (Decode.unseq_left h))))
 
@@ -114,7 +114,7 @@ public theorem Decode.strict_sigma_inv {Δ : ActionEnv s}
     ∃ A, ∃ F : A →ₚ PER D∞, (⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A) ∧
       (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) ∧
       R = SigmaRel Dinf.fstNe Dinf.sndNe A F := by
-  simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at h
+  simp at h
   exact Decode.sigma_inv (Decode.unseq_right (Decode.unseq_right
     (Decode.unseq_left (Decode.unseq_left h))))
 
@@ -123,9 +123,7 @@ public theorem Decode.strict_pi {Δ : ActionEnv s}
     (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) :
     ⊨[W] ⟦ Δ ∣ Π̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Π̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] PiRel Dinf.appNe A F := by
   have dne := cod _ _ (dom.ne_mem hW)
-  simp only [Tm.eval, ScottContinuousF.mk_lam_apply,
-    Dinf.seq_of_ne_bot dom.left_ne_bot.1, Dinf.seq_of_ne_bot dom.left_ne_bot.2,
-    Dinf.seq_of_ne_bot dne.left_ne_bot.1, Dinf.seq_of_ne_bot dne.left_ne_bot.2]
+  simp [dom.left_ne_bot.1, dom.left_ne_bot.2, dne.left_ne_bot.1, dne.left_ne_bot.2]
   exact DecodeAt.pi dom cod
 
 public theorem Decode.strict_sigma {Δ : ActionEnv s}
@@ -133,9 +131,7 @@ public theorem Decode.strict_sigma {Δ : ActionEnv s}
     (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) :
     ⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] SigmaRel Dinf.fstNe Dinf.sndNe A F := by
   have dne := cod _ _ (dom.ne_mem hW)
-  simp only [Tm.eval, ScottContinuousF.mk_lam_apply,
-    Dinf.seq_of_ne_bot dom.left_ne_bot.1, Dinf.seq_of_ne_bot dom.left_ne_bot.2,
-    Dinf.seq_of_ne_bot dne.left_ne_bot.1, Dinf.seq_of_ne_bot dne.left_ne_bot.2]
+  simp [dom.left_ne_bot.1, dom.left_ne_bot.2, dne.left_ne_bot.1, dne.left_ne_bot.2]
   exact DecodeAt.sigma dom cod
 
 public theorem Decode.pi_eval (hW : W.Good) (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[k] A)
@@ -158,7 +154,8 @@ public theorem Decode.sigma_eval (hW : W.Good)
     (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[k] A)
     (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A →
       ∃ R, ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[k] R) :
-    ∃ F : A →ₚ PER D∞, (⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[k] SigmaRel Dinf.fstNe Dinf.sndNe A F) ∧
+    ∃ F : A →ₚ PER D∞,
+      (⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[k] SigmaRel Dinf.fstNe Dinf.sndNe A F) ∧
       ∀ a₁ a₂ k' R, a₁ ~ a₂ ∈ₚ A →
         (⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[k'] R) → F a₁ = R := by
   have fibers : Decodes W A (fun a => ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a)) (fun a => ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a)) := by
@@ -171,5 +168,23 @@ public theorem Decode.sigma_eval (hW : W.Good)
   rw [fibers.fib_eq r d]
   exact d
 
+public theorem Decode.pi_exists (hW : W.Good) (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[k] A)
+    (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A →
+      ∃ R, ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[k] R) :
+    ∃ R, ⊨[W] ⟦ Δ ∣ Π̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Π̶ τ' υ' ⟧ᵈ ρ₂ ∈[k] R :=
+  have ⟨_, d, _⟩ := Decode.pi_eval hW dom cod; ⟨_, d⟩
+
+public theorem Decode.sigma_exists (hW : W.Good) (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[k] A)
+    (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A →
+      ∃ R, ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[k] R) :
+    ∃ R, ⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[k] R :=
+  have ⟨_, d, _⟩ := Decode.sigma_eval hW dom cod; ⟨_, d⟩
+
+public theorem Decode.seq_both (hx : x ≠ ⊥ ∧ x' ≠ ⊥) (h : ⊨[W] y ∼ y' ∈[ℓ] τ) :
+    ⊨[W] x ⨾ y ∼ x' ⨾ y' ∈[ℓ] τ :=
+  DecodeAt.seq_both hx h
+
+public theorem Decode.unseq (h : ⊨[W] x ⨾ y ∼ x' ⨾ y' ∈[ℓ] R) : ⊨[W] y ∼ y' ∈[ℓ] R :=
+  (Decode.unseq_left h).unseq_right
 
 end Normalization

@@ -73,17 +73,18 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl := Decode.left_eq dA dA₁
     obtain rfl := Decode.right_eq dA dA₂
     obtain ⟨_, d, -⟩ := Decode.pi_eval hW.good (dA.cumul (le_max_left ℓ₁ ℓ₂)) fun a₁ a₂ r =>
-      ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA₁ r)).1.imp fun _ d => d.cumul (le_max_right ℓ₁ ℓ₂)
+      ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA₁ r)).1.imp fun _ d =>
+        d.cumul (le_max_right ℓ₁ ℓ₂)
     refine ⟨max ℓ₁ ℓ₂ + 1, Universe W (max ℓ₁ ℓ₂), ?_, Universe.rel_iff.mpr ⟨_, d⟩⟩
     simpa using Decode.univ (max ℓ₁ ℓ₂)
   | .lam (ℓ := ℓ) (ℓ' := ℓ') hυ hτ ht => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨-, ⟨A, dA⟩, -⟩ := (hτ.valid hΔ hlow hk hpre W hW).types hρ
     obtain ⟨F, d, hF⟩ := Decode.pi_eval hW.good (dA.cumul (le_max_left ℓ ℓ'))
       fun a₁ a₂ r =>
-        ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA r)).1.imp fun _ e => e.cumul (le_max_right ℓ ℓ')
+        ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA r)).1.imp fun _ e =>
+          e.cumul (le_max_right ℓ ℓ')
     refine ⟨_, _, d, ?_⟩
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Dinf.seq_of_ne_bot, ne_eq, not_false_eq_true,
-      (ht.valid hΔ hlow hk hpre W hW).ne_bot hW.good (hρ.cons dA (dA.ne_mem hW.good))]
+    simp [(ht.valid hΔ hlow hk hpre W hW).ne_bot hW.good (hρ.cons dA (dA.ne_mem hW.good))]
     refine fun a₁ a₂ r => ?_
     obtain ⟨_, R, hR, x⟩ := ht.valid hΔ hlow hk hpre W hW _ _ (hρ.cons dA r)
     rw [hF _ _ _ _ r hR]
@@ -114,21 +115,22 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl := Decode.left_eq dA dA₁
     obtain rfl := Decode.right_eq dA dA₂
     obtain ⟨_, d, -⟩ := Decode.sigma_eval hW.good (dA.cumul (le_max_left ℓ₁ ℓ₂)) fun a₁ a₂ r =>
-      ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA₁ r)).1.imp fun _ d => d.cumul (le_max_right ℓ₁ ℓ₂)
+      ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA₁ r)).1.imp fun _ d =>
+        d.cumul (le_max_right ℓ₁ ℓ₂)
     refine ⟨max ℓ₁ ℓ₂ + 1, Universe W (max ℓ₁ ℓ₂), ?_, Universe.rel_iff.mpr ⟨_, d⟩⟩
     simpa using Decode.univ (max ℓ₁ ℓ₂)
   | .pair (ℓ := ℓ) (ℓ' := ℓ') hτ hυ ha hb => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨-, ⟨A, dA⟩, -⟩ := (hτ.valid hΔ hlow hk hpre W hW).types hρ
     obtain ⟨F, d, hF⟩ := Decode.sigma_eval hW.good (dA.cumul (le_max_left ℓ ℓ'))
       fun a₁ a₂ r =>
-        ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA r)).1.imp fun _ e => e.cumul (le_max_right ℓ ℓ')
+        ((hυ.valid hΔ hlow hk hpre W hW).types (hρ.cons dA r)).1.imp fun _ e =>
+          e.cumul (le_max_right ℓ ℓ')
     obtain ⟨_, A', dA', x, x₁, -⟩ := (ha.valid hΔ hlow hk hpre W hW).diag hρ
     obtain rfl := Decode.left_eq dA dA'
     obtain ⟨_, B, dB, y⟩ := hb.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     obtain rfl := hF _ _ _ _ x₁ (by simpa using dB)
     refine ⟨_, _, d, ?_⟩
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Dinf.seq_of_ne_bot, ne_eq, not_false_eq_true,
-      dA.ne_bot hW.good x, dB.ne_bot hW.good y]
+    simp [dA.ne_bot hW.good x, dB.ne_bot hW.good y]
     constructor
     · simpa using x
     · simpa using y
@@ -157,8 +159,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, r⟩ := hp.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     obtain ⟨_, F, dom, cod, rfl⟩ := Decode.strict_sigma_inv hR
     refine ⟨_, _, hR, ?_⟩
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Dinf.seq_of_ne_bot, ne_eq, not_false_eq_true,
-      (dom.ne_bot hW.good r.1).2, ((cod _ _ r.1).ne_bot hW.good r.2).2]
+    simp [(dom.ne_bot hW.good r.1).2, ((cod _ _ r.1).ne_bot hW.good r.2).2]
     constructor
     · simpa using r.1
     · simpa using r.2
@@ -170,10 +171,10 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain rfl := Decode.left_eq dT₁ d₁
     obtain ⟨_, _, d₂, y⟩ := hb.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     obtain rfl := Decode.left_eq dT₁ d₂
-    refine ⟨ℓ + 1, Universe W ℓ, ?_, Universe.rel_iff.mpr ⟨(IdRel T (⟦ Δ ∣ a₁ ⟧ᵈ ρ₁) (⟦ Δ ∣ b₂ ⟧ᵈ ρ₂)).addNe, ?_⟩⟩
+    refine ⟨ℓ + 1, Universe W ℓ, ?_,
+      Universe.rel_iff.mpr ⟨(IdRel T (⟦ Δ ∣ a₁ ⟧ᵈ ρ₁) (⟦ Δ ∣ b₂ ⟧ᵈ ρ₂)).addNe, ?_⟩⟩
     · simpa using Decode.univ ℓ
-    · simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Dinf.seq_of_ne_bot, ne_eq, not_false_eq_true,
-        dT.left_ne_bot, dT.ne_bot hW.good x, dT.ne_bot hW.good y]
+    · simp [dT.left_ne_bot, dT.ne_bot hW.good x, dT.ne_bot hW.good y]
       exact Decode.id dT x y
   | .refl (a := a) (ℓ := ℓ) hτ ha => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨-, ⟨T, dT⟩, -⟩ := (hτ.valid hΔ hlow hk hpre W hW).types hρ
@@ -183,20 +184,19 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     rotate_left
     · simp
     · simp
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Dinf.seq_of_ne_bot, ne_eq, not_false_eq_true,
-      dT.left_ne_bot, dT.ne_bot hW.good x₁]
+    simp [dT.left_ne_bot, dT.ne_bot hW.good x₁]
     exact Decode.id dT x₁ x₁
   | .j (τ := τ) (a := a) (p₁ := p) (ℓ := ℓ) hC hd hp => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨ℓp, R, hR, r, r₁, -⟩ := (hp.valid hΔ hlow hk hpre W hW).diag hρ
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at hR
-    obtain ⟨_, _, _, T, e, dT, la, lb, rfl⟩ := Decode.id_left (Decode.unseq_right (Decode.unseq_right
-      (Decode.unseq_right (Decode.unseq_left (Decode.unseq_left (Decode.unseq_left hR))))))
+    simp at hR
+    obtain ⟨_, _, _, T, e, dT, la, lb, rfl⟩ := Decode.id_left (Decode.unseq_right
+      (Decode.unseq_right (Decode.unseq_right (Decode.unseq_left (Decode.unseq_left
+        (Decode.unseq_left hR))))))
     obtain ⟨rfl, rfl, rfl⟩ := Dinf.id_inj.mp e
     have dId : ∀ y y', y ~ y' ∈ₚ T → ⊨[W] ⟦ Δ ∣ Id ⇡ τ ⇡ a # 0 ⟧ᵈ (ρ₁ ∷ y) ∼
-        ⟦ Δ ∣ Id ⇡ τ ⇡ a # 0 ⟧ᵈ (ρ₂ ∷ y') ∈[ℓp] (IdRel T (⟦ Δ ∣ a ⟧ᵈ ρ₁) y').addNe := fun y y' ry => by
-      simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Tm.eval_weaken, Env.get_cons_zero,
-        Dinf.seq_of_ne_bot, ne_eq, not_false_eq_true, dT.left_ne_bot, dT.ne_bot hW.good la,
-        dT.ne_bot hW.good ry]
+        ⟦ Δ ∣ Id ⇡ τ ⇡ a # 0 ⟧ᵈ (ρ₂ ∷ y') ∈[ℓp] (IdRel T (⟦ Δ ∣ a ⟧ᵈ ρ₁) y').addNe :=
+      fun y y' ry => by
+      simp [dT.left_ne_bot, dT.ne_bot hW.good la, dT.ne_bot hW.good ry]
       exact Decode.id dT la ry
     obtain ⟨-, ⟨S', dS'⟩, -⟩ := (hC.valid hΔ hlow hk hpre W hW).types
       ((hρ.cons dT lb).cons (dId _ _ lb) r₁)
@@ -231,8 +231,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     refine ⟨(Δ.prefix hk)[c].level + 1, Universe W (Δ.prefix hk)[c].level, ?_, Universe.rel_iff.mpr
       ⟨Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) (⟦ Δ ∣ a₁ ⟧ᵈ ρ₁), ?_⟩⟩
     · simpa using Decode.univ _
-    · simp only [Tm.eval, ScottContinuousF.mk_lam_apply, Dinf.seq_of_ne_bot, ne_eq, not_false_eq_true,
-        dI.ne_bot hW.good x]
+    · simp [dI.ne_bot hW.good x]
       exact Decode.mu (hW.fixed _ hc) le_rfl x
   | .ctor (c := c) (k := κ) (j := ix) hj ht => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, _, dI, -, ri, -⟩ := (hj.valid hΔ hlow hk hpre W hW).diag hρ
@@ -245,7 +244,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     rw [Sig.eval_argTy, Sig.eval_argTy] at hR
     refine ⟨Δ[Fin.castLE hk c].level,
       Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) (⟦ Δ ∣ ix ⟧ᵈ ρ₁), ?_, ?_⟩
-    · simp only [Tm.eval, ScottContinuousF.mk_lam_apply]
+    · simp
       exact DecodeAt.seq_both (dI.ne_bot hW.good ri) (Decode.mu (hW.fixed _ hc) le_rfl ri)
     · simpa [Dinf.seq_of_ne_bot, hR.ne_bot hW.good x] using
         Sig.fix_intro hΔ (hlow _ hc) hW hc κ ri hR x
@@ -260,7 +259,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
     obtain rfl := Decode.left_eq dI dIdx
     obtain rfl := Decode.left_eq hR (by
-      simp only [Tm.eval, ScottContinuousF.mk_lam_apply]
+      simp
       exact DecodeAt.seq_both (dI.ne_bot hW.good ri₁) (Decode.mu (hW.fixed _ hc) le_rfl ri₁))
     have D := Sig.ElimData.ofPair hΔ (hlow _ hc) hW hρ (vP.trans vP.symm) ve
     obtain ⟨RT, dT⟩ := D.motive_dec false true ri₁ x₁
@@ -297,28 +296,25 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     · rw [Tm.eval_subst2, Sig.eval_up, ← Sig.recVal_fix, Sig.eval_elim, Dinf.seq_of_ne_bot m₁,
         Dinf.seq_of_ne_bot (dI.ne_bot hW.good ri).1]
       simpa [Dinf.seq_of_ne_bot, (hR.ne_bot hW.good x).1] using z
-  | .elimη (c := c) ht => fun W hW ρ₁ ρ₂ hρ => by
+  | .elimη (c := c) _ ht => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, R, hR, x⟩ := ht.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
     have hR' := hR
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at hR'
+    simp at hR'
     obtain ⟨_, _, _, _, entry, level, index, e, rfl⟩ :=
       DecodeAt.mu_left (Decode.unseq_right (Decode.unseq_left hR'))
     obtain rfl : _ = _ := by simpa using e
     cases (hW.fixed _ hc).symm.trans entry
-    have good : GoodFam (Δ.etaFam hk c hW fun a => cond a ρ₂ ρ₁) :=
-      Sig.recFam_good hW.good (Sig.fix_good _ _ _) fun a _ => by
-        cases a with
-        | none => rfl
-        | some b => exact Sig.recVal_ne ..
-    have hM : Sig.methodsVal Δ hk c (fun κ => Tm.ctor c κ ((Δ.prefix hk)[c].down κ # 1 # 0)) ρ₁ ≠ ⊥ :=
+    have hM : Sig.methodsVal Δ hk c
+        (fun κ => Tm.ctor c κ ((Δ.prefix hk)[c].down κ # 1 # 0)) ρ₁ ≠ ⊥ :=
       Sig.etaMethods_def hΔ (hlow _ hc) hW ρ₁
     refine ⟨_, _, hR, ?_⟩
     rw [Sig.eval_elim, Dinf.seq_of_ne_bot hM,
       Dinf.seq_of_ne_bot (Dinf.seq_ne_bot hR'.left_ne_bot.1).1,
       ← Decode.per_eq (Decode.mu entry level index)]
-    exact (show _ ∧ _ from x _ ⟨good, Sig.eta_closed hΔ (hlow _ hc) hW _⟩).2
+    exact (show _ ∧ _ from x _ ⟨Sig.etaFam_good hW fun a => cond a ρ₂ ρ₁,
+      Sig.eta_closed hΔ (hlow _ hc) hW _⟩).2
       (some false) none _ _ (PER.refl_left _ index) index
 
 namespace Normalization

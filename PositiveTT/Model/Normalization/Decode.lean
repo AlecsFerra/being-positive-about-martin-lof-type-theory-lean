@@ -48,7 +48,8 @@ public theorem mu_left (h : DecodeAt ℓ U W (Dinf.mu c i₁) t₂ τ) :
 
 public theorem pi_left (h : DecodeAt ℓ U W (Dinf.pi t₁ υ₁) t τ) :
     ∃ t₂ υ₂ A, ∃ F : A →ₚ PER D∞, t = Dinf.pi t₂ υ₂ ∧ DecodeAt ℓ U W t₁ t₂ A ∧
-      (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → DecodeAt ℓ U W (υ₁ a₁) (υ₂ a₂) (F a₁)) ∧ τ = PiRel Dinf.appNe A F := by
+      (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → DecodeAt ℓ U W (υ₁ a₁) (υ₂ a₂) (F a₁)) ∧
+        τ = PiRel Dinf.appNe A F := by
   generalize e : Dinf.pi t₁ υ₁ = t' at h
   cases h with
   | pi dom cod =>
@@ -58,7 +59,8 @@ public theorem pi_left (h : DecodeAt ℓ U W (Dinf.pi t₁ υ₁) t τ) :
 
 public theorem sigma_left (h : DecodeAt ℓ U W (Dinf.sigma t₁ υ₁) t τ) :
     ∃ t₂ υ₂ A, ∃ F : A →ₚ PER D∞, t = Dinf.sigma t₂ υ₂ ∧ DecodeAt ℓ U W t₁ t₂ A ∧
-      (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → DecodeAt ℓ U W (υ₁ a₁) (υ₂ a₂) (F a₁)) ∧ τ = SigmaRel Dinf.fstNe Dinf.sndNe A F := by
+      (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → DecodeAt ℓ U W (υ₁ a₁) (υ₂ a₂) (F a₁)) ∧
+        τ = SigmaRel Dinf.fstNe Dinf.sndNe A F := by
   generalize e : Dinf.sigma t₁ υ₁ = t' at h
   cases h with
   | sigma dom cod =>
@@ -296,7 +298,8 @@ public theorem pi_inv (h : ⊨[W] Dinf.pi t₁ υ₁ ∼ Dinf.pi t₂ υ₂ ∈[
 
 public theorem sigma_inv (h : ⊨[W] Dinf.sigma t₁ υ₁ ∼ Dinf.sigma t₂ υ₂ ∈[ℓ] τ) :
     ∃ A, ∃ F : A →ₚ PER D∞, (⊨[W] t₁ ∼ t₂ ∈[ℓ] A) ∧
-      (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] υ₁ a₁ ∼ υ₂ a₂ ∈[ℓ] F a₁) ∧ τ = SigmaRel Dinf.fstNe Dinf.sndNe A F := by
+      (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] υ₁ a₁ ∼ υ₂ a₂ ∈[ℓ] F a₁) ∧
+        τ = SigmaRel Dinf.fstNe Dinf.sndNe A F := by
   obtain ⟨_, _, A, F, e, dom, cod, rfl⟩ := DecodeAt.sigma_left h
   obtain ⟨rfl, rfl⟩ := Dinf.sigma_inj.mp e
   exact ⟨A, F, dom, cod, rfl⟩
@@ -353,8 +356,8 @@ public theorem PER.Good.ne_bot_right (h : R.Good) (r : x ~ y ∈ₚ R) : y ≠ �
 public theorem DecodeAt.left_ne_bot (h : DecodeAt ℓ U W t₁ t₂ τ) : t₁ ≠ ⊥ := by
   cases h <;> simp
 
-theorem DecodeAt.good {U : (ℓ' : Nat) → ℓ' < ℓ → PER D∞} (hW : W.Good) (hU : ∀ ℓ' lt, (U ℓ' lt).Good)
-    (h : DecodeAt ℓ U W t₁ t₂ τ) :
+theorem DecodeAt.good {U : (ℓ' : Nat) → ℓ' < ℓ → PER D∞} (hW : W.Good)
+    (hU : ∀ ℓ' lt, (U ℓ' lt).Good) (h : DecodeAt ℓ U W t₁ t₂ τ) :
     τ.Good := by
   induction h with
   | univ lt => exact hU _ lt
@@ -427,44 +430,6 @@ public theorem Decode.unseq_right (h : ⊨[W] z ∼ x ⨾ y ∈[ℓ] R) : ⊨[W]
 public theorem Decode.per_ne_bot (hW : W.Good) (r : x ~ y ∈ₚ Decode.per W t₁ t₂) : x ≠ ⊥ := by
   obtain ⟨_, _, d, r⟩ := r
   exact (d.ne_bot hW r).1
-
-public theorem Decode.meet (hb : BddAbove ({W₁, W₂} : Set World))
-    (hag : ∀ ℓ' < ℓ, World.Agree ℓ' W₁ W₂)
-    (h₁ : ⊨[W₁] t₁ ∼ t₂ ∈[ℓ] τ) (h₂ : ⊨[W₂] t₁ ∼ t₂ ∈[ℓ] τ') : ⊨[W₁ ⊓ W₂] t₁ ∼ t₂ ∈[ℓ] τ := by
-  induction h₁ generalizing τ' with
-  | univ lt =>
-    rw [← Universe.agree ((hag _ lt).inf.trans (hag _ lt).symm)]
-    exact DecodeAt.univ lt
-  | mu hentry level index =>
-    obtain ⟨_, _, _, _, entry₂, -, -, -, -⟩ := DecodeAt.mu_left h₂
-    obtain ⟨V, hV⟩ := hb
-    have e₁ := hV (Set.mem_insert _ _) _ _ hentry
-    have e₂ := hV (Set.mem_insert_of_mem _ rfl) _ _ entry₂
-    cases e₁.symm.trans e₂
-    exact DecodeAt.mu (by simp [World.inf_apply, hentry, entry₂]) level index
-  | pi _ _ ihdom ihcod =>
-    obtain ⟨_, _, _, _, e, dom₂, cod₂, -⟩ := DecodeAt.pi_left h₂
-    obtain ⟨rfl, rfl⟩ := Dinf.pi_inj.mp e
-    have d := ihdom dom₂
-    obtain rfl := Decode.left_eq (Decode.extend inf_le_right (fun ℓ' lt => (hag ℓ' lt).inf) d) dom₂
-    exact DecodeAt.pi d fun a₁ a₂ r => ihcod a₁ a₂ r (cod₂ a₁ a₂ r)
-  | sigma _ _ ihdom ihcod =>
-    obtain ⟨_, _, _, _, e, dom₂, cod₂, -⟩ := DecodeAt.sigma_left h₂
-    obtain ⟨rfl, rfl⟩ := Dinf.sigma_inj.mp e
-    have d := ihdom dom₂
-    obtain rfl := Decode.left_eq (Decode.extend inf_le_right (fun ℓ' lt => (hag ℓ' lt).inf) d) dom₂
-    exact DecodeAt.sigma d fun a₁ a₂ r => ihcod a₁ a₂ r (cod₂ a₁ a₂ r)
-  | id _ lhs rhs ih =>
-    obtain ⟨_, _, _, _, e, ty₂, -, -, -⟩ := DecodeAt.id_left h₂
-    obtain ⟨rfl, rfl, rfl⟩ := Dinf.id_inj.mp e
-    exact DecodeAt.id (ih ty₂) lhs rhs
-  | top => exact DecodeAt.top
-  | ne => exact DecodeAt.ne
-
-public theorem Decode.meet_eq (hb : BddAbove ({W₁, W₂} : Set World))
-    (hag : ∀ ℓ' < ℓ, World.Agree ℓ' W₁ W₂) (h₁ : ⊨[W₁] t₁ ∼ t₂ ∈[ℓ] τ)
-    (h₂ : ⊨[W₂] t₁ ∼ t₂ ∈[ℓ] τ') : τ = τ' :=
-  Decode.left_eq (Decode.extend inf_le_right (fun ℓ' lt => (hag ℓ' lt).inf) (Decode.meet hb hag h₁ h₂)) h₂
 
 
 end Normalization
