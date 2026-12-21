@@ -39,13 +39,14 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     exact ⟨_, _, by simpa using Decode.univ 0, by simpa using m⟩
   | .star => fun _ _ _ _ _ => ⟨0, TopRel, by simpa using Decode.top, ⟨by simp, by simp⟩⟩
   | .topElim _ hd ht => fun W hW ρ₁ ρ₂ hρ => by
-    obtain ⟨_, R, hR, -, r, -⟩ := (ht.valid hΔ hlow hk hpre W hW).diag hρ
+    obtain ⟨_, R, hR, r₀, r, -⟩ := (ht.valid hΔ hlow hk hpre W hW).diag hρ
     obtain ⟨-, rfl⟩ := DecodeAt.top_left (by simpa using hR : ⊨[W] Dinf.top ∼ Dinf.top ∈[_] R)
     obtain ⟨e₁, e₂⟩ := r
+    obtain ⟨-, e₃⟩ := r₀
     obtain ⟨_, S, hS, s⟩ := hd.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     simp at hS s ⊢
-    rw [e₁, e₂]
-    exact ⟨_, S, hS, s⟩
+    rw [e₁, e₂, e₃]
+    simpa using ⟨_, S, hS, s⟩
   | .topβ _ hd => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, S, hS, s⟩ := hd.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     exact ⟨_, S, hS, by simpa using s⟩
@@ -69,7 +70,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     have iυ := hυ.valid hΔ hlow hk hpre W hW
     obtain ⟨F, d, hF⟩ := Decode.pi_eval (dA.cumul (le_max_left ℓ ℓ'))
       fun a₁ a₂ r =>
-        have ⟨⟨R, e⟩, _, _⟩ := iυ.types (hρ.cons dA r)
+        have ⟨_, ⟨R, e⟩, _⟩ := iυ.types (hρ.cons dA r)
         ⟨R, e.cumul (le_max_right ℓ ℓ')⟩
     refine ⟨_, _, d, fun a₁ a₂ r => ?_⟩
     obtain ⟨_, R, hR, x⟩ := it _ _ (hρ.cons dA r)
@@ -105,7 +106,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     have iυ := hυ.valid hΔ hlow hk hpre W hW
     obtain ⟨F, d, hF⟩ := Decode.sigma_eval (dA.cumul (le_max_left ℓ ℓ'))
       fun a₁ a₂ r =>
-        have ⟨⟨R, e⟩, _, _⟩ := iυ.types (hρ.cons dA r)
+        have ⟨_, ⟨R, e⟩, _⟩ := iυ.types (hρ.cons dA r)
         ⟨R, e.cumul (le_max_right ℓ ℓ')⟩
     obtain ⟨_, A', dA', x, x₁, -⟩ := (ha.valid hΔ hlow hk hpre W hW).diag hρ
     obtain rfl := Decode.left_eq dA dA'
@@ -122,10 +123,10 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, F, -, cod, rfl⟩ :=
       Decode.sigma_inv (by simpa using hR : ⊨[W] Dinf.sigma _ _ ∼ Dinf.sigma _ _ ∈[_] R)
     exact ⟨_, _, by simpa using cod _ _ r₁.1, by simpa using r.2⟩
-  | .fstβ ha _ => fun W hW ρ₁ ρ₂ hρ => by
+  | .fstβ _ ha _ => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, R, hR, x⟩ := ha.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     exact ⟨_, R, hR, by simpa using x⟩
-  | .sndβ _ hb => fun W hW ρ₁ ρ₂ hρ => by
+  | .sndβ _ _ hb => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, R, hR, y⟩ := hb.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     exact ⟨_, R, hR, by simpa using y⟩
   | .pairη hp => fun W hW ρ₁ ρ₂ hρ => by
@@ -171,7 +172,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, Sa, dSa, z⟩ := hd.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     obtain rfl := Decode.left_eq (by simpa using dSa) dS
     obtain rfl := Decode.right_eq dS dS'
-    exact ⟨_, Sa, by simpa using dS', by simpa using z⟩
+    exact ⟨_, Sa, by simpa using dS', by simpa [r.1, r.2.1] using z⟩
   | .jβ _ _ _ hd => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, R, hR, z⟩ := hd.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     exact ⟨_, R, hR, by simpa using z⟩
@@ -232,7 +233,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     have z := D.induction ri tx false true
     rw [Decode.per_eq dT] at z
     have eq : ∀ ρ, ⟦ Δ ∣ e κ [/ ix , (Δ.prefix hk)[c].up κ P e ix arg ] ⟧ᵈ ρ =
-        ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity P e ix (Tm.ctor c κ arg) ⟧ᵈ ρ := fun ρ => by
+        ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity P e ix (Tm.ctor c κ ix arg) ⟧ᵈ ρ := fun ρ => by
       rw [Tm.eval_subst2, Sig.eval_up Δ hk c κ, Sig.eval_elim]
       exact (Sig.recVal_fix Δ hk c e ρ κ _ _).symm
     refine ⟨_, RT, by simpa [Tm.eval_subst2] using dT, ?_⟩

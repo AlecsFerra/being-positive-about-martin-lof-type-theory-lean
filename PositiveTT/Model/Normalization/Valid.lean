@@ -105,7 +105,7 @@ public theorem Decode.strict_pi_inv {Δ : ActionEnv s}
     ∃ A, ∃ F : A →ₚ PER D∞, (⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A) ∧
       (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) ∧
       R = PiRel Dinf.appNe A F := by
-  simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at h
+  simp at h
   exact Decode.pi_inv (Decode.unseq_right (Decode.unseq_right
     (Decode.unseq_left (Decode.unseq_left h))))
 
@@ -114,7 +114,7 @@ public theorem Decode.strict_sigma_inv {Δ : ActionEnv s}
     ∃ A, ∃ F : A →ₚ PER D∞, (⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A) ∧
       (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) ∧
       R = SigmaRel Dinf.fstNe Dinf.sndNe A F := by
-  simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at h
+  simp at h
   exact Decode.sigma_inv (Decode.unseq_right (Decode.unseq_right
     (Decode.unseq_left (Decode.unseq_left h))))
 
@@ -123,8 +123,7 @@ public theorem Decode.strict_pi {Δ : ActionEnv s}
     (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) :
     ⊨[W] ⟦ Δ ∣ Π̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Π̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] PiRel Dinf.appNe A F := by
   have dne := cod _ _ (dom.ne_mem hW)
-  simp only [Tm.eval, ScottContinuousF.mk_lam_apply,
-    Dinf.seq_of_ne_bot dom.left_ne_bot.1, Dinf.seq_of_ne_bot dom.left_ne_bot.2,
+  simp [Dinf.seq_of_ne_bot dom.left_ne_bot.1, Dinf.seq_of_ne_bot dom.left_ne_bot.2,
     Dinf.seq_of_ne_bot dne.left_ne_bot.1, Dinf.seq_of_ne_bot dne.left_ne_bot.2]
   exact DecodeAt.pi dom cod
 
@@ -133,8 +132,7 @@ public theorem Decode.strict_sigma {Δ : ActionEnv s}
     (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) :
     ⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] SigmaRel Dinf.fstNe Dinf.sndNe A F := by
   have dne := cod _ _ (dom.ne_mem hW)
-  simp only [Tm.eval, ScottContinuousF.mk_lam_apply,
-    Dinf.seq_of_ne_bot dom.left_ne_bot.1, Dinf.seq_of_ne_bot dom.left_ne_bot.2,
+  simp [Dinf.seq_of_ne_bot dom.left_ne_bot.1, Dinf.seq_of_ne_bot dom.left_ne_bot.2,
     Dinf.seq_of_ne_bot dne.left_ne_bot.1, Dinf.seq_of_ne_bot dne.left_ne_bot.2]
   exact DecodeAt.sigma dom cod
 

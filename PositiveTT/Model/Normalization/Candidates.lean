@@ -14,17 +14,17 @@ noncomputable section
 public def Shape (R : Tm s m → D n → Prop) : Tm s m → D (n + 1) → Prop
   | .u ℓ, x => Approx.tag x = some (.univ ℓ)
   | .pi _ _, x => Approx.tag x = some .pi
-  | .lam b, x => Approx.tag x = some .lam ∧
+  | .lam _ b, x => Approx.tag x = some .lam ∧
       ∀ a e, R a e → R (b [/ a ]) (Approx.getW .lam ⟨0, by decide⟩ x e)
   | .sigma _ _, x => Approx.tag x = some .sigma
-  | .pair a b, x => Approx.tag x = some .pair ∧
+  | .pair _ a b, x => Approx.tag x = some .pair ∧
       R a (Approx.getV .pair ⟨0, by decide⟩ x) ∧ R b (Approx.getV .pair ⟨1, by decide⟩ x)
   | .id _ _ _, x => Approx.tag x = some .id
-  | .refl, x => Approx.tag x = some .refl
+  | .refl _ _, x => Approx.tag x = some .refl
   | .top, x => Approx.tag x = some .top
   | .star, x => Approx.tag x = some .star
   | .mu c _, x => Approx.tag x = some (.mu c)
-  | .ctor c k u, x => Approx.tag x = some (.inj c k) ∧ R u (Approx.getV (.inj c k) ⟨0, Nat.one_pos⟩ x)
+  | .ctor c k _ u, x => Approx.tag x = some (.inj c k) ∧ R u (Approx.getV (.inj c k) ⟨0, Nat.one_pos⟩ x)
   | _, _ => True
 
 @[expose]
@@ -55,15 +55,15 @@ theorem Shape.imap {R : Tm s m → D n → Prop} {R' : Tm s m → D n' → Prop}
   cases x with
   | bot => cases t <;> simp_all [Shape, Approx.tag]
   | op τ v w =>
-    cases t <;> simp only [Shape, Approx.tag, Approx.imap_op, Option.some.injEq] at h ⊢
+    cases t <;> simp [Shape, Approx.tag] at h ⊢
     case lam b =>
       obtain ⟨rfl, h⟩ := h
       exact ⟨rfl, fun a e hae => by simpa [List.Vector.get_map] using hf _ _ (h a _ (hg a e hae))⟩
-    case pair a b =>
+    case pair υ a b =>
       obtain ⟨rfl, ha, hb⟩ := h
       exact ⟨rfl, by simpa [List.Vector.get_map] using hf _ _ ha,
         by simpa [List.Vector.get_map] using hf _ _ hb⟩
-    case ctor k u =>
+    case ctor k ix u =>
       obtain ⟨rfl, hu⟩ := h
       exact ⟨rfl, by simpa [List.Vector.get_map] using hf _ _ hu⟩
     all_goals exact h
@@ -74,30 +74,30 @@ theorem Shape.of_isLUB {R : Tm s m → D n → Prop}
     (h₀ : Approx.op τ v₀ w₀ ∈ S) (h : ∀ v' w', Approx.op τ v' w' ∈ S → Shape R t (.op τ v' w')) :
     Shape R t (.op τ v w) := by
   have h₀' := h _ _ h₀
-  cases t <;> simp only [Shape, Approx.tag, Option.some.injEq] at h₀' h ⊢
+  cases t <;> simp [Shape, Approx.tag] at h₀' h ⊢
   case lam b =>
     obtain ⟨rfl, -⟩ := h₀'
     refine ⟨by simp, fun a e hae => ?_⟩
-    simp only [Approx.getW, Approx.get'_op] at h ⊢
+    simp [Approx.getW] at h ⊢
     refine hR _ _ _ (Approx.directedOn_proj_w hd _ _ e) (Approx.isLUB_proj_w hd hx _ e) ?_
     rintro _ ⟨v', w', hm, rfl⟩
-    exact (h v' w' hm).2 a e hae
-  case pair a b =>
+    exact h v' w' hm a e hae
+  case pair υ a b =>
     obtain ⟨rfl, -⟩ := h₀'
-    simp only [Approx.getV, Approx.get'_op] at h ⊢
-    refine ⟨by simp, ?_, ?_⟩
+    simp [Approx.getV] at h ⊢
+    refine ⟨?_, ?_⟩
     · refine hR _ _ _ (Approx.directedOn_proj_v hd _ _) (Approx.isLUB_proj_v hx _) ?_
       rintro _ ⟨v', w', hm, rfl⟩
-      exact (h v' w' hm).2.1
+      exact (h v' w' hm).1
     · refine hR _ _ _ (Approx.directedOn_proj_v hd _ _) (Approx.isLUB_proj_v hx _) ?_
       rintro _ ⟨v', w', hm, rfl⟩
-      exact (h v' w' hm).2.2
-  case ctor k u =>
+      exact (h v' w' hm).2
+  case ctor k ix u =>
     obtain ⟨rfl, -⟩ := h₀'
-    simp only [Approx.getV, Approx.get'_op] at h ⊢
-    refine ⟨by simp, hR _ _ _ (Approx.directedOn_proj_v hd _ _) (Approx.isLUB_proj_v hx _) ?_⟩
+    simp [Approx.getV] at h ⊢
+    refine hR _ _ _ (Approx.directedOn_proj_v hd _ _) (Approx.isLUB_proj_v hx _) ?_
     rintro _ ⟨v', w', hm, rfl⟩
-    exact (h v' w' hm).2
+    exact h v' w' hm
   all_goals exact h₀'
 
 theorem CandAt.steps (h : CandAt Δ n t x) (ht : Δ ⊢ t ⟶* t') : CandAt Δ n t' x := by
@@ -202,7 +202,7 @@ public theorem Tm.ne_stuck {Δ : Sig s} : Δ ⊢ (Tm.ne : Tm s n) ↛ :=
 public theorem Cand.ne {Δ : Sig s} : Δ ⊢ (Tm.ne : Tm s n) ⊩ Dinf.ne :=
   Cand.of_stuck Tm.ne_stuck nofun
 
-public theorem Cand.app_lam (hf : Δ ⊢ ƛ b ⊩ F) (ha : Δ ⊢ a ⊩ A) :
+public theorem Cand.app_lam (hf : Δ ⊢ ƛ τ b ⊩ F) (ha : Δ ⊢ a ⊩ A) :
     Δ ⊢ b [/ a ] ⊩ Dinf.appNe F A := by
   by_cases hF : F = ⊥
   · simpa [hF] using Cand.bot
@@ -214,15 +214,15 @@ public theorem Cand.app_lam (hf : Δ ⊢ ƛ b ⊩ F) (ha : Δ ⊢ a ⊩ A) :
   rintro _ ⟨n, rfl⟩
   exact Cand.emb ((sh n).2 a _ (ha n))
 
-public theorem Cand.fst_pair (hp : Δ ⊢ ⸨ a , b ⸩ ⊩ P) : Δ ⊢ a ⊩ Dinf.fstNe P := by
+public theorem Cand.fst_pair (hp : Δ ⊢ ⸨ a , b ⸩[ υ ] ⊩ P) : Δ ⊢ a ⊩ Dinf.fstNe P := by
   by_cases hP : P = ⊥
   · simpa [hP] using Cand.bot
   have sh := hp.shape hP (Steps.refl _)
   have tag : P.tagOf = some .pair := (sh 0).1
-  rw [Dinf.fstNe_apply, Dinf.guard_of_tagOf tag nofun]
+  rw [Dinf.fstNe_apply, Dinf.guardInj_of_tagOf tag nofun nofun]
   exact fun n => (sh n).2.1
 
-public theorem Cand.snd_pair (hp : Δ ⊢ ⸨ a , b ⸩ ⊩ P) : Δ ⊢ b ⊩ Dinf.sndNe P := by
+public theorem Cand.snd_pair (hp : Δ ⊢ ⸨ a , b ⸩[ υ ] ⊩ P) : Δ ⊢ b ⊩ Dinf.sndNe P := by
   by_cases hP : P = ⊥
   · simpa [hP] using Cand.bot
   have sh := hp.shape hP (Steps.refl _)
@@ -230,28 +230,31 @@ public theorem Cand.snd_pair (hp : Δ ⊢ ⸨ a , b ⸩ ⊩ P) : Δ ⊢ b ⊩ Di
   rw [Dinf.sndNe_apply, Dinf.guard_of_tagOf tag nofun]
   exact fun n => (sh n).2.2
 
-public theorem Cand.refl_inv {Δ : Sig s} (hp : Δ ⊢ (refl : Tm s n) ⊩ P) (hP : P ≠ ⊥) :
+public theorem Cand.refl_inv (hp : Δ ⊢ refl τ a ⊩ P) (hP : P ≠ ⊥) :
     P.tagOf = some .refl := by
   exact hp.shape hP (Steps.refl _) 0
 
-public theorem Cand.ctor_inv (ht : Δ ⊢ Tm.ctor c k u ⊩ X) (hX : X ≠ ⊥) :
+public theorem Cand.ctor_inv (ht : Δ ⊢ Tm.ctor c k i u ⊩ X) (hX : X ≠ ⊥) :
     X.tagOf = some (.inj c k) ∧ Δ ⊢ u ⊩ Dinf.projV (.inj c k) ⟨0, Nat.one_pos⟩ X := by
   have sh := ht.shape hX (Steps.refl _)
   exact ⟨(sh 0).1, fun n => (sh n).2⟩
 
-public theorem Cand.lam_of_sn {g : D∞ →ₛ D∞} (hb : SN Δ b)
-    (h : ∀ a d, Δ ⊢ a ⊩ d → Δ ⊢ b [/ a ] ⊩ g d) : Δ ⊢ ƛ b ⊩ Dinf.lam g := by
-  refine Cand.intro (SN.lam hb) fun t' ht' n => ?_
-  obtain ⟨b', rfl, hbb⟩ := Steps.lam_inv ht'
+public theorem Cand.lam_of_sn {g : D∞ →ₛ D∞} (hτ : SN Δ τ) (hb : SN Δ b)
+    (h : ∀ a d, Δ ⊢ a ⊩ d → Δ ⊢ b [/ a ] ⊩ g d) : Δ ⊢ ƛ τ b ⊩ Dinf.lam g := by
+  refine Cand.intro (SN.lam hτ hb) fun t' ht' n => ?_
+  obtain ⟨_, b', rfl, -, hbb⟩ := Steps.lam_inv ht'
   refine ⟨rfl, fun a e hae => ?_⟩
   rw [Dinf.lam_getW]
   exact ((h a _ (Cand.emb hae)).steps (Steps.subst hbb _)) n
 
-public theorem Cand.lam {g : D∞ →ₛ D∞} (h : ∀ a d, Δ ⊢ a ⊩ d → Δ ⊢ b [/ a ] ⊩ g d) :
-    Δ ⊢ ƛ b ⊩ g Dinf.ne ⨾ Dinf.lam g := by
+public theorem Cand.lam {g : D∞ →ₛ D∞} (hτ : Δ ⊢ τ ⊩ A)
+    (h : ∀ a d, Δ ⊢ a ⊩ d → Δ ⊢ b [/ a ] ⊩ g d) : Δ ⊢ ƛ τ b ⊩ A ⨾ g Dinf.ne ⨾ Dinf.lam g := by
+  by_cases hA : A = ⊥
+  · simpa [hA] using Cand.bot
   by_cases hg : g Dinf.ne = ⊥
   · simpa [hg] using Cand.bot
-  exact (Cand.lam_of_sn (SN.of_subst ((h _ _ Cand.ne).sn hg)) h).seq _
+  rw [Dinf.seq_of_ne_bot hA]
+  exact (Cand.lam_of_sn (hτ.sn hA) (SN.of_subst ((h _ _ Cand.ne).sn hg)) h).seq _
 
 public theorem Cand.pi {F : D∞ →ₛ D∞} (hτ : Δ ⊢ τ ⊩ A)
     (hυ : ∀ a d, Δ ⊢ a ⊩ d → Δ ⊢ υ [/ a ] ⊩ F d) : Δ ⊢ Π̶ τ υ ⊩ A ⨾ F Dinf.ne ⨾ Dinf.pi A F := by
@@ -276,15 +279,19 @@ public theorem Cand.sigma {F : D∞ →ₛ D∞} (hτ : Δ ⊢ τ ⊩ A)
   obtain ⟨_, _, rfl, -, -⟩ := Steps.sigma_inv ht'
   rfl
 
-public theorem Cand.pair (ha : Δ ⊢ a ⊩ p) (hb : Δ ⊢ b ⊩ q) :
-    Δ ⊢ ⸨ a , b ⸩ ⊩ p ⨾ q ⨾ Dinf.pair p q := by
+public theorem Cand.pair {F : D∞ →ₛ D∞} (hυ : ∀ a d, Δ ⊢ a ⊩ d → Δ ⊢ υ [/ a ] ⊩ F d)
+    (ha : Δ ⊢ a ⊩ p) (hb : Δ ⊢ b ⊩ q) :
+    Δ ⊢ ⸨ a , b ⸩[ υ ] ⊩ F Dinf.ne ⨾ p ⨾ q ⨾ Dinf.pair p q := by
+  by_cases hF : F Dinf.ne = ⊥
+  · simpa [hF] using Cand.bot
   by_cases hp : p = ⊥
   · simpa [hp] using Cand.bot
   by_cases hq : q = ⊥
   · simpa [hq] using Cand.bot
-  rw [Dinf.seq_of_ne_bot hp, Dinf.seq_of_ne_bot hq]
-  refine Cand.intro (SN.pair (ha.sn hp) (hb.sn hq)) fun t' ht' n => ?_
-  obtain ⟨a', b', rfl, h₁, h₂⟩ := Steps.pair_inv ht'
+  rw [Dinf.seq_of_ne_bot hF, Dinf.seq_of_ne_bot hp, Dinf.seq_of_ne_bot hq]
+  refine Cand.intro (SN.pair (SN.of_subst ((hυ _ _ Cand.ne).sn hF)) (ha.sn hp) (hb.sn hq))
+    fun t' ht' n => ?_
+  obtain ⟨-, a', b', rfl, -, h₁, h₂⟩ := Steps.pair_inv ht'
   refine ⟨rfl, ?_, ?_⟩
   · rw [(Dinf.pair_getV p q n).1]
     exact (ha.steps h₁) n
@@ -312,12 +319,15 @@ public theorem Cand.mu (ha : Δ ⊢ a ⊩ x) : Δ ⊢ μ c a ⊩ x ⨾ Dinf.mu c
   obtain ⟨_, rfl, -⟩ := Steps.mu_inv ht'
   rfl
 
-public theorem Cand.ctor (hu : Δ ⊢ u ⊩ v) : Δ ⊢ Tm.ctor c k u ⊩ v ⨾ Dinf.inj c k v := by
+public theorem Cand.ctor (hi : Δ ⊢ i ⊩ x) (hu : Δ ⊢ u ⊩ v) :
+    Δ ⊢ Tm.ctor c k i u ⊩ x ⨾ v ⨾ Dinf.inj c k v := by
+  by_cases hx : x = ⊥
+  · simpa [hx] using Cand.bot
   by_cases hv : v = ⊥
   · simpa [hv] using Cand.bot
-  rw [Dinf.seq_of_ne_bot hv]
-  refine Cand.intro (SN.ctor (hu.sn hv)) fun t' ht' n => ?_
-  obtain ⟨u', rfl, h⟩ := Steps.ctor_inv ht'
+  rw [Dinf.seq_of_ne_bot hx, Dinf.seq_of_ne_bot hv]
+  refine Cand.intro (SN.ctor (hi.sn hx) (hu.sn hv)) fun t' ht' n => ?_
+  obtain ⟨-, u', rfl, -, h⟩ := Steps.ctor_inv ht'
   exact ⟨rfl, by rw [Dinf.inj_getV]; exact (hu.steps h) n⟩
 
 theorem Cand.const (hs : Δ ⊢ t ↛) (h : ∀ n, Shape (CandAt Δ n) t (d.approx (n + 1))) :
@@ -333,8 +343,16 @@ public theorem Cand.top {Δ : Sig s} : Δ ⊢ (⊤̶ : Tm s n) ⊩ Dinf.top :=
 public theorem Cand.star {Δ : Sig s} : Δ ⊢ (⋆ : Tm s n) ⊩ Dinf.star :=
   Cand.const (fun _ h => nomatch h) fun _ => rfl
 
-public theorem Cand.refl {Δ : Sig s} : Δ ⊢ (refl : Tm s n) ⊩ Dinf.refl :=
-  Cand.const (fun _ h => nomatch h) fun _ => rfl
+public theorem Cand.refl (hτ : Δ ⊢ τ ⊩ T) (ha : Δ ⊢ a ⊩ x) :
+    Δ ⊢ refl τ a ⊩ T ⨾ x ⨾ Dinf.refl := by
+  by_cases hT : T = ⊥
+  · simpa [hT] using Cand.bot
+  by_cases hx : x = ⊥
+  · simpa [hx] using Cand.bot
+  rw [Dinf.seq_of_ne_bot hT, Dinf.seq_of_ne_bot hx]
+  refine Cand.intro (SN.idRefl (hτ.sn hT) (ha.sn hx)) fun t' ht' n => ?_
+  obtain ⟨_, _, rfl, -⟩ := Steps.idRefl_inv ht'
+  rfl
 
 public theorem Cand.app (hf : Δ ⊢ f ⊩ F) (ha : Δ ⊢ a ⊩ A) :
     Δ ⊢ Tm.app f a ⊩ A ⨾ Dinf.appNe F A := by
@@ -359,7 +377,7 @@ public theorem Cand.fst (hp : Δ ⊢ p ⊩ P) : Δ ⊢ pr₁ p ⊩ Dinf.fstNe P 
   | intro p _ ih =>
     refine Cand.expand nofun fun t' hs => ?_
     cases hs with
-    | fstPair a b => exact Cand.fst_pair hp
+    | fstPair => exact Cand.fst_pair hp
     | fst h => exact ih _ h (hp.steps h.steps)
 
 public theorem Cand.snd (hp : Δ ⊢ p ⊩ P) : Δ ⊢ pr₂ p ⊩ Dinf.sndNe P := by
@@ -369,7 +387,7 @@ public theorem Cand.snd (hp : Δ ⊢ p ⊩ P) : Δ ⊢ pr₂ p ⊩ Dinf.sndNe P 
   | intro p _ ih =>
     refine Cand.expand nofun fun t' hs => ?_
     cases hs with
-    | sndPair a b => exact Cand.snd_pair hp
+    | sndPair => exact Cand.snd_pair hp
     | snd h => exact ih _ h (hp.steps h.steps)
 
 public theorem Cand.j (hC : SN Δ C) (hd : Δ ⊢ d ⊩ x) (hp : Δ ⊢ p ⊩ P) :
@@ -386,7 +404,7 @@ public theorem Cand.j (hC : SN Δ C) (hd : Δ ⊢ d ⊩ x) (hp : Δ ⊢ p ⊩ P)
     intro d p _ _ ihd ihp hd hp
     refine Cand.expand nofun fun t' hs => ?_
     cases hs with
-    | jRefl C d =>
+    | jRefl =>
       rw [show Dinf.whenRefl P x = x by simp [Dinf.whenRefl, Cand.refl_inv hp hP],
         Dinf.seq_of_ne_bot hx]
       exact hd

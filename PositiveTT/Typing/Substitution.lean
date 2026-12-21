@@ -74,14 +74,16 @@ theorem DefEq.subst_of_lift {Δ : Sig s}
       exact .pair (DefEq.subst_of_lift hvar hlift hτ hσ)
         (DefEq.subst_of_lift hvar hlift hυ (hlift hσ rfl))
         (DefEq.subst_of_lift hvar hlift ha hσ) hb'
-  | .fstβ ha hb => by
+  | .fstβ hυ ha hb => by
       have hb' := DefEq.subst_of_lift hvar hlift hb hσ
       simp at hb'
-      exact .fstβ (DefEq.subst_of_lift hvar hlift ha hσ) hb'
-  | .sndβ ha hb => by
+      exact .fstβ (DefEq.subst_of_lift hvar hlift hυ (hlift hσ rfl))
+        (DefEq.subst_of_lift hvar hlift ha hσ) hb'
+  | .sndβ hυ ha hb => by
       have hb' := DefEq.subst_of_lift hvar hlift hb hσ
       simp at hb' ⊢
-      exact .sndβ (DefEq.subst_of_lift hvar hlift ha hσ) hb'
+      exact .sndβ (DefEq.subst_of_lift hvar hlift hυ (hlift hσ rfl))
+        (DefEq.subst_of_lift hvar hlift ha hσ) hb'
   | .fst hp => .fst (DefEq.subst_of_lift hvar hlift hp hσ)
   | .snd hp => by
       simpa using DefEq.snd (DefEq.subst_of_lift hvar hlift hp hσ)
@@ -194,3 +196,12 @@ public theorem Subst.WellTyped.double (hj : Δ ∣ Γ ⊢ j ∶ τ) (hu : Δ ∣
 public theorem DefEq.subst2 (heq : Δ ∣ Γ ∷ τ ∷ υ ⊢ t₁ ≡ t₂ ∶ ω) (ha : Δ ∣ Γ ⊢ a ∶ τ)
     (hb : Δ ∣ Γ ⊢ b ∶ υ [/ a ]) : Δ ∣ Γ ⊢ t₁ [/ a , b ] ≡ t₂ [/ a , b ] ∶ ω [/ a , b ] :=
   DefEq.subst heq (Subst.WellTyped.double ha hb)
+
+public theorem DefEq.ctx_conv (h : Δ ∣ Γ ∷ τ' ⊢ t₁ ≡ t₂ ∶ υ) (hτ : Δ ∣ Γ ⊢ τ ≡ τ' ∶ 𝓤 ℓ) :
+    Δ ∣ Γ ∷ τ ⊢ t₁ ≡ t₂ ∶ υ := by
+  have hσ : Subst.WellTyped Δ Subst.id (Γ ∷ τ') (Γ ∷ τ) := by
+    intro x _ hlook
+    rcases hlook.inv rfl with ⟨rfl, rfl⟩ | ⟨j, τ'', rfl, rfl, hj⟩
+    · simpa [Tm.subst_id] using DefEq.conv (DefEq.var LookupCtx.here) (DefEq.weaken hτ)
+    · simpa [Tm.subst_id] using DefEq.var (LookupCtx.there hj)
+  simpa [Tm.subst_id] using DefEq.subst h hσ

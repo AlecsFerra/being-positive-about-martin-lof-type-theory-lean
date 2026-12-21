@@ -1,5 +1,6 @@
 module
 
+public import PositiveTT.Tactic.TcAttr
 public import PositiveTT.Syntax.Syntax
 import Mathlib.Basic.Logic.Basic
 
@@ -102,15 +103,15 @@ public theorem Ren.lift_comp (r₁ : Ren n m) (r₂ : Ren m k) : r₁.lift.comp 
     (r₁.comp r₂).lift :=
   funext fun i => by induction i using Fin.cases <;> rfl
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.rename_rename (t : Tm s n) (r₁ : Ren n m) (r₂ : Ren m k) :
     (t.rename r₁).rename r₂ = t.rename (r₁.comp r₂) := by
   induction t generalizing m k <;> simp_all [Ren.lift_comp]
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.weaken_var (i : Fin n) : ⇡ (# i : Tm s n) = # i.succ := rfl
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.weaken_rename (t : Tm s n) (r : Ren n m) : (⇡ t).rename r.lift = ⇡
     (t.rename r) := by
   simp [Tm.weaken]
@@ -129,7 +130,7 @@ theorem Ren.eq_elim0 (r : Ren 0 n) : r = Ren.elim0 := funext fun i => i.elim0
 theorem Subst.eq_nil (σ : Subst 0 n s) : σ = Subst.nil := funext fun i => i.elim0
 
 @[simp]
-theorem Tm.subst_closed (t : Tm s 0) (σ : Subst 0 n s) : t.subst σ = t.rename Ren.elim0 := by
+public theorem Tm.subst_closed (t : Tm s 0) (σ : Subst 0 n s) : t.subst σ = t.rename Ren.elim0 := by
   rw [Tm.rename_eq_subst, Subst.eq_nil σ, Subst.eq_nil (Subst.ren _)]
 
 theorem Subst.ren_comp_lift (r : Ren n m) (σ : Subst m k s) :
@@ -162,7 +163,7 @@ theorem Subst.comp_ren_succ (θ : Subst m n s) : θ.comp (Subst.ren Ren.succ) = 
   funext i
   simp [Tm.weaken, Tm.rename_eq_subst]
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.weaken_subst (t : Tm s n) (σ : Subst n m s) : (⇡ t).subst σ.lift = ⇡
     (t.subst σ) := by
   rw [Tm.weaken, Tm.rename_subst, Tm.weaken, Tm.subst_rename, Subst.comp_ren_succ]
@@ -183,7 +184,7 @@ theorem Subst.id_lift : Subst.lift (Subst.id : Subst n n s) = Subst.id := by
   funext i
   induction i using Fin.cases <;> rfl
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.subst_id (t : Tm s n) : t.subst Subst.id = t := by
   induction t <;> simp_all
 
@@ -229,21 +230,26 @@ public theorem Subst.pair_comp (X j : Tm s n) (θ : Subst n m s) :
   | 0 => rfl
   | 1 => rfl
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.weaken_subst_extend (t : Tm s n) (σ : Subst n m s) (u : Tm s m) :
     (⇡ t).subst (σ.extend u) = t.subst σ := by
   rw [Tm.weaken, Tm.rename_subst]
   rfl
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.weaken_subst_single (t u : Tm s n) : (⇡ t).subst (Subst.single u) = t := by
   rw [Subst.single, Tm.weaken_subst_extend, Tm.subst_id]
 
-@[simp]
+@[simp, tc_subst]
+public theorem Tm.weaken_subst_double (t : Tm s (n + 1)) (j u : Tm s n) :
+    (⇡ t).subst (Subst.double j u) = t.subst (Subst.single j) :=
+  Tm.weaken_subst_extend t (Subst.single j) u
+
+@[simp, tc_subst]
 public theorem Tm.weaken_subst1 (t v : Tm s n) : ⇡ t [/ v] = t :=
   Tm.weaken_subst_single t v
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.subst1_subst (t : Tm s (n + 1)) (u : Tm s n) (θ : Subst n m s) :
     (t [/ u]).subst θ = t.subst θ.lift [/ u.subst θ] := by
   simp [Tm.subst1, Subst.single, Subst.lift]
@@ -254,7 +260,7 @@ public theorem Subst.single_zero (u : Tm s n) : Subst.single u 0 = u := rfl
 @[simp]
 public theorem Subst.single_succ (u : Tm s n) (i : Fin n) : Subst.single u i.succ = # i := rfl
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.subst2_subst (t : Tm s (n + 2)) (j u : Tm s n) (σ : Subst n m s) :
     (t [/ j , u ]).subst σ = (t.subst σ.lift.lift) [/ j.subst σ , u.subst σ ] := by
   simp [Tm.subst2, Subst.lift]
@@ -279,12 +285,12 @@ public theorem Tm.weakenUnder2_subst (t : Tm s (n + 2)) (σ : Subst n m s) :
 @[simp]
 public theorem Subst.lift_lift_two (σ : Subst (n + 1) m s) : σ.lift.lift 2 = ⇡ ⇡ (σ 0) := rfl
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.embed_rename (h : s ≤ s') (t : Tm s n) (r : Ren n m) :
     (t.rename r).embed h = (t.embed h).rename r := by
   induction t generalizing m <;> simp_all
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.embed_weaken (h : s ≤ s') (t : Tm s n) : (⇡ t).embed h = ⇡ (t.embed h) := by
   simp [Tm.weaken]
 
@@ -305,13 +311,13 @@ public theorem Subst.embed_lift (h : s ≤ s') (σ : Subst n m s) :
     σ.lift.embed h = (σ.embed h).lift := by
   simp [Subst.lift]
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.embed_subst (h : s ≤ s') (t : Tm s n) (σ : Subst n m s) :
     (t.subst σ).embed h = (t.embed h).subst (σ.embed h) := by
   induction t generalizing m <;> simp_all
 
 
-@[simp]
+@[simp, tc_subst]
 public theorem Tm.embed_rfl (t : Tm s n) : t.embed le_rfl = t := by
   induction t <;> simp_all
 
@@ -338,8 +344,9 @@ public theorem Tm.subst_lift_subst2 (t : Tm s (n + 2)) (σ : Subst n m s) (x y :
     | zero => simp [Subst.comp, Subst.double]
     | succ i => simp [Subst.comp, Subst.double]
 
+@[simp]
 public theorem Tm.weakenUnder2_subst_double (t : Tm s (n + 2)) (x y : Tm s n) :
-    t.weakenUnder2.subst (Subst.double x y).lift.lift = t := by
+    t.weakenUnder2.subst ((Subst.id.extend x).extend y).lift.lift = t := by
   rw [Tm.weakenUnder2, Tm.rename_subst]
   refine (congrArg (fun σ => t.subst σ) (funext fun i => ?_)).trans (Tm.subst_id t)
   induction i using Fin.cases with
@@ -356,5 +363,4 @@ public theorem Tm.recursor_body (c : Fin s) (P : Tm s (n + 2)) (e : Fin a → Tm
       = Tm.elim c a P e x y := by
   rw [Tm.subst1, Tm.subst_subst, Subst.lift_comp_single,
     show (Subst.single x).extend y = Subst.double x y from rfl, Tm.subst]
-  simp only [Tm.weakenUnder2_subst_double]
-  rfl
+  simp

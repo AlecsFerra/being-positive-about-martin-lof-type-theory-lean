@@ -133,11 +133,11 @@ public theorem Sig.recompute_admissible (Δ : Sig s) (k : Nat) (hlev : Δ.Levels
     have h : ¬ (n < s ∧ n < k) := by omega
     simp [Sig.recompute, h, hN n (le_of_max_le_left hn)]
   · by_cases h : c < s ∧ c < k
-    · simp only [Sig.recompute, h, and_self, dite_true, Option.some.injEq] at he
+    · simp [Sig.recompute, h] at he
       rw [Sig.recEntry] at he
       cases he
       exact Sig.fix_good Δ _ _
-    · simp only [Sig.recompute, h, dite_false] at he
+    · simp [Sig.recompute, h] at he
       exact hgood c l A F he
 
 theorem Sig.recEntry_eq {Δ : Sig s} (hW : Δ.Admissible k W) (hc : c.val < k)

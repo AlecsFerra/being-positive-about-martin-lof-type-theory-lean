@@ -31,7 +31,7 @@ public def A : Tm 1 n := μ 0 ⋆
 
 -- §3.1: intro : Φ(A) → A
 @[expose]
-public def intro (z : Tm 1 n) : Tm 1 n := Tm.ctor 0 0 z
+public def intro (z : Tm 1 n) : Tm 1 n := Tm.ctor 0 0 ⋆ z
 
 @[expose]
 public def PowA : Tm 1 n := Π̶ A (𝓤 0)
@@ -40,27 +40,27 @@ public def PowA : Tm 1 n := Π̶ A (𝓤 0)
 public def ΦA : Tm 1 n := Π̶ PowA (𝓤 0)
 
 @[expose]
-public def AFam : Tm 1 n := ƛ (μ 0 # 0) ⋆
+public def AFam : Tm 1 n := (ƛ ⊤̶ (μ 0 # 0)) ⋆
 
 @[expose]
 public def ATotal : Tm 1 n := Δ[0].total ΦA ⋆
 
 @[expose]
-public def precompFst (y : Tm 1 n) : Tm 1 n := ƛ (⇡ y (pr₁ # 0))
+public def precompFst (y : Tm 1 n) : Tm 1 n := ƛ ATotal (⇡ y (pr₁ # 0))
 
 @[expose]
 public def matchMethod : Fin 1 → Tm 1 (n + 2)
-  | 0 => ƛ (# 1 (precompFst # 0))
+  | 0 => ƛ PowA (# 1 (precompFst # 0))
 
 -- §3.1: match = rec(λz.Φ(π₁)(z))
 @[expose]
 public def match' : Tm 1 n := Δ[0].recursor ΦA matchMethod ⋆
 
 @[expose]
-public def pairMatch (c : Tm 1 n) : Tm 1 n := ⸨ c , match' c ⸩
+public def pairMatch (c : Tm 1 n) : Tm 1 n := ⸨ c , match' c ⸩[ ΦA ]
 
 @[expose]
-public def precompPairMatch (k : Tm 1 n) : Tm 1 n := ƛ (⇡ k (pairMatch # 0))
+public def precompPairMatch (k : Tm 1 n) : Tm 1 n := ƛ A (⇡ k (pairMatch # 0))
 
 term_lemmas A : A in 1
 term_lemmas powA : PowA in 1
@@ -73,25 +73,24 @@ term_lemmas «match» : match' in 1
 term_lemmas pairMatch : pairMatch c in 1
 term_lemmas precompPairMatch : precompPairMatch k in 1
 
+@[tc_lemma]
 public theorem intro_typed (hz : Δ ∣ Γ ⊢ z ∶ ΦA) : Δ ∣ Γ ⊢ intro z ∶ A
   := by tc
 
-theorem point_typed : Δ ∣ Γ ⊢ (intro (ƛ ⊤̶)) ∶ A := by tc
+@[tc_lemma]
+theorem point_typed : Δ ∣ Γ ⊢ intro (ƛ PowA ⊤̶) ∶ A := by tc
 
+@[tc_lemma]
 public theorem match_typed : Δ ∣ Γ ⊢ match' ∶ Π̶ A ΦA := by
-  apply TC.recursor
   tc
 
 -- §3.1: match(intro(z)) = z
+@[tc_lemma]
 public theorem match_intro (hz : Δ ∣ Γ ⊢ z ∶ ΦA) : Δ ∣ Γ ⊢ match' (intro z) ≡ z ∶ ΦA := by
-  apply TC.iota
-  case h =>
-    tc
-    apply TC.lamβ (τ := Π̶ ATotal (𝓤 0))
-    tc [match_typed]
   tc
 
 -- §3.1: intro is an intensional injection
+@[tc_lemma]
 public theorem intro_inj (hz : Δ ∣ Γ ⊢ z ∶ ΦA) (hz' : Δ ∣ Γ ⊢ z' ∶ ΦA)
     (h : Δ ∣ Γ ⊢ intro z ≡ intro z' ∶ A) : Δ ∣ Γ ⊢ z ≡ z' ∶ ΦA :=
   (match_intro hz).symm.trans ((DefEq.app match_typed h).trans (match_intro hz'))

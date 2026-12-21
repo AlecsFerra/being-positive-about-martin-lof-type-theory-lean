@@ -57,7 +57,7 @@ public theorem Step.subst {t t' : Tm s n} (h : Δ ⊢ t ⟶ t') (σ : Subst n m 
   induction h generalizing m
   all_goals try constructor <;> simp_all
   case appLam =>
-    simpa [Tm.subst1_subst] using Step.appLam _ _
+    simpa [Tm.subst1_subst] using Step.appLam _ _ _
   case elimCtor k P e j u =>
     simpa using Step.elimCtor _ _ _ _ _
   case elimMethod κ _ ih =>
@@ -94,7 +94,7 @@ public theorem Steps.subst_pointwise {Δ : Sig s} (t : Tm s n) :
     induction i using Fin.cases with
     | zero => exact Steps.refl _
     | succ i => simpa [Subst.lift_succ, Tm.weaken] using (h i).rename Ren.succ
-  induction t <;> intro m σ σ' h <;> simp only [Tm.subst, Steps.refl]
+  induction t <;> intro m σ σ' h <;> simp [Tm.subst, Steps.refl]
   all_goals try
     apply Steps.congr₃ <;> intros <;> solve_by_elim [lift]
   all_goals try
@@ -291,13 +291,14 @@ macro_rules
             SN $Δ $t := SN.of₃ $stepInv $(hyp x) $(hyp y) $(hyp z))
     | _ => Lean.Macro.throwUnsupported
 
-intro_inversion lam [b] ƛ b
+intro_inversion lam [τ, b] ƛ τ b
 intro_inversion pi [τ, υ] Π̶ τ υ
 intro_inversion sigma [τ, υ] Σ̶ τ υ
-intro_inversion pair [a, b] ⸨ a , b ⸩
+intro_inversion pair [υ, a, b] ⸨ a , b ⸩[ υ ]
 intro_inversion mu [a] μ c a
-intro_inversion ctor [a] Tm.ctor c k a
+intro_inversion ctor [i, a] Tm.ctor c k i a
 intro_inversion id [τ, a, b] Id τ a b
+intro_inversion idRefl [τ, a] refl τ a
 
 public theorem Steps.eq_of_stuck (ht : Δ ⊢ t ↛) (h : Δ ⊢ t ⟶* u) :
     u = t := by

@@ -26,11 +26,18 @@ public theorem Sig.eval_body (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     Subst.eval_extend, Subst.eval_extend, hnil]
   exact Tm.eval_embed (Nat.le_of_lt c.isLt) (fun _ => rfl) _ _
 
+public theorem Sig.eval_family (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (ρ : ValEnv n) :
+    ⟦ Δ ∣ ((Δ.prefix hk)[c].family : Tm k n) ⟧ᵈ ρ
+      = Sig.indexVal Δ (Fin.castLE hk c) ⨾ Dinf.strictFam c := by
+  rw [Decl.eval_family, Sig.eval_indexTy]
+  rfl
+
 public theorem Sig.eval_argTy (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
-    (j : Fin (Δ.prefix hk)[c].arity) (ix : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ (Δ.prefix hk)[c].body j [/ ƛ (μ c # 0) , ix ] ⟧ᵈ ρ
+    (j : Fin (Δ.prefix hk)[c].arity) (ix : Tm k n) (ρ : ValEnv n)
+    (hI : Sig.indexVal Δ (Fin.castLE hk c) ≠ ⊥) :
+    ⟦ Δ ∣ (Δ.prefix hk)[c].body j [/ (Δ.prefix hk)[c].family , ix ] ⟧ᵈ ρ
       = Sig.bodyVal Δ (Fin.castLE hk c) j (Dinf.strictFam c) (⟦ Δ ∣ ix ⟧ᵈ ρ) := by
-  rw [Sig.eval_body, Tm.eval_fam]
+  rw [Sig.eval_body, Sig.eval_family, Dinf.seq_of_ne_bot hI]
 
 public theorem Sig.eval_argTotal (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (P : Tm k (n + 2)) (ρ : ValEnv n) (d : D∞) :
@@ -42,7 +49,8 @@ public theorem Sig.eval_argTotal (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 public theorem Sig.eval_methodTy_ctor (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (P : Tm k (n + 2)) (ρ : ValEnv n) (d v : D∞) :
     ⟦ Δ ∣ (Δ.prefix hk)[c].methodTy j P ⟧ᵈ (ρ ∷ d ∷ v)
-      = ⟦ Δ ∣ P ⟧ᵈ (ρ ∷ d ∷ ⟦ Δ ∣ Tm.ctor c j ((Δ.prefix hk)[c].down j # 1 # 0) ⟧ᵈ (ρ ∷ d ∷ v)) := by
+      = ⟦ Δ ∣ P ⟧ᵈ (ρ ∷ d ∷ ⟦ Δ ∣ Tm.ctor c j (# 1) ((Δ.prefix hk)[c].down j P.weakenUnder2 # 1 # 0) ⟧ᵈ
+          (ρ ∷ d ∷ v)) := by
   rw [Decl.methodTy, Tm.eval_subst2, Tm.eval_weakenUnder2]
   simp
 
@@ -150,11 +158,11 @@ theorem Tm.decode_mono (A : Tm s' m) (hbdd : BddAbove ({W₁, W₂} : Set World)
     refine ⟨fun hp => ?_, fun hn => ?_⟩
     · rcases Tm.app_varPolar (.inl hp) with ⟨rfl, habs, -⟩ | habs
       · have e := Tm.eval_varAbsent (Δ := Δ) a habs ag₁
-        simp only [Tm.eval, ScottContinuousF.mk_lam_apply, hρ₁] at h₁
-        simp only [Tm.eval, ScottContinuousF.mk_lam_apply, hσ₁, ← e] at h₂
+        simp [hρ₁] at h₁
+        simp [hσ₁, ← e] at h₂
         have h₁' := Decode.unseq_left h₁
         have h₂' := Decode.unseq_left h₂
-        simp only [Dinf.strictFam, Dinf.appNe_lam, ScottContinuousF.mk_lam_apply] at h₁' h₂'
+        simp [Dinf.strictFam, Dinf.appNe_lam] at h₁' h₂'
         obtain ⟨_, _, _, _, entry₁, -, -, -, -, rfl⟩ := DecodeAt.mu_left (Decode.unseq_left h₁')
         obtain ⟨_, _, _, _, entry₂, -, -, -, -, rfl⟩ := DecodeAt.mu_left (Decode.unseq_left h₂')
         cases hX.symm.trans entry₁
@@ -167,7 +175,7 @@ theorem Tm.decode_mono (A : Tm s' m) (hbdd : BddAbove ({W₁, W₂} : Set World)
       · obtain rfl := Tm.decode_absent _ habs hbdd hag ag₁ ag₂ h₁ h₂
         exact fun _ _ r => r
   | pi τ υ ihτ ihυ =>
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at h₁ h₂
+    simp at h₁ h₂
     obtain ⟨A₁, F₁, dom₁, cod₁, rfl⟩ :=
       Decode.pi_inv (Decode.unseq_right (Decode.unseq_right
         (Decode.unseq_left (Decode.unseq_left h₁))))
@@ -189,7 +197,7 @@ theorem Tm.decode_mono (A : Tm s' m) (hbdd : BddAbove ({W₁, W₂} : Set World)
       have r₂ := iτ.1 pτ d d' r₁
       exact (iυ d d' r₁ r₂).2 nυ _ _ (r d d' r₂)
   | sigma τ υ ihτ ihυ =>
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at h₁ h₂
+    simp at h₁ h₂
     obtain ⟨A₁, F₁, dom₁, cod₁, rfl⟩ :=
       Decode.sigma_inv (Decode.unseq_right (Decode.unseq_right
         (Decode.unseq_left (Decode.unseq_left h₁))))
@@ -211,15 +219,15 @@ theorem Tm.decode_mono (A : Tm s' m) (hbdd : BddAbove ({W₁, W₂} : Set World)
       have r₁ := iτ.2 nτ _ _ r₂
       exact ⟨r₁, (iυ _ _ r₁ r₂).2 nυ _ _ r⟩
   | lam =>
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at h₁
-    exact (Decode.not_lam (Decode.unseq_left h₁)).elim
+    simp at h₁
+    exact (Decode.not_lam (Decode.unseq_left (Decode.unseq_left h₁))).elim
   | pair =>
-    simp only [Tm.eval, ScottContinuousF.mk_lam_apply] at h₁
-    exact (Decode.not_pair (Decode.unseq_left (Decode.unseq_left h₁))).elim
-  | top | star | «refl» | u =>
+    simp at h₁
+    exact (Decode.not_pair (Decode.unseq_left (Decode.unseq_left (Decode.unseq_left h₁)))).elim
+  | top | star | u =>
     obtain rfl := Tm.decode_absent _ (by simp [Tm.VarAbsent]) hbdd hag ag₁ ag₂ h₁ h₂
     exact ⟨fun _ _ _ r => r, fun _ _ _ r => r⟩
-  | fst | snd | id | j | topElim | mu | ctor | elim =>
+  | fst | snd | id | «refl» | j | topElim | mu | ctor | elim =>
     refine ⟨fun hp => ?_, fun hn => ?_⟩
     · obtain rfl := Tm.decode_absent _ (Tm.varAbsent_of_rigid rfl (.inl hp)) hbdd hag ag₁ ag₂ h₁ h₂
       exact fun _ _ r => r
@@ -326,22 +334,37 @@ public noncomputable def Sig.recVal (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (P :
   Dinf.elimFix _ ((Δ : ActionEnv k) c (Δ.prefix hk)[c].arity) ⟦ Δ ∣ P ⟧ᵈ (fun j => ⟦ Δ ∣ e j ⟧ᵈ) ρ
 
 @[expose]
+public noncomputable def Sig.motiveFn (Δ : Sig s) (P : Tm k (n + 2)) (ρ : ValEnv n) :
+    D∞ →ₛ D∞ →ₛ D∞ :=
+  ƛₛ i x ↦ ⟦ Δ ∣ P ⟧ᵈ (ρ ∷ i ∷ x)
+
+@[expose]
+public noncomputable def Sig.motiveCall (Δ : Sig s) (c : Fin s) (P : Tm k (n + 2)) (ρ : ValEnv n) :
+    D∞ →ₛ D∞ →ₛ D∞ :=
+  Dinf.callNe (Dinf.motiveVal c (Sig.indexVal Δ c) (Sig.motiveFn Δ P ρ))
+
+@[expose]
 public noncomputable def Sig.recFn (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (P : Tm k (n + 2))
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n) : D∞ →ₛ D∞ →ₛ D∞ :=
-  Dinf.callNe (Dinf.elimFun (Sig.methodsVal Δ hk c P e ρ) (Sig.recVal Δ hk c P e ρ))
+  Dinf.callNe (Sig.indexVal Δ (Fin.castLE hk c) ⨾
+    Dinf.elimFun (Sig.methodsVal Δ hk c P e ρ) (Sig.recVal Δ hk c P e ρ))
 
 public theorem Sig.recFn_apply (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n) (d x : D∞) :
-    Sig.recFn Δ hk c P e ρ d x = Sig.methodsVal Δ hk c P e ρ ⨾ d ⨾ x ⨾ Sig.recVal Δ hk c P e ρ d x :=
-  Dinf.callNe_elimFun ..
+    Sig.recFn Δ hk c P e ρ d x = Sig.indexVal Δ (Fin.castLE hk c) ⨾ Sig.methodsVal Δ hk c P e ρ ⨾
+      d ⨾ x ⨾ Sig.recVal Δ hk c P e ρ d x := by
+  rw [Sig.recFn, Dinf.callNe_seq, Dinf.callNe_elimFun]
 
 public theorem Sig.recVal_fix (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n)
     (j : Fin (Δ.prefix hk)[c].arity) {c' : Nat} (d v : D∞) :
     Sig.recVal Δ hk c P e ρ d (Dinf.inj c' j v) = ⟦ Δ ∣ e j ⟧ᵈ (ρ ∷ d ∷
-      ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺ (∅ ∷ Dinf.strictFam c ∷ d) (Sig.recFn Δ hk c P e ρ) v) := by
+      ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺ (Sig.motiveCall Δ (Fin.castLE hk c) P ρ)
+        (∅ ∷ (Sig.indexVal Δ (Fin.castLE hk c) ⨾ Dinf.strictFam c) ∷ d)
+        (∅ ∷ Dinf.totalVal c (Sig.indexVal Δ (Fin.castLE hk c)) (Sig.motiveFn Δ P ρ) ∷ d)
+        (Sig.recFn Δ hk c P e ρ) v) := by
   rw [Sig.recVal, Dinf.elimFix_eq, Dinf.dispatchNe_inj]
-  simp only [ScottContinuousF.mk_lam_apply, Sig.actions_sem]
+  simp [Sig.actions_sem]
   rfl
 
 public theorem Sig.recVal_ne (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
@@ -356,48 +379,71 @@ public theorem Sig.eval_elim (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
   rfl
 
 theorem Sig.body_embed_map (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix hk)[c].arity)
-    (θ : Subst 2 n k) (r u : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ ((Δ.prefix hk)[c].body j : Tm k 2).map 1 θ r u ⟧ᵈ ρ
-      = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺ (θ.eval Δ ρ)
-          (Dinf.callNe (⟦ Δ ∣ r ⟧ᵈ ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ) ∧
-      ⟦ Δ ∣ ((Δ.prefix hk)[c].body j : Tm k 2).comap 1 θ r u ⟧ᵈ ρ
-      = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (θ.eval Δ ρ)
-          (Dinf.callNe (⟦ Δ ∣ r ⟧ᵈ ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
-  rw [Sig.decl_body_zero, (Tm.eval_map _ _ _ _).1, (Tm.eval_map _ _ _ _).2]
-  exact Tm.mapDen_embed (Nat.le_of_lt c.isLt)
-    (fun _ => rfl) ..
+    (θ θ' : Subst 2 n k) (C r u : Tm k n) (ρ : ValEnv n) :
+    ⟦ Δ ∣ ((Δ.prefix hk)[c].body j : Tm k 2).map 1 θ θ' C r u ⟧ᵈ ρ
+      = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺ (Dinf.callNe (⟦ Δ ∣ C ⟧ᵈ ρ)) (θ.eval Δ ρ)
+          (θ'.eval Δ ρ) (Dinf.callNe (⟦ Δ ∣ r ⟧ᵈ ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ) ∧
+      ⟦ Δ ∣ ((Δ.prefix hk)[c].body j : Tm k 2).comap 1 θ θ' C r u ⟧ᵈ ρ
+      = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (Dinf.callNe (⟦ Δ ∣ C ⟧ᵈ ρ)) (θ.eval Δ ρ)
+          (θ'.eval Δ ρ) (Dinf.callNe (⟦ Δ ∣ r ⟧ᵈ ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
+  rw [Sig.decl_body_zero, (Tm.eval_map _ _ _ _ _ _).1, (Tm.eval_map _ _ _ _ _ _).2]
+  exact Tm.mapDen_embed (Nat.le_of_lt c.isLt) (fun _ => rfl) ..
 
-theorem Sig.eval_pair_fam (Δ : Sig s) (c : Fin k) (ix : Tm k n) (ρ : ValEnv n) :
-    (Subst.pair (ƛ (μ c # 0)) ix).eval Δ ρ = ∅ ∷ Dinf.strictFam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ :=
+theorem Sig.eval_pair (Δ : Sig s) (X ix : Tm k n) (ρ : ValEnv n) :
+    (Subst.pair X ix).eval Δ ρ = ∅ ∷ ⟦ Δ ∣ X ⟧ᵈ ρ ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ :=
   Env.ext fun x => by
     match x with
     | 0 => rfl
-    | 1 => simp [Subst.pair, Dinf.strictFam]
+    | 1 => rfl
+
+public theorem Sig.eval_total (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (P : Tm k (n + 2)) (ρ : ValEnv n) :
+    ⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ ρ
+      = Dinf.totalVal c (Sig.indexVal Δ (Fin.castLE hk c)) (Sig.motiveFn Δ P ρ) := by
+  rw [Decl.eval_total, Sig.eval_indexTy]
+  rfl
+
+public theorem Sig.eval_motive (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (P : Tm k (n + 2))
+    (ρ : ValEnv n) :
+    Dinf.callNe (⟦ Δ ∣ (Δ.prefix hk)[c].motive P ⟧ᵈ ρ) = Sig.motiveCall Δ (Fin.castLE hk c) P ρ := by
+  rw [Decl.eval_motive, Sig.eval_indexTy]
+  rfl
 
 public theorem Sig.eval_up (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2))
     (ix u : Tm k n) (ρ : ValEnv n) :
     ⟦ Δ ∣ (Δ.prefix hk)[c].up j P e ix u ⟧ᵈ ρ = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁺
-      (∅ ∷ Dinf.strictFam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ) (Sig.recFn Δ hk c P e ρ) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
-  rw [Decl.up, Sig.decl_code, (Sig.body_embed_map ..).1, Sig.eval_pair_fam,
-    Decl.eval_recursor]
+      (Sig.motiveCall Δ (Fin.castLE hk c) P ρ)
+      (∅ ∷ (Sig.indexVal Δ (Fin.castLE hk c) ⨾ Dinf.strictFam c) ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ)
+      (∅ ∷ Dinf.totalVal c (Sig.indexVal Δ (Fin.castLE hk c)) (Sig.motiveFn Δ P ρ) ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ)
+      (Sig.recFn Δ hk c P e ρ) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
+  rw [Decl.up, (Sig.body_embed_map ..).1, Sig.eval_pair, Sig.eval_pair, Sig.eval_family,
+    Sig.eval_total, Sig.eval_motive, Decl.eval_recursor, Sig.eval_indexTy]
   rfl
 
 public theorem Sig.eval_down (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (ix u : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ (Δ.prefix hk)[c].down j ix u ⟧ᵈ ρ = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻
-      (∅ ∷ Dinf.strictFam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ) (Dinf.callNe Dinf.star) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
-  rw [Decl.down, Sig.decl_code, (Sig.body_embed_map ..).2, Sig.eval_pair_fam]
+    ⟦ Δ ∣ (Δ.prefix hk)[c].down j P ix u ⟧ᵈ ρ = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻
+      (Sig.motiveCall Δ (Fin.castLE hk c) P ρ)
+      (∅ ∷ (Sig.indexVal Δ (Fin.castLE hk c) ⨾ Dinf.strictFam c) ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ)
+      (∅ ∷ Dinf.totalVal c (Sig.indexVal Δ (Fin.castLE hk c)) (Sig.motiveFn Δ P ρ) ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ)
+      (Dinf.callNe Dinf.star) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
+  rw [Decl.down, (Sig.body_embed_map ..).2, Sig.eval_pair, Sig.eval_pair, Sig.eval_family,
+    Sig.eval_total, Sig.eval_motive]
   rfl
 
 public theorem Sig.eval_methodTy (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (j : Fin (Δ.prefix hk)[c].arity) (P : Tm k (n + 2)) (ρ : ValEnv n) (d v : D∞) :
-    ⟦ Δ ∣ (Δ.prefix hk)[c].methodTy j P ⟧ᵈ (ρ ∷ d ∷ v) = ⟦ Δ ∣ P ⟧ᵈ (ρ ∷ d ∷
-      (⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ d) (Dinf.callNe Dinf.star) v ⨾
-        Dinf.inj c j (⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (∅ ∷ Dinf.strictFam c ∷ d)
+    ⟦ Δ ∣ (Δ.prefix hk)[c].methodTy j P ⟧ᵈ (ρ ∷ d ∷ v) = ⟦ Δ ∣ P ⟧ᵈ (ρ ∷ d ∷ (d ⨾
+      ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻ (Sig.motiveCall Δ (Fin.castLE hk c) P ρ)
+          (∅ ∷ (Sig.indexVal Δ (Fin.castLE hk c) ⨾ Dinf.strictFam c) ∷ d)
+          (∅ ∷ Dinf.totalVal c (Sig.indexVal Δ (Fin.castLE hk c)) (Sig.motiveFn Δ P ρ) ∷ d)
+          (Dinf.callNe Dinf.star) v ⨾
+        Dinf.inj c j (⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ 1 ⟧⁻
+          (Sig.motiveCall Δ (Fin.castLE hk c) P ρ) (∅ ∷ (Sig.indexVal Δ (Fin.castLE hk c) ⨾ Dinf.strictFam c) ∷ d)
+          (∅ ∷ Dinf.totalVal c (Sig.indexVal Δ (Fin.castLE hk c)) (Sig.motiveFn Δ P ρ) ∷ d)
           (Dinf.callNe Dinf.star) v))) := by
   rw [Sig.eval_methodTy_ctor]
   simp [Sig.eval_down]
-
+  congr 4 <;> simp [Sig.motiveCall, Sig.motiveFn, Tm.eval_weakenUnder2]
 
 end Normalization

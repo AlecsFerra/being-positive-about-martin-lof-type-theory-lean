@@ -243,10 +243,10 @@ theorem Tm.decode_graph (A : Tm s' m) (hX : V a = some ⟨l, I, X⟩)
       · simpa using iυ.2 nυ _ _ r.2
   | lam => exact (Decode.not_lam hS).elim
   | pair => exact (Decode.not_pair hS).elim
-  | top | star | «refl» | u =>
+  | top | star | u =>
     obtain rfl := Decode.absent_eq _ (by simp [Tm.VarAbsent]) ag hS hC
     refine ⟨fun _ _ _ r => ?_, fun _ _ _ r => ?_⟩ <;> simpa using r
-  | fst | snd | id | j | topElim | mu | ctor | elim =>
+  | fst | snd | id | «refl» | j | topElim | mu | ctor | elim =>
     refine ⟨fun hp => ?_, fun hn => ?_⟩
     · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_rigid rfl (.inl hp)) ag hS hC
       intro _ _ r
@@ -470,10 +470,10 @@ theorem Tm.decode_norm (A : Tm s' m) (hX : V a = some ⟨l, I, X⟩)
       · simpa using iυ.2 nυ _ _ r₂
   | lam => exact (Decode.not_lam hS).elim
   | pair => exact (Decode.not_pair hS).elim
-  | top | star | «refl» | u =>
+  | top | star | u =>
     obtain rfl := Decode.absent_eq _ (by simp [Tm.VarAbsent]) ag₁ hS hC
     refine ⟨fun _ _ _ r => ?_, fun _ _ _ r => ?_⟩ <;> simpa using r
-  | fst | snd | id | j | topElim | mu | ctor | elim =>
+  | fst | snd | id | «refl» | j | topElim | mu | ctor | elim =>
     refine ⟨fun hp => ?_, fun hn => ?_⟩
     · obtain rfl := Decode.absent_eq _ (Tm.varAbsent_of_rigid rfl (.inl hp)) ag₁ hS hC
       intro _ _ r
@@ -574,10 +574,10 @@ theorem Tm.decode_transfer (A : Tm s' m) (hA : A.VarPolar i) (hle : M ≤ W)
       (by simpa using cod₁ a a' r) (by simpa using cod₂ a a' r)
   | lam => exact (Decode.not_lam h₁).elim
   | pair => exact (Decode.not_pair h₁).elim
-  | top | star | «refl» | u =>
+  | top | star | u =>
     exact Tm.decode_absent_extend _ (by simp [Tm.VarAbsent]) hbdd hag₁₂ hM hle hag hkK
       e₁.agree e₂.agree f₁.agree f₂.agree h₁ h₂
-  | fst | snd | id | j | topElim | mu | ctor | elim =>
+  | fst | snd | id | «refl» | j | topElim | mu | ctor | elim =>
     exact Tm.decode_absent_extend _ (Tm.varAbsent_of_rigid rfl hA) hbdd hag₁₂ hM hle hag hkK
       e₁.agree e₂.agree f₁.agree f₂.agree h₁ h₂
 
@@ -866,7 +866,7 @@ public noncomputable def Sig.etaFam (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (hW 
   Sig.recFam (Δ.fix (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) W none
     (fun _ i _ => Dinf.mu c i)
     (fun a i v => a.elim v fun b => Δ.recVal hk c
-      (fun κ => Tm.ctor c κ ((Δ.prefix hk)[c].down κ # 1 # 0)) (ρ b) i v)
+      (fun κ => Tm.ctor c κ (# 1) ((Δ.prefix hk)[c].down κ (μ c # 1) # 1 # 0)) (ρ b) i v)
     fun _ _ _ _ _ _ r _ => ⟨_, _, Decode.mu (hW.fixed (Fin.castLE hk c) c.isLt) le_rfl r⟩
 
 public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)

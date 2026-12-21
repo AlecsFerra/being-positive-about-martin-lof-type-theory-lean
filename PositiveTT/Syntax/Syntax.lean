@@ -4,16 +4,16 @@ public inductive Tm (s : Nat) : Nat → Type where
 | var : Fin n → Tm s n
 -- Pi
 | pi  : Tm s n → Tm s (n + 1) → Tm s n
-| lam : Tm s (n + 1) → Tm s n
+| lam : Tm s n → Tm s (n + 1) → Tm s n
 | app : Tm s n → Tm s n → Tm s n
 -- Sigma
 | sigma : Tm s n → Tm s (n + 1) → Tm s n
-| pair  : Tm s n → Tm s n → Tm s n
+| pair  : Tm s (n + 1) → Tm s n → Tm s n → Tm s n
 | fst   : Tm s n → Tm s n
 | snd   : Tm s n → Tm s n
 -- Identity
 | id   : Tm s n → Tm s n → Tm s n → Tm s n
-| refl : Tm s n
+| refl : Tm s n → Tm s n → Tm s n
 | j    : Tm s (n + 2) → Tm s n → Tm s n → Tm s n
 -- Unit
 | top  : Tm s n
@@ -23,7 +23,7 @@ public inductive Tm (s : Nat) : Nat → Type where
 | u  : Nat → Tm s n
 -- Inductive types
 | mu   : Fin s → Tm s n → Tm s n
-| ctor : Fin s → Nat → Tm s n → Tm s n
+| ctor : Fin s → Nat → Tm s n → Tm s n → Tm s n
 | elim : Fin s → (k : Nat) → Tm s (n + 2) → (Fin k → Tm s (n + 2)) → Tm s n → Tm s n → Tm s n
 
 prefix:max "#" => Tm.var
@@ -40,7 +40,7 @@ public meta def Tm.unexpandApp : Lean.PrettyPrinter.Unexpander
   | _ => throw ()
 
 notation "Σ̶" => Tm.sigma
-notation "⸨" a " , " b "⸩" => Tm.pair a b
+notation "⸨" a " , " b "⸩[" υ "]" => Tm.pair υ a b
 notation "pr₁" => Tm.fst
 notation "pr₂" => Tm.snd
 
@@ -77,19 +77,19 @@ public def Tm.rename (r : Ren n m) : Tm s n → Tm s m
 | .star      => .star
 | .var i     => .var (r i)
 | .pi τ υ    => .pi (τ.rename r) (υ.rename r.lift)
-| .lam t     => .lam (t.rename r.lift)
+| .lam τ t   => .lam (τ.rename r) (t.rename r.lift)
 | .app t₁ t₂ => .app (t₁.rename r) (t₂.rename r)
 | .sigma τ υ => .sigma (τ.rename r) (υ.rename r.lift)
-| .pair a b  => .pair (a.rename r) (b.rename r)
+| .pair υ a b => .pair (υ.rename r.lift) (a.rename r) (b.rename r)
 | .fst p     => .fst (p.rename r)
 | .snd p     => .snd (p.rename r)
 | .topElim C d t => .topElim (C.rename r.lift) (d.rename r) (t.rename r)
 | .id τ a b  => .id (τ.rename r) (a.rename r) (b.rename r)
-| .refl      => .refl
+| .refl τ a  => .refl (τ.rename r) (a.rename r)
 | .j C d p   => .j (C.rename r.lift.lift) (d.rename r) (p.rename r)
 | .u ℓ       => .u ℓ
 | .mu c a    => .mu c (a.rename r)
-| .ctor c k t => .ctor c k (t.rename r)
+| .ctor c k ix t => .ctor c k (ix.rename r) (t.rename r)
 | .elim c k P e ix t => .elim c k (P.rename r.lift.lift) (fun i => (e i).rename r.lift.lift)
     (ix.rename r) (t.rename r)
 
@@ -124,19 +124,19 @@ public def Tm.subst (σ : Subst n m s) : Tm s n → Tm s m
 | .star      => .star
 | .var i     => σ i
 | .pi τ υ    => .pi (τ.subst σ) (υ.subst σ.lift)
-| .lam t     => .lam (t.subst σ.lift)
+| .lam τ t   => .lam (τ.subst σ) (t.subst σ.lift)
 | .app t₁ t₂ => .app (t₁.subst σ) (t₂.subst σ)
 | .sigma τ υ => .sigma (τ.subst σ) (υ.subst σ.lift)
-| .pair a b  => .pair (a.subst σ) (b.subst σ)
+| .pair υ a b => .pair (υ.subst σ.lift) (a.subst σ) (b.subst σ)
 | .fst p     => .fst (p.subst σ)
 | .snd p     => .snd (p.subst σ)
 | .topElim C d t => .topElim (C.subst σ.lift) (d.subst σ) (t.subst σ)
 | .id τ a b  => .id (τ.subst σ) (a.subst σ) (b.subst σ)
-| .refl      => .refl
+| .refl τ a  => .refl (τ.subst σ) (a.subst σ)
 | .j C d p   => .j (C.subst σ.lift.lift) (d.subst σ) (p.subst σ)
 | .u ℓ       => .u ℓ
 | .mu c a    => .mu c (a.subst σ)
-| .ctor c k t => .ctor c k (t.subst σ)
+| .ctor c k ix t => .ctor c k (ix.subst σ) (t.subst σ)
 | .elim c k P e ix t => .elim c k (P.subst σ.lift.lift) (fun i => (e i).subst σ.lift.lift)
     (ix.subst σ) (t.subst σ)
 
@@ -149,19 +149,19 @@ public def Tm.embed (h : s ≤ s') : Tm s n → Tm s' n
 | .star      => .star
 | .var i     => .var i
 | .pi τ υ    => .pi (τ.embed h) (υ.embed h)
-| .lam t     => .lam (t.embed h)
+| .lam τ t   => .lam (τ.embed h) (t.embed h)
 | .app t₁ t₂ => .app (t₁.embed h) (t₂.embed h)
 | .sigma τ υ => .sigma (τ.embed h) (υ.embed h)
-| .pair a b  => .pair (a.embed h) (b.embed h)
+| .pair υ a b => .pair (υ.embed h) (a.embed h) (b.embed h)
 | .fst p     => .fst (p.embed h)
 | .snd p     => .snd (p.embed h)
 | .topElim C d t => .topElim (C.embed h) (d.embed h) (t.embed h)
 | .id τ a b  => .id (τ.embed h) (a.embed h) (b.embed h)
-| .refl      => .refl
+| .refl τ a  => .refl (τ.embed h) (a.embed h)
 | .j C d p   => .j (C.embed h) (d.embed h) (p.embed h)
 | .u ℓ       => .u ℓ
 | .mu c a    => .mu (Fin.castLE h c) (a.embed h)
-| .ctor c k t => .ctor (Fin.castLE h c) k (t.embed h)
+| .ctor c k ix t => .ctor (Fin.castLE h c) k (ix.embed h) (t.embed h)
 | .elim c k P e ix t => .elim (Fin.castLE h c) k (P.embed h) (fun i => (e i).embed h)
     (ix.embed h) (t.embed h)
 

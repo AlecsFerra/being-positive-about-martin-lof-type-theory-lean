@@ -16,22 +16,26 @@ set_option hygiene false
 notation:40 Δ:41 "⊢" t:41 "⟶" u:41 => Step Δ t u
 
 public inductive Step (Δ : Sig s) : Tm s n → Tm s n → Prop where
-  | appLam (b : Tm s (n + 1)) (a : Tm s n) : Δ ⊢ Tm.app (ƛ b) a ⟶ b [/ a ]
-  | fstPair (a b : Tm s n) : Δ ⊢ pr₁ ⸨ a , b ⸩ ⟶ a
-  | sndPair (a b : Tm s n) : Δ ⊢ pr₂ ⸨ a , b ⸩ ⟶ b
-  | jRefl (C : Tm s (n + 2)) (d : Tm s n) : Δ ⊢ J C d refl ⟶ d
+  | appLam (τ : Tm s n) (b : Tm s (n + 1)) (a : Tm s n) : Δ ⊢ Tm.app (ƛ τ b) a ⟶ b [/ a ]
+  | fstPair (υ : Tm s (n + 1)) (a b : Tm s n) : Δ ⊢ pr₁ ⸨ a , b ⸩[ υ ] ⟶ a
+  | sndPair (υ : Tm s (n + 1)) (a b : Tm s n) : Δ ⊢ pr₂ ⸨ a , b ⸩[ υ ] ⟶ b
+  | jRefl (C : Tm s (n + 2)) (d τ a : Tm s n) : Δ ⊢ J C d (refl τ a) ⟶ d
   | topElimStar (C : Tm s (n + 1)) (d : Tm s n) : Δ ⊢ Tm.topElim C d ⋆ ⟶ d
   | elimCtor (k : Fin a) (P : Tm s (n + 2)) (e : Fin a → Tm s (n + 2)) (j u : Tm s n) :
-      Δ ⊢ Tm.elim c a P e j (Tm.ctor c₂ k u) ⟶ e k [/ j , Δ.elimArg c a k P e j u ]
+      Δ ⊢ Tm.elim c a P e j (Tm.ctor c₂ k i u) ⟶ e k [/ j , Δ.elimArg c a k P e j u ]
   | piDom : Δ ⊢ τ ⟶ τ' → Δ ⊢ Π̶ τ υ ⟶ Π̶ τ' υ
   | piCod : Δ ⊢ υ ⟶ υ' → Δ ⊢ Π̶ τ υ ⟶ Π̶ τ υ'
-  | lamBody : Δ ⊢ b ⟶ b' → Δ ⊢ ƛ b ⟶ ƛ b'
+  | lamDom : Δ ⊢ τ ⟶ τ' → Δ ⊢ ƛ τ b ⟶ ƛ τ' b
+  | lamBody : Δ ⊢ b ⟶ b' → Δ ⊢ ƛ τ b ⟶ ƛ τ b'
   | appFun : Δ ⊢ f ⟶ f' → Δ ⊢ Tm.app f a ⟶ Tm.app f' a
   | appArg : Δ ⊢ a ⟶ a' → Δ ⊢ Tm.app f a ⟶ Tm.app f a'
   | sigmaDom : Δ ⊢ τ ⟶ τ' → Δ ⊢ Σ̶ τ υ ⟶ Σ̶ τ' υ
   | sigmaCod : Δ ⊢ υ ⟶ υ' → Δ ⊢ Σ̶ τ υ ⟶ Σ̶ τ υ'
-  | pairFst : Δ ⊢ a ⟶ a' → Δ ⊢ ⸨ a , b ⸩ ⟶ ⸨ a' , b ⸩
-  | pairSnd : Δ ⊢ b ⟶ b' → Δ ⊢ ⸨ a , b ⸩ ⟶ ⸨ a , b' ⸩
+  | pairCod : Δ ⊢ υ ⟶ υ' → Δ ⊢ ⸨ a , b ⸩[ υ ] ⟶ ⸨ a , b ⸩[ υ' ]
+  | pairFst : Δ ⊢ a ⟶ a' → Δ ⊢ ⸨ a , b ⸩[ υ ] ⟶ ⸨ a' , b ⸩[ υ ]
+  | pairSnd : Δ ⊢ b ⟶ b' → Δ ⊢ ⸨ a , b ⸩[ υ ] ⟶ ⸨ a , b' ⸩[ υ ]
+  | reflType : Δ ⊢ τ ⟶ τ' → Δ ⊢ refl τ a ⟶ refl τ' a
+  | reflPoint : Δ ⊢ a ⟶ a' → Δ ⊢ refl τ a ⟶ refl τ a'
   | fst : Δ ⊢ p ⟶ p' → Δ ⊢ pr₁ p ⟶ pr₁ p'
   | snd : Δ ⊢ p ⟶ p' → Δ ⊢ pr₂ p ⟶ pr₂ p'
   | idType : Δ ⊢ τ ⟶ τ' → Δ ⊢ Id τ a b ⟶ Id τ' a b
@@ -44,7 +48,8 @@ public inductive Step (Δ : Sig s) : Tm s n → Tm s n → Prop where
   | topElimBase : Δ ⊢ d ⟶ d' → Δ ⊢ Tm.topElim C d t ⟶ Tm.topElim C d' t
   | topElimTarget : Δ ⊢ t ⟶ t' → Δ ⊢ Tm.topElim C d t ⟶ Tm.topElim C d t'
   | mu : Δ ⊢ a ⟶ a' → Δ ⊢ μ c a ⟶ μ c a'
-  | ctor : Δ ⊢ u ⟶ u' → Δ ⊢ Tm.ctor c k u ⟶ Tm.ctor c k u'
+  | ctorIndex : Δ ⊢ i ⟶ i' → Δ ⊢ Tm.ctor c k i u ⟶ Tm.ctor c k i' u
+  | ctor : Δ ⊢ u ⟶ u' → Δ ⊢ Tm.ctor c k i u ⟶ Tm.ctor c k i u'
   | elimMotive : Δ ⊢ P ⟶ P' → Δ ⊢ Tm.elim c a P e j t ⟶ Tm.elim c a P' e j t
   | elimMethod (κ : Fin a) : Δ ⊢ e κ ⟶ u →
       Δ ⊢ Tm.elim c a P e j t ⟶ Tm.elim c a P (Function.update e κ u) j t
@@ -73,12 +78,12 @@ public def FamilyStep (Δ : Sig s) (e' e : Fin a → Tm s n) : Prop :=
 public inductive Tm.IsIntro : Tm s n → Prop where
   | univ (ℓ : Nat) : Tm.IsIntro (𝓤 ℓ)
   | pi (τ : Tm s n) (υ : Tm s (n + 1)) : Tm.IsIntro (Π̶ τ υ)
-  | lam (b : Tm s (n + 1)) : Tm.IsIntro (ƛ b)
+  | lam (τ : Tm s n) (b : Tm s (n + 1)) : Tm.IsIntro (ƛ τ b)
   | sigma (τ : Tm s n) (υ : Tm s (n + 1)) : Tm.IsIntro (Σ̶ τ υ)
-  | pair (a b : Tm s n) : Tm.IsIntro ⸨ a , b ⸩
+  | pair (υ : Tm s (n + 1)) (a b : Tm s n) : Tm.IsIntro ⸨ a , b ⸩[ υ ]
   | id (τ a b : Tm s n) : Tm.IsIntro (Id τ a b)
-  | refl : Tm.IsIntro (refl : Tm s n)
+  | refl (τ a : Tm s n) : Tm.IsIntro (refl τ a)
   | top : Tm.IsIntro (⊤̶ : Tm s n)
   | star : Tm.IsIntro (⋆ : Tm s n)
   | mu (c : Fin s) (a : Tm s n) : Tm.IsIntro (μ c a)
-  | ctor (c : Fin s) (k : Nat) (u : Tm s n) : Tm.IsIntro (Tm.ctor c k u)
+  | ctor (c : Fin s) (k : Nat) (i u : Tm s n) : Tm.IsIntro (Tm.ctor c k i u)

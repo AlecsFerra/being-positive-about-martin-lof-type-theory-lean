@@ -64,19 +64,19 @@ public def Tm.eval (Δ : DescEnv s) : Tm s n → ValEnv n →ₛ D∞
   | 𝓤 ℓ => ƛₛ _ ↦ Dinf.univ ℓ
   | Π̶ τ υ => ƛₛ ρ ↦ Dinf.pi (⟦ Δ ∣ τ ⟧ᵈ ρ) (ƛₛ d ↦ ⟦ Δ ∣ υ ⟧ᵈ (ρ ∷ d))
   | Σ̶ τ υ => ƛₛ ρ ↦ Dinf.sigma (⟦ Δ ∣ τ ⟧ᵈ ρ) (ƛₛ d ↦ ⟦ Δ ∣ υ ⟧ᵈ (ρ ∷ d))
-  | ƛ t => ƛₛ ρ ↦ Dinf.lam (ƛₛ d ↦ ⟦ Δ ∣ t ⟧ᵈ (ρ ∷ d))
-  | ⸨ a , b ⸩ => ƛₛ ρ ↦ Dinf.pair (⟦ Δ ∣ a ⟧ᵈ ρ) (⟦ Δ ∣ b ⟧ᵈ ρ)
+  | ƛ _ t => ƛₛ ρ ↦ Dinf.lam (ƛₛ d ↦ ⟦ Δ ∣ t ⟧ᵈ (ρ ∷ d))
+  | ⸨ a , b ⸩[ _ ] => ƛₛ ρ ↦ Dinf.pair (⟦ Δ ∣ a ⟧ᵈ ρ) (⟦ Δ ∣ b ⟧ᵈ ρ)
   | Id τ a b => ƛₛ ρ ↦ Dinf.id (⟦ Δ ∣ τ ⟧ᵈ ρ) (⟦ Δ ∣ a ⟧ᵈ ρ) (⟦ Δ ∣ b ⟧ᵈ ρ)
   | ⊤̶ => ƛₛ _ ↦ Dinf.top
   | ⋆ => ƛₛ _ ↦ Dinf.star
-  | Tm.topElim _ d _ => ƛₛ ρ ↦ ⟦ Δ ∣ d ⟧ᵈ ρ
-  | refl => ƛₛ _ ↦ Dinf.refl
-  | J _ d _ => ƛₛ ρ ↦ ⟦ Δ ∣ d ⟧ᵈ ρ
+  | Tm.topElim _ d t => ƛₛ ρ ↦ Dinf.whenStar (⟦ Δ ∣ t ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ)
+  | refl _ _ => ƛₛ _ ↦ Dinf.refl
+  | J _ d p => ƛₛ ρ ↦ Dinf.whenRefl (⟦ Δ ∣ p ⟧ᵈ ρ) (⟦ Δ ∣ d ⟧ᵈ ρ)
   | pr₁ p => ƛₛ ρ ↦ Dinf.fst (⟦ Δ ∣ p ⟧ᵈ ρ)
   | pr₂ p => ƛₛ ρ ↦ Dinf.snd (⟦ Δ ∣ p ⟧ᵈ ρ)
   | .app t₁ t₂ => ƛₛ ρ ↦ Dinf.app (⟦ Δ ∣ t₁ ⟧ᵈ ρ) (⟦ Δ ∣ t₂ ⟧ᵈ ρ)
   | μ c a => ƛₛ ρ ↦ Dinf.mu c (⟦ Δ ∣ a ⟧ᵈ ρ)
-  | .ctor c k t => ƛₛ ρ ↦ Dinf.inj c k (⟦ Δ ∣ t ⟧ᵈ ρ)
+  | .ctor c k _ t => ƛₛ ρ ↦ Dinf.inj c k (⟦ Δ ∣ t ⟧ᵈ ρ)
   | .elim c a _ e ix t => ƛₛ ρ ↦
     Dinf.recursor a (Δ c a) (fun k => ⟦ Δ ∣ e k ⟧ᵈ) ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ)
 
@@ -247,33 +247,38 @@ public theorem Tm.eval_varAbsent (t : Tm s n) (h : t.VarAbsent i)
     obtain ⟨hτ, hυ⟩ := Tm.varPolarity_sigma_le.mp h
     exact ⟨ihτ hτ hρ, funext fun d => ihυ hυ (hρ.cons d)⟩
   case lam ihu =>
-    rw [Tm.eval_bind_congr fun d => ihu (Tm.varPolarity_lam_le.mp h) (hρ.cons d)]
+    rw [Tm.eval_bind_congr fun d =>
+      ihu ((Tm.varPolarity_lam_le (by decide)).mp h).2 (hρ.cons d)]
   case app ihf iha =>
     rcases (Tm.varPolarity_app_le (by decide)).mp h with ⟨-, -, hp⟩ | ⟨hf, ha⟩
     · exact absurd hp (by decide)
     · rw [ihf hf hρ, iha ha hρ]
   case pair iha ihb =>
-    obtain ⟨ha, hb⟩ := Tm.varPolarity_pair_le.mp h
+    obtain ⟨-, ha, hb⟩ := (Tm.varPolarity_pair_le (by decide)).mp h
     rw [iha ha hρ, ihb hb hρ]
   case fst ihp => rw [ihp ((Tm.varPolarity_fst_le (by decide)).mp h) hρ]
   case snd ihp => rw [ihp ((Tm.varPolarity_snd_le (by decide)).mp h) hρ]
   case id ihτ iha ihb =>
     obtain ⟨hτ, ha, hb⟩ := (Tm.varPolarity_id_le (by decide)).mp h
     exact ⟨ihτ hτ hρ, iha ha hρ, ihb hb hρ⟩
-  case j _ ihd _ => exact ihd ((Tm.varPolarity_j_le (by decide)).mp h).2.1 hρ
-  case topElim _ ihd _ => exact ihd ((Tm.varPolarity_topElim_le (by decide)).mp h).2.1 hρ
+  case j _ ihd ihp =>
+    obtain ⟨-, hd, hp⟩ := (Tm.varPolarity_j_le (by decide)).mp h
+    rw [ihd hd hρ, ihp hp hρ]
+  case topElim _ ihd iht =>
+    obtain ⟨-, hd, ht⟩ := (Tm.varPolarity_topElim_le (by decide)).mp h
+    rw [ihd hd hρ, iht ht hρ]
   case mu iha => rw [iha ((Polarity.rigid_le_iff (by decide)).mp h) hρ]
-  case ctor iht => rw [iht ((Tm.varPolarity_ctor_le (by decide)).mp h) hρ]
+  case ctor iht => rw [iht ((Tm.varPolarity_ctor_le (by decide)).mp h).2 hρ]
   case elim _ ihe ihj iht =>
     obtain ⟨-, he, hj, ht⟩ := (Tm.varPolarity_elim_le (by decide)).mp h
     rw [iht ht hρ, ihj hj hρ]
     exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => f _ _)
       (Dinf.recursor_congr fun c k v => ihe c (he c) ((hρ.cons k).cons v))
 
-public theorem Tm.eval_map (τ : Tm s m) (i : Fin m) (θ : Subst m n s) (r : Tm s n) :
-    (∀ u ρ, ⟦ Δ ∣ τ.map i θ r u ⟧ᵈ ρ
+public theorem Tm.eval_map (τ : Tm s m) (i : Fin m) (θ θ' : Subst m n s) (C r : Tm s n) :
+    (∀ u ρ, ⟦ Δ ∣ τ.map i θ θ' C r u ⟧ᵈ ρ
         = ⟦ Δ ∣ τ ∣ i ⟧⁺ (θ.eval Δ ρ) (Dinf.call (⟦ Δ ∣ r ⟧ᵈ ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ)) ∧
-      ∀ u ρ, ⟦ Δ ∣ τ.comap i θ r u ⟧ᵈ ρ
+      ∀ u ρ, ⟦ Δ ∣ τ.comap i θ θ' C r u ⟧ᵈ ρ
         = ⟦ Δ ∣ τ ∣ i ⟧⁻ (θ.eval Δ ρ) (Dinf.call (⟦ Δ ∣ r ⟧ᵈ ρ)) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
   induction τ generalizing n with
   | app f a =>
@@ -284,10 +289,10 @@ public theorem Tm.eval_map (τ : Tm s m) (i : Fin m) (θ : Subst m n s) (r : Tm 
     | _ => exact ⟨fun u ρ => by simp, fun u ρ => by simp⟩
   | pi τ υ ihτ ihυ =>
     refine ⟨fun u ρ => ?_, fun u ρ => ?_⟩ <;>
-      simp [(ihτ _ _ _).1, (ihτ _ _ _).2, (ihυ _ _ _).1, (ihυ _ _ _).2]
+      simp [(ihτ _ _ _ _ _).1, (ihτ _ _ _ _ _).2, (ihυ _ _ _ _ _).1, (ihυ _ _ _ _ _).2]
   | sigma τ υ ihτ ihυ =>
     refine ⟨fun u ρ => ?_, fun u ρ => ?_⟩ <;>
-      simp [(ihτ _ _ _).1, (ihτ _ _ _).2, (ihυ _ _ _).1, (ihυ _ _ _).2]
+      simp [(ihτ _ _ _ _ _).1, (ihτ _ _ _ _ _).2, (ihυ _ _ _ _ _).1, (ihυ _ _ _ _ _).2]
   | _ => exact ⟨fun u ρ => by simp, fun u ρ => by simp⟩
 
 public theorem Tm.mapDen_embed (h : s ≤ s') {Δ : DescEnv s} {Δ' : DescEnv s'}

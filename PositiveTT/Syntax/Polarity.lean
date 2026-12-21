@@ -71,11 +71,11 @@ public def Tm.varPolarity : Tm s n → Fin n → Polarity
 | #x,       i => if i = x then ± else ⊥
 | Π̶ τ υ,    i => (τ.varPolarity i).flip ⊔ υ.varPolarity i.succ
 | Σ̶ τ υ,    i => τ.varPolarity i ⊔ υ.varPolarity i.succ
-| ƛ t,      i => t.varPolarity i.succ
+| ƛ τ t,    i => (τ.varPolarity i).rigid ⊔ t.varPolarity i.succ
 | .app # x a, i =>
     if x = i then (if a.varPolarity i ≤ ⊥ then ⁺ else ±) else (a.varPolarity i).rigid
 | .app f a, i => (f.varPolarity i ⊔ a.varPolarity i).rigid
-| ⸨a , b⸩,  i => a.varPolarity i ⊔ b.varPolarity i
+| ⸨a , b⸩[υ], i => (υ.varPolarity i.succ).rigid ⊔ a.varPolarity i ⊔ b.varPolarity i
 | pr₁ p,    i => (p.varPolarity i).rigid
 | pr₂ p,    i => (p.varPolarity i).rigid
 | Id τ a b, i => (τ.varPolarity i ⊔ a.varPolarity i ⊔ b.varPolarity i).rigid
@@ -83,10 +83,10 @@ public def Tm.varPolarity : Tm s n → Fin n → Polarity
 | 𝓤 _,      _ => ⊥
 | ⊤̶,        _ => ⊥
 | ⋆,        _ => ⊥
-| refl,     _ => ⊥
+| refl τ a, i => (τ.varPolarity i ⊔ a.varPolarity i).rigid
 | .topElim C d t, i => (C.varPolarity i.succ ⊔ d.varPolarity i ⊔ t.varPolarity i).rigid
 | μ _ a,    i => (a.varPolarity i).rigid
-| .ctor _ _ t, i => (t.varPolarity i).rigid
+| .ctor _ _ ix t, i => (ix.varPolarity i ⊔ t.varPolarity i).rigid
 | .elim _ _ P e ix t, i =>
     (P.varPolarity i.succ.succ ⊔ Finset.univ.sup (fun k => (e k).varPolarity i.succ.succ) ⊔
       ix.varPolarity i ⊔ t.varPolarity i).rigid

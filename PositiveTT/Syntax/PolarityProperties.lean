@@ -24,13 +24,18 @@ public theorem Tm.varPolarity_sigma_le :
     (Σ̶ τ υ).varPolarity i ≤ p ↔ τ.varPolarity i ≤ p ∧ υ.varPolarity i.succ ≤ p :=
   sup_le_iff
 
-public theorem Tm.varPolarity_lam_le :
-    (ƛ t).varPolarity i ≤ p ↔ t.varPolarity i.succ ≤ p :=
-  Iff.rfl
+public theorem Tm.varPolarity_lam_le (hp : p ≠ ±) :
+    (ƛ τ t).varPolarity i ≤ p ↔ τ.VarAbsent i ∧ t.varPolarity i.succ ≤ p := by
+  simp [Polarity.rigid_le_iff hp, Tm.VarAbsent]
 
-public theorem Tm.varPolarity_pair_le :
-    ⸨ a , b ⸩.varPolarity i ≤ p ↔ a.varPolarity i ≤ p ∧ b.varPolarity i ≤ p :=
-  sup_le_iff
+public theorem Tm.varPolarity_pair_le (hp : p ≠ ±) :
+    (⸨ a , b ⸩[ υ ]).varPolarity i ≤ p ↔
+      υ.VarAbsent i.succ ∧ a.varPolarity i ≤ p ∧ b.varPolarity i ≤ p := by
+  simp [Polarity.rigid_le_iff hp, Tm.VarAbsent, and_assoc]
+
+public theorem Tm.varPolarity_refl_le (hp : p ≠ ±) :
+    (refl τ a).varPolarity i ≤ p ↔ τ.VarAbsent i ∧ a.VarAbsent i := by
+  simp [Polarity.rigid_le_iff hp, Tm.VarAbsent]
 
 public theorem Tm.varPolarity_id_le (hp : p ≠ ±) :
     (Id τ a b).varPolarity i ≤ p ↔ τ.VarAbsent i ∧ a.VarAbsent i ∧ b.VarAbsent i := by
@@ -59,8 +64,8 @@ public theorem Tm.varPolarity_elim_le (hp : p ≠ ±) :
   simp [Polarity.rigid_le_iff hp, Tm.VarAbsent, and_assoc]
 
 public theorem Tm.varPolarity_ctor_le (hp : p ≠ ±) :
-    (Tm.ctor c k t).varPolarity i ≤ p ↔ t.VarAbsent i :=
-  Polarity.rigid_le_iff hp
+    (Tm.ctor c k ix t).varPolarity i ≤ p ↔ ix.VarAbsent i ∧ t.VarAbsent i := by
+  simp [Polarity.rigid_le_iff hp, Tm.VarAbsent]
 
 public theorem Tm.varPolarity_app_le (hp : p ≠ ±) :
     (f a).varPolarity i ≤ p ↔

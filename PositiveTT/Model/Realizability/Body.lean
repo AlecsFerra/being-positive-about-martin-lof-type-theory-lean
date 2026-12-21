@@ -51,14 +51,14 @@ public theorem Sig.eval_elim (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
       = Δ.recVal hk c e ρ (⟦ Δ ∣ ix ⟧ᵈ ρ) (⟦ Δ ∣ t ⟧ᵈ ρ) := by
   simp [Sig.recVal]
 
-theorem Sig.eval_fam (Δ : Sig s) (c : Fin k) (ρ : ValEnv n) :
-    ⟦ Δ ∣ (ƛ (μ c # 0) : Tm k n) ⟧ᵈ ρ = Dinf.fam c := by
-  simp [Tm.eval]
+theorem Sig.eval_fam (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (ρ : ValEnv n) :
+    ⟦ Δ ∣ ((Δ.prefix hk)[c].family : Tm k n) ⟧ᵈ ρ = Dinf.fam c := by
+  simp [Decl.family, Tm.eval]
   rfl
 
 public theorem Sig.eval_argTy (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix hk)[c].arity)
     (ix : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ (Δ.prefix hk)[c].body j [/ ƛ (μ c # 0) , ix ] ⟧ᵈ ρ
+    ⟦ Δ ∣ (Δ.prefix hk)[c].body j [/ (Δ.prefix hk)[c].family , ix ] ⟧ᵈ ρ
       = Δ.bodyVal (Fin.castLE hk c) j (Dinf.fam c) (⟦ Δ ∣ ix ⟧ᵈ ρ) := by
   rw [Sig.eval_body, Sig.eval_fam]
 
@@ -76,16 +76,16 @@ public theorem Sig.eval_up (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (j : Fin (Δ.
     ⟦ Δ ∣ (Δ.prefix hk)[c].up j P e ix u ⟧ᵈ ρ
       = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ Fin.last 1 ⟧⁺ (∅ ∷ Dinf.fam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ)
           (Δ.recVal hk c e ρ) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
-  rw [Decl.up, Sig.decl_code, (Tm.eval_map _ _ _ _).1, Subst.eval_pair, Sig.eval_fam,
+  rw [Decl.up, (Tm.eval_map _ _ _ _ _ _).1, Subst.eval_pair, Sig.eval_fam,
     Sig.eval_recursor, Sig.decl_body_zero]
   exact (Tm.mapDen_embed (Nat.le_of_lt c.isLt) (fun _ => rfl) _ _ _ _ _).1
 
 public theorem Sig.eval_down (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (j : Fin (Δ.prefix hk)[c].arity)
     (ix u : Tm k n) (ρ : ValEnv n) :
-    ⟦ Δ ∣ (Δ.prefix hk)[c].down j ix u ⟧ᵈ ρ
+    ⟦ Δ ∣ (Δ.prefix hk)[c].down j P ix u ⟧ᵈ ρ
       = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ Fin.last 1 ⟧⁻ (∅ ∷ Dinf.fam c ∷ ⟦ Δ ∣ ix ⟧ᵈ ρ)
           (Dinf.call Dinf.star) (⟦ Δ ∣ u ⟧ᵈ ρ) := by
-  rw [Decl.down, Sig.decl_code, (Tm.eval_map _ _ _ _).2, Subst.eval_pair, Sig.eval_fam,
+  rw [Decl.down, (Tm.eval_map _ _ _ _ _ _).2, Subst.eval_pair, Sig.eval_fam,
     Sig.decl_body_zero]
   exact (Tm.mapDen_embed (Nat.le_of_lt c.isLt) (fun _ => rfl) _ _ _ _ _).2
 
@@ -237,10 +237,10 @@ theorem Tm.decode_mono (A : Tm s' m) (hbdd : BddAbove ({W₁, W₂} : Set World)
       exact ⟨r₁, (iυ _ _ r₁ r₂).2 nυ _ _ r⟩
   | lam => exact (Decode.not_lam h₁).elim
   | pair => exact (Decode.not_pair h₁).elim
-  | top | star | «refl» | u =>
+  | top | star | u =>
     obtain rfl := Tm.decode_absent _ (by simp [Tm.VarAbsent]) hbdd hag ag₁ ag₂ h₁ h₂
     exact ⟨fun _ _ _ r => r, fun _ _ _ r => r⟩
-  | fst | snd | id | j | topElim | mu | ctor | elim =>
+  | fst | snd | id | «refl» | j | topElim | mu | ctor | elim =>
     refine ⟨fun hp => ?_, fun hn => ?_⟩
     · obtain rfl := Tm.decode_absent _ (Tm.varAbsent_of_rigid rfl (.inl hp)) hbdd hag ag₁ ag₂ h₁ h₂
       exact fun _ _ r => r

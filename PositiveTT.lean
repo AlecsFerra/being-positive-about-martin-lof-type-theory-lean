@@ -56,7 +56,7 @@ public theorem strong_normalization (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
 -- same type. The proof uses strong normalization and the strict model
 -- with neutrals
 public theorem canonicity (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
-    ∃ k u, Δ ⊢ t ⟶* Tm.ctor c k u :=
+    ∃ k i u, Δ ⊢ t ⟶* Tm.ctor c k i u :=
   Normalization.DefEq.canonicity hΔ h
 #print axioms canonicity
 

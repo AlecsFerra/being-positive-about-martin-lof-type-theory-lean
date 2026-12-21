@@ -296,3 +296,8 @@ public theorem ScottContinuousF.le₂ [Preorder α] [Preorder β] [Preorder γ] 
 public theorem ScottContinuousF.le₃ [Preorder α] [Preorder β] [Preorder γ] [Preorder δ]
     (F : α →ₛ β →ₛ γ →ₛ δ) (hx : x₁ ≤ x₂) (hy : y₁ ≤ y₂) (hz : z₁ ≤ z₂) : F x₁ y₁ z₁ ≤ F x₂ y₂ z₂ :=
   le_trans (ScottContinuousF.le₂ F hx hy z₁) ((F x₂ y₂).monotone hz)
+
+public theorem ScottContinuousF.le₄ [Preorder α] [Preorder β] [Preorder γ] [Preorder δ]
+    [Preorder ε] (F : α →ₛ β →ₛ γ →ₛ δ →ₛ ε) (hx : x₁ ≤ x₂) (hy : y₁ ≤ y₂) (hz : z₁ ≤ z₂)
+    (hw : w₁ ≤ w₂) : F x₁ y₁ z₁ w₁ ≤ F x₂ y₂ z₂ w₂ :=
+  le_trans (ScottContinuousF.le₃ F hx hy hz w₁) ((F x₂ y₂ z₂).monotone hw)
