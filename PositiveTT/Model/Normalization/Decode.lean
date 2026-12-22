@@ -296,14 +296,6 @@ public theorem sigma_inv (h : ⊨[W] Dinf.sigma t₁ υ₁ ∼ Dinf.sigma t₂ �
   obtain ⟨rfl, rfl⟩ := Dinf.sigma_inj.mp e
   exact ⟨A, F, dom, cod, rfl⟩
 
-public theorem not_lam (h : ⊨[W] Dinf.lam b ∼ t₂ ∈[ℓ] τ) : False := by
-  generalize e : Dinf.lam b = t₁ at h
-  cases h <;> simpa using congrArg Dinf.tagOf e
-
-public theorem not_pair (h : ⊨[W] Dinf.pair a b ∼ t₂ ∈[ℓ] τ) : False := by
-  generalize e : Dinf.pair a b = t₁ at h
-  cases h <;> simpa using congrArg Dinf.tagOf e
-
 end Decode
 
 public theorem Universe.cumul (h : t₁ ~ t₂ ∈ₚ Universe W ℓ) (hle : ℓ ≤ ℓ') :

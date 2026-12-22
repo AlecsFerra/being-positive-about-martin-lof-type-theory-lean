@@ -158,12 +158,10 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
       Decode.id_left (by simpa using hR : ⊨[W] Dinf.id _ _ _ ∼ _ ∈[_] R)
     obtain ⟨rfl, rfl, rfl⟩ := Dinf.id_inj.mp e
     have iC := hC.valid hΔ hlow hk hpre W hW
-    have mAB : Δ ⊨[W] ρ₁ ∷ ⟦ Δ ∣ a ⟧ᵈ ρ₁ ∷ Dinf.refl
-        ≡ ρ₂ ∷ ⟦ Δ ∣ b ⟧ᵈ ρ₂ ∷ ⟦ Δ ∣ p ⟧ᵈ ρ₂ ∶ Γ ∷ τ ∷ Id ⇡ τ ⇡ a # 0 :=
+    have mAB : Δ ⊨[W] ρ₁ ∷ ⟦ Δ ∣ a ⟧ᵈ ρ₁ ∷ Dinf.refl ≡ ρ₂ ∷ ⟦ Δ ∣ b ⟧ᵈ ρ₂ ∷ ⟦ Δ ∣ p ⟧ᵈ ρ₂ ∶ Γ ∷ τ ∷ Id ⇡ τ ⇡ a # 0 :=
       (hρ.cons dT r.2.2).cons (R := IdRel T _ _) (by simpa using Decode.id dT la r.2.2)
         ⟨rfl, r₁.2.1, r.2.2⟩
-    have mBB : Δ ⊨[W] ρ₁ ∷ ⟦ Δ ∣ b ⟧ᵈ ρ₁ ∷ ⟦ Δ ∣ p ⟧ᵈ ρ₁
-        ≡ ρ₂ ∷ ⟦ Δ ∣ b ⟧ᵈ ρ₂ ∷ ⟦ Δ ∣ p ⟧ᵈ ρ₂ ∶ Γ ∷ τ ∷ Id ⇡ τ ⇡ a # 0 :=
+    have mBB : Δ ⊨[W] ρ₁ ∷ ⟦ Δ ∣ b ⟧ᵈ ρ₁ ∷ ⟦ Δ ∣ p ⟧ᵈ ρ₁ ≡ ρ₂ ∷ ⟦ Δ ∣ b ⟧ᵈ ρ₂ ∷ ⟦ Δ ∣ p ⟧ᵈ ρ₂ ∶ Γ ∷ τ ∷ Id ⇡ τ ⇡ a # 0 :=
       (hρ.cons dT lb).cons (R := IdRel T _ _) (by simpa using Decode.id dT la lb)
         ⟨r₁.1, r₁.2.1, r.2.2⟩
     obtain ⟨-, ⟨S, dS⟩, -⟩ := iC.types mAB
@@ -179,9 +177,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x⟩ := ha.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    have dI := (hlow _ hc).index hΔ hW hc
-    rw [Sig.eval_indexTy, Sig.eval_indexTy] at hR
-    obtain rfl := Decode.left_eq hR dI
+    obtain rfl := Sig.Sound.index_eq hΔ hk (hlow _ hc) hW hR
     have m : ∀ a a', a ~ a' ∈ₚ Δ.idx _ (Δ.stage _ W) →
         Dinf.mu c a ~ Dinf.mu c a' ∈ₚ Universe W (Δ.prefix hk)[c].level := fun _ _ r =>
       univRel_iff.mpr ⟨_, DecodeAt.mu (hW.fixed _ hc) le_rfl r⟩
@@ -191,9 +187,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x⟩ := ht.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    have dIdx := (hlow _ hc).index hΔ hW hc
-    rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
-    obtain rfl := Decode.left_eq dI dIdx
+    obtain rfl := Sig.Sound.index_eq hΔ hk (hlow _ hc) hW dI
     rw [Sig.eval_argTy, Sig.eval_argTy] at hR
     have fi := fun u u' (x : u ~ u' ∈ₚ R) => Sig.fix_intro hΔ (hlow _ hc) hW hc κ ri hR x
     exact ⟨_, _, by simpa using Decode.mu (hW.fixed _ hc) le_rfl ri, by simpa using fi _ _ x⟩
@@ -204,9 +198,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x, x₁, -⟩ := (ht.valid hΔ hlow hk hpre W hW).diag hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    have dIdx := (hlow _ hc).index hΔ hW hc
-    rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
-    obtain rfl := Decode.left_eq dI dIdx
+    obtain rfl := Sig.Sound.index_eq hΔ hk (hlow _ hc) hW dI
     obtain rfl := Decode.left_eq hR (by simpa using Decode.mu (hW.fixed _ hc) le_rfl ri₁)
     have D := Sig.ElimData.ofPair hΔ (hlow _ hc) hW hρ (vP.trans vP.symm) ve
     obtain ⟨RT, dT⟩ := D.motive_dec false true ri₁ x₁
@@ -222,9 +214,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x⟩ := hu.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    have dIdx := (hlow _ hc).index hΔ hW hc
-    rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
-    obtain rfl := Decode.left_eq dI dIdx
+    obtain rfl := Sig.Sound.index_eq hΔ hk (hlow _ hc) hW dI
     rw [Sig.eval_argTy, Sig.eval_argTy] at hR
     have D := Sig.ElimData.ofPair hΔ (hlow _ hc) hW hρ vP ve
     have tx := Sig.fix_intro hΔ (hlow _ hc) hW hc κ ri hR x

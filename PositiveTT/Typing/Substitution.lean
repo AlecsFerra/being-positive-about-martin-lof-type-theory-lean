@@ -26,8 +26,7 @@ public theorem Ren.WellTyped.lift_eq (hr : Ren.WellTyped r Γ Γ') (h : τ.renam
 public def Subst.WellTyped (Δ : Sig s) (σ : Subst n m s) (Γ : Ctx s n) (Γ' : Ctx s m) : Prop :=
   ∀ {x : Fin n} {τ : Tm s n}, (Γ ∋ x ∶ τ) → (Δ ∣ Γ' ⊢ σ x ∶ τ.subst σ)
 
-theorem DefEq.subst_of_lift {Δ : Sig s}
-    {P : ∀ {n m : Nat}, Subst n m s → Ctx s n → Ctx s m → Prop}
+theorem DefEq.subst_of_lift {P : ∀ {n m : Nat}, Subst n m s → Ctx s n → Ctx s m → Prop}
     (hvar : ∀ {n m : Nat} {σ : Subst n m s} {Γ : Ctx s n} {Γ' : Ctx s m},
       P σ Γ Γ' → Subst.WellTyped Δ σ Γ Γ')
     (hlift : ∀ {n m : Nat} {σ : Subst n m s} {Γ : Ctx s n} {Γ' : Ctx s m} {τ : Tm s n}
@@ -118,10 +117,7 @@ theorem DefEq.subst_of_lift {Δ : Sig s}
   | .elim (c := c) (P := P) (e₁ := e₁) (e₂ := e₂) (ℓ := ℓ) hP he hj ht => by
       have hP' : Δ ∣ Γ' ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P.subst σ.lift.lift ∶ 𝓤 ℓ :=
         DefEq.subst_of_lift hvar hlift hP (hlift (hlift hσ (by simp)) (by simp))
-      have he' : ∀ k, Δ ∣ Γ' ∷ Δ[c].indexTy
-          ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst σ.lift.lift)) , # 0 ])
-          ⊢ (e₁ k).subst σ.lift.lift ≡ (e₂ k).subst σ.lift.lift
-          ∶ (Δ[c].methodTy k P).subst σ.lift.lift := fun k =>
+      have he' : ∀ k, Δ ∣ Γ' ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst σ.lift.lift)) , # 0 ]) ⊢ (e₁ k).subst σ.lift.lift ≡ (e₂ k).subst σ.lift.lift ∶ (Δ[c].methodTy k P).subst σ.lift.lift := fun k =>
         DefEq.subst_of_lift hvar hlift (he k) (hlift (hlift hσ (by simp)) (by simp))
       have hj' := DefEq.subst_of_lift hvar hlift hj hσ
       have ht' := DefEq.subst_of_lift hvar hlift ht hσ
@@ -130,9 +126,7 @@ theorem DefEq.subst_of_lift {Δ : Sig s}
   | .ctorβ (c := c) (P := P) (e := e) (ℓ := ℓ) hP he hj hu => by
       have hP' : Δ ∣ Γ' ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P.subst σ.lift.lift ∶ 𝓤 ℓ :=
         DefEq.subst_of_lift hvar hlift hP (hlift (hlift hσ (by simp)) (by simp))
-      have he' : ∀ k, Δ ∣ Γ' ∷ Δ[c].indexTy
-          ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst σ.lift.lift)) , # 0 ])
-          ⊢ (e k).subst σ.lift.lift ∶ (Δ[c].methodTy k P).subst σ.lift.lift := fun k =>
+      have he' : ∀ k, Δ ∣ Γ' ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst σ.lift.lift)) , # 0 ]) ⊢ (e k).subst σ.lift.lift ∶ (Δ[c].methodTy k P).subst σ.lift.lift := fun k =>
         DefEq.subst_of_lift hvar hlift (he k) (hlift (hlift hσ (by simp)) (by simp))
       have hj' := DefEq.subst_of_lift hvar hlift hj hσ
       have hu' := DefEq.subst_of_lift hvar hlift hu hσ
@@ -217,13 +211,16 @@ public theorem Subst.extend_tail (τ : Subst (k + 1) m s) : τ.tail.extend (τ 0
   funext x
   induction x using Fin.cases <;> rfl
 
-public theorem Tm.weaken_subst_tail (t : Tm s k) (τ : Subst (k + 1) m s) : (⇡ t).subst τ = t.subst τ.tail := by
+public theorem Tm.weaken_subst_tail (t : Tm s k) (τ : Subst (k + 1) m s) :
+    (⇡ t).subst τ = t.subst τ.tail := by
   rw [← Subst.extend_tail τ, Tm.weaken_subst_extend, Subst.extend_tail]
 
-public theorem Subst.WellTyped.tail (h : Subst.WellTyped Δ τ (Ξ ∷ K) Ψ) : Subst.WellTyped Δ τ.tail Ξ Ψ :=
+public theorem Subst.WellTyped.tail (h : Subst.WellTyped Δ τ (Ξ ∷ K) Ψ) :
+    Subst.WellTyped Δ τ.tail Ξ Ψ :=
   fun hx => by simpa [Tm.weaken_subst_tail] using h hx.there
 
-public theorem Subst.WellTyped.head (h : Subst.WellTyped Δ τ (Ξ ∷ K) Ψ) : Δ ∣ Ψ ⊢ τ 0 ∶ K.subst τ.tail := by
+public theorem Subst.WellTyped.head (h : Subst.WellTyped Δ τ (Ξ ∷ K) Ψ) :
+    Δ ∣ Ψ ⊢ τ 0 ∶ K.subst τ.tail := by
   simpa [Tm.weaken_subst_tail] using h LookupCtx.here
 
 public theorem Subst.WellTyped.id : Subst.WellTyped Δ Subst.id Γ Γ :=

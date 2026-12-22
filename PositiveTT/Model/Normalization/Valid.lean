@@ -100,8 +100,7 @@ public theorem Models.ne (hW : W.Good) (hΓ : ∀ i τ, (Γ ∋ i ∶ τ) →
   obtain ⟨k, R, d⟩ := hΓ i τ hl
   exact ⟨k, R, d, by simpa [h₁ i, h₂ i] using d.ne_mem hW⟩
 
-public theorem Decode.strict_pi_inv {Δ : ActionEnv s}
-    (h : ⊨[W] ⟦ Δ ∣ Π̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Π̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] R) :
+public theorem Decode.strict_pi_inv (h : ⊨[W] ⟦ Δ ∣ Π̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Π̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] R) :
     ∃ A, ∃ F : A →ₚ PER D∞, (⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A) ∧
       (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) ∧
       R = PiRel Dinf.appNe A F := by
@@ -109,8 +108,7 @@ public theorem Decode.strict_pi_inv {Δ : ActionEnv s}
   exact Decode.pi_inv (Decode.unseq_right (Decode.unseq_right
     (Decode.unseq_left (Decode.unseq_left h))))
 
-public theorem Decode.strict_sigma_inv {Δ : ActionEnv s}
-    (h : ⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] R) :
+public theorem Decode.strict_sigma_inv (h : ⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] R) :
     ∃ A, ∃ F : A →ₚ PER D∞, (⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A) ∧
       (∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) ∧
       R = SigmaRel Dinf.fstNe Dinf.sndNe A F := by
@@ -118,16 +116,14 @@ public theorem Decode.strict_sigma_inv {Δ : ActionEnv s}
   exact Decode.sigma_inv (Decode.unseq_right (Decode.unseq_right
     (Decode.unseq_left (Decode.unseq_left h))))
 
-public theorem Decode.strict_pi {Δ : ActionEnv s}
-    {F : A →ₚ PER D∞} (hW : W.Good) (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A)
+public theorem Decode.strict_pi (hW : W.Good) (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A)
     (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) :
     ⊨[W] ⟦ Δ ∣ Π̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Π̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] PiRel Dinf.appNe A F := by
   have dne := cod _ _ (dom.ne_mem hW)
   simp [dom.left_ne_bot.1, dom.left_ne_bot.2, dne.left_ne_bot.1, dne.left_ne_bot.2]
   exact DecodeAt.pi dom cod
 
-public theorem Decode.strict_sigma {Δ : ActionEnv s}
-    {F : A →ₚ PER D∞} (hW : W.Good) (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A)
+public theorem Decode.strict_sigma (hW : W.Good) (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ τ' ⟧ᵈ ρ₂ ∈[ℓ] A)
     (cod : ∀ a₁ a₂, a₁ ~ a₂ ∈ₚ A → ⊨[W] ⟦ Δ ∣ υ ⟧ᵈ (ρ₁ ∷ a₁) ∼ ⟦ Δ ∣ υ' ⟧ᵈ (ρ₂ ∷ a₂) ∈[ℓ] F a₁) :
     ⊨[W] ⟦ Δ ∣ Σ̶ τ υ ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ Σ̶ τ' υ' ⟧ᵈ ρ₂ ∈[ℓ] SigmaRel Dinf.fstNe Dinf.sndNe A F := by
   have dne := cod _ _ (dom.ne_mem hW)

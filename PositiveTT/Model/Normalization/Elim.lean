@@ -36,16 +36,18 @@ public theorem Polarity.src_good (p : Polarity) {R₁ R₂ : PER D∞} (h₁ : R
     (p.src R₁ R₂).Good := by
   cases p <;> assumption
 
-public theorem PiRel.of_guard {b₁ b₂ : D∞ →ₛ D∞} (h₁ : a₁ ≠ ⊥) (h₂ : a₂ ≠ ⊥)
-    (h : ∀ d d', d ~ d' ∈ₚ A → b₁ d ~ b₂ d' ∈ₚ F d) :
-    a₁ ⨾ Dinf.lam b₁ ~ a₂ ⨾ Dinf.lam b₂ ∈ₚ PiRel Dinf.appNe A F := fun d d' r => by
-  simpa [Dinf.appNe_seq, Dinf.seq_of_ne_bot h₁, Dinf.seq_of_ne_bot h₂] using h d d' r
+theorem PER.Good.appNe_seq {F : D∞ → PER D∞} (hA : A.Good) (hF : ∀ d, d ~ d ∈ₚ A → (F d).Good)
+    (e₁ : a₁ = b₁ Dinf.ne) (e₂ : a₂ = b₂ Dinf.ne)
+    (h : ∀ d d', d ~ d' ∈ₚ A → b₁ d ~ b₂ d' ∈ₚ F d) : ∀ d d', d ~ d' ∈ₚ A →
+      Dinf.appNe (a₁ ⨾ Dinf.lam b₁) d ~ Dinf.appNe (a₂ ⨾ Dinf.lam b₂) d' ∈ₚ F d := fun d d' r => by
+  simpa [Dinf.appNe_seq, e₁, e₂, Dinf.seq_of_ne_bot ((hF _ hA.1).2 _ _ (h _ _ hA.1)),
+    Dinf.seq_of_ne_bot ((hF _ hA.1).ne_bot_right (h _ _ hA.1))] using h d d' r
 
-public theorem PiRel.of_guard_left {b : D∞ →ₛ D∞} (h₁ : a ≠ ⊥)
-    (h : ∀ d d', d ~ d' ∈ₚ A → b d ~ Dinf.appNe u d' ∈ₚ F d) :
-    a ⨾ Dinf.lam b ~ u ∈ₚ PiRel Dinf.appNe A F := fun d d' r => by
-  simpa [Dinf.appNe_seq, Dinf.seq_of_ne_bot h₁] using h d d' r
-
+theorem PER.Good.appNe_seq_left {F : D∞ → PER D∞} (hA : A.Good)
+    (hF : ∀ d, d ~ d ∈ₚ A → (F d).Good) (e : a = b Dinf.ne)
+    (h : ∀ d d', d ~ d' ∈ₚ A → b d ~ Dinf.appNe u d' ∈ₚ F d) : ∀ d d', d ~ d' ∈ₚ A →
+      Dinf.appNe (a ⨾ Dinf.lam b) d ~ Dinf.appNe u d' ∈ₚ F d := fun d d' r => by
+  simpa [Dinf.appNe_seq, e, Dinf.seq_of_ne_bot ((hF _ hA.1).2 _ _ (h _ _ hA.1))] using h d d' r
 
 @[simp]
 public theorem SigmaRel.pair_iff {F : A →ₚ PER D∞} :
@@ -61,7 +63,7 @@ public theorem SigmaRel.of_pair {F : A →ₚ PER D∞} (hA : A.Good) (hF : (F a
   simp [Dinf.seq_of_ne_bot (hA.2 _ _ ra), Dinf.seq_of_ne_bot (hA.ne_bot_right ra),
     Dinf.seq_of_ne_bot (hF.2 _ _ rb), Dinf.seq_of_ne_bot (hF.ne_bot_right rb), ra, rb]
 
-public theorem SigmaRel.of_pair_src (p : Polarity) {F₀ : A₀ →ₚ PER D∞} {F₁ : A₁ →ₚ PER D∞}
+public theorem SigmaRel.of_pair_src (p : Polarity)
     (hA : (p.src A₀ A₁).Good) (hF : (p.src (F₀ a₁) (F₁ a₁)).Good) (ra : a₁ ~ a₂ ∈ₚ p.src A₀ A₁)
     (rb : b₁ ~ b₂ ∈ₚ p.src (F₀ a₁) (F₁ a₁)) :
     a₁ ⨾ b₁ ⨾ Dinf.pair a₁ b₁ ~ a₂ ⨾ b₂ ⨾ Dinf.pair a₂ b₂ ∈ₚ
@@ -94,8 +96,24 @@ public theorem Tm.actDen_weaken (t : Tm s (n + 1)) (ρ : ValEnv (n + 1)) (d : D�
   simpa [Tm.weaken, Env.rename_succ_cons] using
     Tm.actDen_rename t (fun _ _ h => Fin.succ_inj.mp h) (Fin.last n) (ρ ∷ d) (r := Ren.succ)
 
-theorem Positive.act_or {X Y : I →ₚ PER D∞} {g₁ g₂ : D∞ →ₛ D∞ →ₛ D∞}
-    (H₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (H₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
+theorem Tm.actDen_pi_eq {ρ : ValEnv n} {i : Fin n} (h : (Π̶ τ υ).occurs i = true)
+    (hd : Tm.actDen Δ (Π̶ τ υ) i ρ g t ≠ ⊥) :
+    Tm.actDen Δ (Π̶ τ υ) i ρ g t = Dinf.lam (ƛₛ d ↦ Tm.actDen Δ υ i.succ (ρ ∷ d) g
+      (Tm.actDen Δ τ i ρ g d ⨾ Dinf.appNe t (Tm.actDen Δ τ i ρ g d))) := by
+  simp at h
+  simp [h] at hd ⊢
+  simp [Dinf.seq_of_ne_bot (Dinf.seq_ne_bot hd).1]
+
+theorem Tm.actDen_sigma_eq {ρ : ValEnv n} {i : Fin n} (h : (Σ̶ τ υ).occurs i = true)
+    (hd : Tm.actDen Δ (Σ̶ τ υ) i ρ g t ≠ ⊥) :
+    Tm.actDen Δ (Σ̶ τ υ) i ρ g t = Dinf.pair (Tm.actDen Δ τ i ρ g (Dinf.fstNe t))
+      (Tm.actDen Δ υ i.succ (ρ ∷ Dinf.fstNe t) g (Dinf.sndNe t)) := by
+  simp at h
+  simp [h] at hd ⊢
+  simp [Dinf.seq_of_ne_bot (Dinf.seq_ne_bot hd).1,
+    Dinf.seq_of_ne_bot (Dinf.seq_ne_bot (Dinf.seq_ne_bot hd).2).1]
+
+theorem Positive.act_or (H₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (H₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
     (hB : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢[p, (Δ c).index, (Δ c).level] B)
     (hρ : Δ ⊨[R] ρ₁ ≡ ρ₂ ∶ Γ)
     (hS : ⊨[V₁] ⟦ Δ ∣ B ⟧ᵈ (ρ₁.inst x₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (ρ₂.inst x₂) ∈[k₁] S)
@@ -108,7 +126,7 @@ theorem Positive.act_or {X Y : I →ₚ PER D∞} {g₁ g₂ : D∞ →ₛ D∞ 
   · simpa [Tm.actDen_of_not_occurs _ hocc] using Positive.mono H₁ H₂ hB hρ (by simp [hocc]) hS hC
   · exact h hocc
 
-public theorem Positive.act {X Y : I →ₚ PER D∞} {g₁ g₂ : D∞ →ₛ D∞ →ₛ D∞}
+public theorem Positive.act {X Y : I →ₚ PER D∞}
     (H₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (H₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
     (hB : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢[p, (Δ c).index, (Δ c).level] B)
     (hρ : Δ ⊨[R] ρ₁ ≡ ρ₂ ∶ Γ)
@@ -129,32 +147,25 @@ public theorem Positive.act {X Y : I →ₚ PER D∞} {g₁ g₂ : D∞ →ₛ D
     exact fun u u' => hg _ _ u u' r
   | @pi _ _ _ p _ hA hB ih =>
     refine Positive.act_or H₁ H₂ (.pi hA hB) hρ hS hC fun hocc => ?_
-    obtain ⟨_, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_pi_inv hS
-    obtain ⟨_, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_pi_inv hC
-    simp at dom₁ dom₂ hocc
-    obtain rfl := Decode.left_eq dom₁ (H₁.leaf hA hρ)
-    obtain rfl := Decode.left_eq dom₂ (H₂.leaf hA hρ)
-    have hZ := H₁.leafR hA hρ
-    have hne := hZ.ne_mem H₁.adm.good
-    have gd := p.src_good ((cod₂ _ _ hne).good H₂.good) ((cod₁ _ _ hne).good H₁.good)
+    obtain ⟨G₁, cod₁, rfl⟩ := H₁.pi_inv hA hρ hS
+    obtain ⟨G₂, cod₂, rfl⟩ := H₂.pi_inv hA hρ hC
+    simp at hocc
     simp [hocc, Tm.actDen_of_not_occurs]
-    intro u u' hu
-    have k := fun d d' (r : d ~ d' ∈ₚ Decode.per R _ _) => ih (H₁.cons hA hρ r)
-      (by simpa using cod₁ d d' r) (by simpa using cod₂ d d' r) _ _ (by simpa using hu d d' r)
-    refine PiRel.of_guard (by simpa using gd.2 _ _ (k _ _ hne))
-      (by simpa using gd.ne_bot_right (k _ _ hne)) fun d d' r => ?_
-    have hd := hZ.ne_bot H₁.adm.good r
-    simpa [Dinf.seq_of_ne_bot hd.1, Dinf.seq_of_ne_bot hd.2] using k d d' r
+    refine fun u u' hu => ((H₁.leafR hA hρ).good H₁.adm.good).appNe_seq
+      (fun d r => by
+        simpa using p.src_good ((cod₂ _ _ r).good H₂.good) ((cod₁ _ _ r).good H₁.good))
+      (by simp) (by simp) fun d d' r => ?_
+    have hd := (H₁.leafR hA hρ).ne_bot H₁.adm.good r
+    simpa [Dinf.seq_of_ne_bot hd.1, Dinf.seq_of_ne_bot hd.2] using
+      ih (H₁.cons hA hρ r) (cod₁ _ _ r) (cod₂ _ _ r) _ _ (by simpa using hu _ _ r)
   | @sigma _ _ _ p _ hA hB ih =>
     refine Positive.act_or H₁ H₂ (.sigma hA hB) hρ hS hC fun hocc => ?_
-    obtain ⟨_, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_sigma_inv hS
-    obtain ⟨_, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_sigma_inv hC
-    simp at dom₁ dom₂ hocc
-    obtain rfl := Decode.left_eq dom₁ (H₁.leaf hA hρ)
-    obtain rfl := Decode.left_eq dom₂ (H₂.leaf hA hρ)
+    obtain ⟨G₁, cod₁, rfl⟩ := H₁.sigma_inv hA hρ hS
+    obtain ⟨G₂, cod₂, rfl⟩ := H₂.sigma_inv hA hρ hC
+    simp at hocc
     simp [hocc, Tm.actDen_of_not_occurs]
     intro u u' hu
-    have k := ih (H₁.cons hA hρ hu.1) (by simpa using cod₁ _ _ hu.1) (by simpa using cod₂ _ _ hu.1)
+    have k := ih (H₁.cons hA hρ hu.1) (cod₁ _ _ hu.1) (cod₂ _ _ hu.1)
       _ _ (by simpa using hu.2)
     exact SigmaRel.of_pair ((H₁.leafR hA hρ).good H₁.adm.good)
       (by simpa using p.src_good ((cod₂ _ _ hu.1).good H₂.good) ((cod₁ _ _ hu.1).good H₁.good))
@@ -165,21 +176,18 @@ public theorem Positive.act {X Y : I →ₚ PER D∞} {g₁ g₂ : D∞ →ₛ D
     obtain ⟨A₂, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_pi_inv hC
     have k₁ := ih₁ hρ dom₁ dom₂
     have gs := p.src_good (dom₁.good H₁.good) (dom₂.good H₂.good)
-    have r₀ := (p.src_good (dom₂.good H₂.good) (dom₁.good H₁.good)).1
     simp at hocc k₁
+    have c₁ := fun z z' r => cod₁ _ _ (p.rel_src (k₁ z z' r) r)
+    have c₂ := fun z z' r => cod₂ _ _ (p.rel_src r (k₁ z z' r))
     simp [hocc]
-    intro u u' hu
-    have k := fun z z' (r : z ~ z' ∈ₚ p.src A₂ A₁) =>
-      ih₂ hρ (by simpa using cod₁ _ _ (Polarity.rel_src _ (k₁ _ _ r) r))
-        (by simpa using cod₂ _ _ (Polarity.rel_src _ r (k₁ _ _ r))) _ _
-        (by simpa using hu _ _ (k₁ _ _ r))
-    have gd := p.src_good ((cod₂ _ _ (Polarity.rel_src _ r₀ (k₁ _ _ r₀))).good H₂.good)
-      ((cod₁ _ _ (Polarity.rel_src _ (k₁ _ _ r₀) r₀)).good H₁.good)
-    intro z z' r
-    simpa [Dinf.appNe_seq, Dinf.seq_of_ne_bot (gs.2 _ _ (k₁ _ _ r)),
-      Dinf.seq_of_ne_bot (gs.ne_bot_right (k₁ _ _ r)), Dinf.seq_of_ne_bot (gs.2 _ _ (k₁ _ _ r₀)),
-      Dinf.seq_of_ne_bot (gs.ne_bot_right (k₁ _ _ r₀)), Dinf.seq_of_ne_bot (gd.2 _ _ (k _ _ r₀)),
-      Dinf.seq_of_ne_bot (gd.ne_bot_right (k _ _ r₀))] using k z z' r
+    refine fun u u' hu => (p.src_good (dom₂.good H₂.good) (dom₁.good H₁.good)).appNe_seq
+      (fun z r => by
+        simpa using p.src_good ((c₂ _ _ r).good H₂.good) ((c₁ _ _ r).good H₁.good))
+      (by simp) (by simp) fun z z' r => ?_
+    have k₂ := ih₂ hρ (by simpa using c₁ _ _ r) (by simpa using c₂ _ _ r) _ _
+      (by simpa using hu _ _ (k₁ _ _ r))
+    simpa [Dinf.seq_of_ne_bot (gs.2 _ _ (k₁ _ _ r)),
+      Dinf.seq_of_ne_bot (gs.ne_bot_right (k₁ _ _ r))] using k₂
   | @prod _ _ p _ _ h₁ h₂ ih₁ ih₂ =>
     refine Positive.act_or H₁ H₂ (.prod h₁ h₂) hρ hS hC fun hocc => ?_
     obtain ⟨A₁, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_sigma_inv hS
@@ -195,8 +203,7 @@ public theorem Positive.act {X Y : I →ₚ PER D∞} {g₁ g₂ : D∞ →ₛ D
       (by simpa using p.src_good (d₂.good H₂.good) (d₁.good H₁.good)) (k₁ _ _ hu.1)
       (by simpa using k)
 
-theorem Positive.act_def {X Y M : I →ₚ PER D∞} {f g : D∞ →ₛ D∞ →ₛ D∞}
-    (H₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (H₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
+theorem Positive.act_def (H₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (H₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
     (H₃ : Sig.Fam Δ c I R V₃ m₁ m₂ M)
     (hB : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢[p, (Δ c).index, (Δ c).level] B)
     (hρ : Δ ⊨[R] ρ₁ ≡ ρ₂ ∶ Γ)
@@ -212,8 +219,7 @@ theorem Positive.act_def {X Y M : I →ₚ PER D∞} {f g : D∞ →ₛ D∞ →
   · exact fun u u' hu =>
       (hT.good H₂.good).2 _ _ (Positive.act H₂ H₃ hB hρ hg hT hU (z₂ := z) u u' hu)
 
-theorem Positive.cancel_or {X M : I →ₚ PER D∞} {f g : D∞ →ₛ D∞ →ₛ D∞}
-    (H₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (H₃ : Sig.Fam Δ c I R V₃ m₁ m₂ M)
+theorem Positive.cancel_or (H₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (H₃ : Sig.Fam Δ c I R V₃ m₁ m₂ M)
     (hB : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢[p, (Δ c).index, (Δ c).level] B)
     (hρ : Δ ⊨[R] ρ₁ ≡ ρ₂ ∶ Γ) (hXM : ∀ d u u', u ~ u' ∈ₚ X d → u ~ u' ∈ₚ M d)
     (hS : ⊨[V₁] ⟦ Δ ∣ B ⟧ᵈ (ρ₁.inst x₁) ∼ ⟦ Δ ∣ B ⟧ᵈ (ρ₂.inst x₂) ∈[k₁] S)
@@ -226,8 +232,7 @@ theorem Positive.cancel_or {X M : I →ₚ PER D∞} {f g : D∞ →ₛ D∞ →
   · simpa [Tm.actDen_of_not_occurs _ hocc] using Positive.mono H₁ H₃ hB hρ (fun _ => hXM) hS hU
   · exact h hocc
 
-public theorem Positive.cancel {X Y M : I →ₚ PER D∞} {f g : D∞ →ₛ D∞ →ₛ D∞}
-    (H₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (H₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
+public theorem Positive.cancel (H₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (H₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
     (H₃ : Sig.Fam Δ c I R V₃ m₁ m₂ M)
     (hB : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢[p, (Δ c).index, (Δ c).level] B)
     (hρ : Δ ⊨[R] ρ₁ ≡ ρ₂ ∶ Γ) (hXM : ∀ d u u', u ~ u' ∈ₚ X d → u ~ u' ∈ₚ M d)
@@ -250,101 +255,72 @@ public theorem Positive.cancel {X Y M : I →ₚ PER D∞} {f g : D∞ →ₛ D�
     obtain rfl := Decode.left_eq (Decode.unseq hU) h₃
     exact fun u u' => hgf _ _ u u' r
   | @pi _ _ _ p _ hA hB ih =>
-    refine Positive.cancel_or H₁ H₃ (.pi hA hB) hρ hXM hS hU fun hocc => ?_
-    have hI := Positive.act_def H₁ H₂ H₃ (.pi hA hB) hρ hf hg hS hT hU (z := z)
-    obtain ⟨_, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_pi_inv hS
-    obtain ⟨_, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_pi_inv hT
-    obtain ⟨_, G₃, dom₃, cod₃, rfl⟩ := Decode.strict_pi_inv hU
-    simp at dom₁ dom₂ dom₃ hocc
-    obtain rfl := Decode.left_eq dom₁ (H₁.leaf hA hρ)
-    obtain rfl := Decode.left_eq dom₂ (H₂.leaf hA hρ)
-    obtain rfl := Decode.left_eq dom₃ (H₃.leaf hA hρ)
-    have hZ := H₁.leafR hA hρ
-    have hne := hZ.ne_mem H₁.adm.good
-    have gd := p.src_good ((cod₃ _ _ hne).good H₃.good) ((cod₁ _ _ hne).good H₁.good)
-    simp at hI ⊢
-    intro u u' hu
-    have k := fun d d' (r : d ~ d' ∈ₚ Decode.per R _ _) => ih (H₁.cons hA hρ r)
-      (by simpa using cod₁ d d' r) (by simpa using cod₂ d d' r) (by simpa using cod₃ d d' r) _ _
-      (by simpa using hu d d' r)
-    have hI' := hI u u' hu
-    simp [hocc, Tm.actDen_of_not_occurs] at hI'
-    simp [hocc, Tm.actDen_of_not_occurs, Dinf.seq_of_ne_bot (Dinf.seq_ne_bot hI').1]
-    refine PiRel.of_guard_left (by simpa using gd.2 _ _ (k _ _ hne)) fun d d' r => ?_
-    simpa [Dinf.seq_of_ne_bot (hZ.ne_bot H₁.adm.good r).1] using k d d' r
+    refine Positive.cancel_or H₁ H₃ (.pi hA hB) hρ hXM hS hU fun hocc u u' hu => ?_
+    rw [Tm.actDen_pi_eq hocc (Positive.act_def H₁ H₂ H₃ (.pi hA hB) hρ hf hg hS hT hU u u' hu)]
+    obtain ⟨G₁, cod₁, rfl⟩ := H₁.pi_inv hA hρ hS
+    obtain ⟨G₂, cod₂, rfl⟩ := H₂.pi_inv hA hρ hT
+    obtain ⟨G₃, cod₃, rfl⟩ := H₃.pi_inv hA hρ hU
+    simp at hocc hu
+    simp [hocc, Tm.actDen_of_not_occurs]
+    refine ((H₁.leafR hA hρ).good H₁.adm.good).appNe_seq_left
+      (fun d r => by
+        simpa using p.src_good ((cod₃ _ _ r).good H₃.good) ((cod₁ _ _ r).good H₁.good))
+      (by simp) fun d d' r => ?_
+    simpa [Dinf.seq_of_ne_bot ((H₁.leafR hA hρ).ne_bot H₁.adm.good r).1] using
+      ih (H₁.cons hA hρ r) (cod₁ _ _ r) (cod₂ _ _ r) (cod₃ _ _ r) _ _ (by simpa using hu _ _ r)
   | @sigma _ _ _ p _ hA hB ih =>
-    refine Positive.cancel_or H₁ H₃ (.sigma hA hB) hρ hXM hS hU fun hocc => ?_
-    have hI := Positive.act_def H₁ H₂ H₃ (.sigma hA hB) hρ hf hg hS hT hU (z := z)
-    obtain ⟨_, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_sigma_inv hS
-    obtain ⟨_, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_sigma_inv hT
-    obtain ⟨_, G₃, dom₃, cod₃, rfl⟩ := Decode.strict_sigma_inv hU
-    simp at dom₁ dom₂ dom₃ hocc
-    obtain rfl := Decode.left_eq dom₁ (H₁.leaf hA hρ)
-    obtain rfl := Decode.left_eq dom₂ (H₂.leaf hA hρ)
-    obtain rfl := Decode.left_eq dom₃ (H₃.leaf hA hρ)
-    simp at hI ⊢
-    intro u u' hu
-    have k := ih (H₁.cons hA hρ hu.1) (by simpa using cod₁ _ _ hu.1) (by simpa using cod₂ _ _ hu.1)
-      (by simpa using cod₃ _ _ hu.1) _ _ (by simpa using hu.2)
-    have gd := p.src_good ((cod₃ _ _ hu.1).good H₃.good) ((cod₁ _ _ hu.1).good H₁.good)
-    have hI' := hI u u' hu
-    simp [hocc, Tm.actDen_of_not_occurs] at hI'
-    obtain ⟨h₁, h₂⟩ := Dinf.seq_ne_bot hI'
-    have hb := gd.2 _ _ k
-    simp at hb
-    simp [hocc, Tm.actDen_of_not_occurs, Dinf.seq_of_ne_bot h₁,
-      Dinf.seq_of_ne_bot (Dinf.seq_ne_bot h₂).1, Dinf.seq_of_ne_bot hb]
+    refine Positive.cancel_or H₁ H₃ (.sigma hA hB) hρ hXM hS hU fun hocc u u' hu => ?_
+    rw [Tm.actDen_sigma_eq hocc
+      (Positive.act_def H₁ H₂ H₃ (.sigma hA hB) hρ hf hg hS hT hU u u' hu)]
+    obtain ⟨G₁, cod₁, rfl⟩ := H₁.sigma_inv hA hρ hS
+    obtain ⟨G₂, cod₂, rfl⟩ := H₂.sigma_inv hA hρ hT
+    obtain ⟨G₃, cod₃, rfl⟩ := H₃.sigma_inv hA hρ hU
+    simp at hocc hu
+    have k := ih (H₁.cons hA hρ hu.1) (cod₁ _ _ hu.1) (cod₂ _ _ hu.1) (cod₃ _ _ hu.1) _ _
+      (by simpa using hu.2)
+    have hb := (p.src_good ((cod₃ _ _ hu.1).good H₃.good) ((cod₁ _ _ hu.1).good H₁.good)).2 _ _ k
+    have hd := ((H₁.leafR hA hρ).ne_bot H₁.adm.good hu.1).1
+    simp at k hb
+    simp [hocc, Tm.actDen_of_not_occurs, Dinf.seq_of_ne_bot hd, Dinf.seq_of_ne_bot hb]
     exact ⟨by simpa using hu.1, by simpa using k⟩
-  | @arr _ _ B₁ p B₂ h₁ h₂ ih₁ ih₂ =>
-    refine Positive.cancel_or H₁ H₃ (.arr h₁ h₂) hρ hXM hS hU fun hocc => ?_
-    have hI := Positive.act_def H₁ H₂ H₃ (.arr h₁ h₂) hρ hf hg hS hT hU (z := z)
+  | @arr _ _ _ p _ h₁ h₂ ih₁ ih₂ =>
+    refine Positive.cancel_or H₁ H₃ (.arr h₁ h₂) hρ hXM hS hU fun hocc u u' hu => ?_
+    rw [Tm.actDen_pi_eq hocc (Positive.act_def H₁ H₂ H₃ (.arr h₁ h₂) hρ hf hg hS hT hU u u' hu)]
     obtain ⟨A₁, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_pi_inv hS
     obtain ⟨A₂, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_pi_inv hT
     obtain ⟨A₃, G₃, dom₃, cod₃, rfl⟩ := Decode.strict_pi_inv hU
-    have c₁ := ih₁ hρ dom₁ dom₂ dom₃
-    have ad := Positive.act_def H₁ H₂ H₃ h₁ hρ hf hg dom₁ dom₂ dom₃ (z := z)
+    have k₁ := ih₁ hρ dom₁ dom₂ dom₃
+    have hd := Positive.act_def H₁ H₂ H₃ h₁ hρ hf hg dom₁ dom₂ dom₃ (z := z)
     have gs := p.src_good (dom₁.good H₁.good) (dom₃.good H₃.good)
-    have r₀ := (p.src_good (dom₃.good H₃.good) (dom₁.good H₁.good)).1
-    simp at hocc c₁ ad
-    intro u u' hu
-    have hI' := hI u u' hu
-    simp [hocc] at hI' hu
-    simp [hocc, Dinf.seq_of_ne_bot (Dinf.seq_ne_bot hI').1]
-    have k := fun w w' (r : w ~ w' ∈ₚ p.src A₃ A₁) =>
-      ih₂ hρ (by simpa using cod₁ _ _ (Polarity.rel_src _ (c₁ _ _ r) r))
-        (by simpa using cod₂ _ _ (dom₂.good H₂.good).1)
-        (by simpa using cod₃ _ _ (Polarity.rel_src _ r (c₁ _ _ r))) _ _
-        (by simpa using hu _ _ (c₁ _ _ r))
-    have gd := p.src_good ((cod₃ _ _ (Polarity.rel_src _ r₀ (c₁ _ _ r₀))).good H₃.good)
-      ((cod₁ _ _ (Polarity.rel_src _ (c₁ _ _ r₀) r₀)).good H₁.good)
-    intro w w' r
-    simpa [Dinf.appNe_seq, Dinf.seq_of_ne_bot (gs.2 _ _ (c₁ _ _ r)), Dinf.seq_of_ne_bot (ad _ _ r),
-      Dinf.seq_of_ne_bot (gs.2 _ _ (c₁ _ _ r₀)), Dinf.seq_of_ne_bot (ad _ _ r₀),
-      Dinf.seq_of_ne_bot (gd.2 _ _ (k _ _ r₀))] using k w w' r
-  | @prod _ _ p B₁ B₂ h₁ h₂ ih₁ ih₂ =>
-    refine Positive.cancel_or H₁ H₃ (.prod h₁ h₂) hρ hXM hS hU fun hocc => ?_
-    have hI := Positive.act_def H₁ H₂ H₃ (.prod h₁ h₂) hρ hf hg hS hT hU (z := z)
+    simp at hocc hu k₁ hd
+    have c₁ := fun w w' r => cod₁ _ _ (p.rel_src (k₁ w w' r) r)
+    have c₃ := fun w w' r => cod₃ _ _ (p.rel_src r (k₁ w w' r))
+    simp [hocc]
+    refine (p.src_good (dom₃.good H₃.good) (dom₁.good H₁.good)).appNe_seq_left
+      (fun w r => by
+        simpa using p.src_good ((c₃ _ _ r).good H₃.good) ((c₁ _ _ r).good H₁.good))
+      (by simp) fun w w' r => ?_
+    have k₂ := ih₂ hρ (by simpa using c₁ _ _ r) (by simpa using cod₂ _ _ (dom₂.good H₂.good).1)
+      (by simpa using c₃ _ _ r) _ _ (by simpa using hu _ _ (k₁ _ _ r))
+    simpa [Dinf.seq_of_ne_bot (gs.2 _ _ (k₁ _ _ r)), Dinf.seq_of_ne_bot (hd _ _ r)] using k₂
+  | @prod _ _ p _ _ h₁ h₂ ih₁ ih₂ =>
+    refine Positive.cancel_or H₁ H₃ (.prod h₁ h₂) hρ hXM hS hU fun hocc u u' hu => ?_
+    rw [Tm.actDen_sigma_eq hocc
+      (Positive.act_def H₁ H₂ H₃ (.prod h₁ h₂) hρ hf hg hS hT hU u u' hu)]
     obtain ⟨A₁, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_sigma_inv hS
     obtain ⟨A₂, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_sigma_inv hT
     obtain ⟨A₃, G₃, dom₃, cod₃, rfl⟩ := Decode.strict_sigma_inv hU
-    have c₁ := ih₁ hρ dom₁ dom₂ dom₃
-    simp at hocc
-    intro u u' hu
-    have hI' := hI u u' hu
-    simp [hocc] at hI' hu
-    obtain ⟨n₁, n₂⟩ := Dinf.seq_ne_bot hI'
-    have d₁ := cod₁ _ _ (Polarity.rel_src _ hu.1 (c₁ _ _ hu.1))
-    have d₃ := cod₃ _ _ (Polarity.rel_src _ (c₁ _ _ hu.1) hu.1)
-    have k := ih₂ hρ (by simpa using d₁) (by simpa using cod₂ _ _ (dom₂.good H₂.good).1)
-      (by simpa using d₃) _ _ (by simpa using hu.2)
-    have gd := p.src_good (d₃.good H₃.good) (d₁.good H₁.good)
-    simpa [hocc, Dinf.seq_of_ne_bot n₁, Dinf.seq_of_ne_bot (Dinf.seq_ne_bot n₂).1,
-      Dinf.seq_of_ne_bot ((p.src_good (dom₃.good H₃.good) (dom₁.good H₁.good)).2 _ _ (c₁ _ _ hu.1)),
-      Dinf.seq_of_ne_bot (gd.2 _ _ k)] using And.intro (c₁ _ _ hu.1) k
+    simp at hocc hu
+    have k₁ := ih₁ hρ dom₁ dom₂ dom₃ _ _ hu.1
+    have c₁ := cod₁ _ _ (p.rel_src hu.1 k₁)
+    have c₃ := cod₃ _ _ (p.rel_src k₁ hu.1)
+    have k₂ := ih₂ hρ (by simpa using c₁) (by simpa using cod₂ _ _ (dom₂.good H₂.good).1)
+      (by simpa using c₃) _ _ (by simpa using hu.2)
+    simpa [hocc, Dinf.seq_of_ne_bot ((p.src_good (c₃.good H₃.good) (c₁.good H₁.good)).2 _ _ k₂),
+      Dinf.seq_of_ne_bot ((p.src_good (dom₃.good H₃.good) (dom₁.good H₁.good)).2 _ _ k₁)] using
+      And.intro k₁ k₂
 
-
-public theorem Sig.Fam.body_act {X Y : I →ₚ PER D∞} {g₁ g₂ : D∞ →ₛ D∞ →ₛ D∞}
-    (F₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (F₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
+public theorem Sig.Fam.body_act (F₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (F₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
     (hg : ∀ d d' u u', d ~ d' ∈ₚ I → u ~ u' ∈ₚ X d → g₁ d u ~ g₂ d' u' ∈ₚ Y d)
     (j : Fin (Δ c).arity) (r : i ~ i' ∈ₚ I)
     (hS : ⊨[V₁] Sig.bodyVal Δ c j x₁ i ∼ Sig.bodyVal Δ c j x₂ i' ∈[k₁] S)
@@ -355,8 +331,8 @@ public theorem Sig.Fam.body_act {X Y : I →ₚ PER D∞} {g₁ g₂ : D∞ →�
     (by simpa [Sig.bodyVal] using hS) (by simpa [Sig.bodyVal] using hC) (z₁ := z₁) (z₂ := z₂)
     u u' hu
 
-public theorem Sig.Fam.body_cancel {X Y M : I →ₚ PER D∞} {f g : D∞ →ₛ D∞ →ₛ D∞}
-    (F₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X) (F₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
+public theorem Sig.Fam.body_cancel (F₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X)
+    (F₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
     (F₃ : Sig.Fam Δ c I R V₃ m₁ m₂ M) (hXM : ∀ d u u', u ~ u' ∈ₚ X d → u ~ u' ∈ₚ M d)
     (hf : ∀ d d' u u', d ~ d' ∈ₚ I → u ~ u' ∈ₚ X d → f d u ~ f d' u' ∈ₚ Y d)
     (hg : ∀ d d' u u', d ~ d' ∈ₚ I → u ~ u' ∈ₚ Y d → g d u ~ g d' u' ∈ₚ M d)
@@ -372,14 +348,14 @@ public theorem Sig.Fam.body_cancel {X Y M : I →ₚ PER D∞} {f g : D∞ →�
     (by simpa [Sig.bodyVal] using hS) (by simpa [Sig.bodyVal] using hT)
     (by simpa [Sig.bodyVal] using hU) (z := z) u u' hu
 
-public theorem Sig.fixFam {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+public theorem Sig.fixFam {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) :
     Sig.Fam Δ c (Sig.idx Δ c (Δ.stage c W)) (Sig.recompute Δ c (Δ.stage c W)) W
       (Dinf.strictFam c) (Dinf.strictFam c) (Sig.fix Δ c (Δ.stage c W)) :=
   ⟨Sig.Frame.world hΔ ih hW hc, fun _ _ r =>
     ⟨_, (Sig.Frame.world hΔ ih hW hc).fam (hW.fixed c hc) r⟩⟩
 
-theorem Sig.fix_body {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+theorem Sig.fix_body {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) (j : Fin (Δ c).arity)
     (r : i ~ i' ∈ₚ Sig.idx Δ c (Δ.stage c W)) :
     ∃ S, ⊨[W] Sig.bodyVal Δ c j (Dinf.strictFam c) i ∼ Sig.bodyVal Δ c j (Dinf.strictFam c) i'
@@ -387,7 +363,7 @@ theorem Sig.fix_body {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (l
   (Sig.Frame.world hΔ ih hW hc).body le_rfl
     (fun _ _ => (Sig.Frame.world hΔ ih hW hc).fam (hW.fixed c hc)) j r
 
-theorem Sig.read_inv {Δ : Sig s} {c : Fin s} {Z : Sig.idx Δ c (Δ.stage c W) →ₚ PER D∞}
+theorem Sig.read_inv {Z : Sig.idx Δ c (Δ.stage c W) →ₚ PER D∞}
     (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     (gZ : GoodFam Z) (hr : Sig.read Δ c (Δ.stage c W) Z i x y)
     (h₀ : i ~ i₀ ∈ₚ Sig.idx Δ c (Δ.stage c W)) (h₁ : i ~ i₁ ∈ₚ Sig.idx Δ c (Δ.stage c W)) :
@@ -402,8 +378,7 @@ theorem Sig.read_inv {Δ : Sig s} {c : Fin s} {Z : Sig.idx Δ c (Δ.stage c W) �
   exact ⟨j, u, u', S, rfl, rfl, d,
     by simpa [Decode.per_left d₁ d₂, Decode.per_right d₂ d, Decode.per_eq d] using m⟩
 
-public theorem Sig.recFam_good {I : PER D∞} {Fx : I →ₚ PER D∞} {o : ι} {P r : ι → D∞ → D∞ → D∞}
-    {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i → ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R}
+public theorem Sig.recFam_good {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i → ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R}
     (hW : W.Good) (hF : GoodFam Fx) (hr : ∀ a i, r a i Dinf.ne = Dinf.ne) :
     GoodFam ((Decode.decoding W).recFam Fx o P r hP) := by
   intro i hi
@@ -413,8 +388,7 @@ public theorem Sig.recFam_good {I : PER D∞} {Fx : I →ₚ PER D∞} {o : ι} 
   obtain ⟨_, _, d⟩ := hP a b i₀ i₁ _ _ (I.trans (I.symm h₀) h₁) (Fx.congr h₀ ▸ (hF i hi).1)
   simpa [hr, Decode.per_eq d] using d.ne_mem hW
 
-theorem Sig.recFam_closed {Δ : Sig s} {c : Fin s} {o : ι} {P r : ι → D∞ → D∞ → D∞}
-    {hP : ∀ a b i i' v v', i ~ i' ∈ₚ Sig.idx Δ c (Δ.stage c W) →
+theorem Sig.recFam_closed {hP : ∀ a b i i' v v', i ~ i' ∈ₚ Sig.idx Δ c (Δ.stage c W) →
       v ~ v' ∈ₚ Sig.fix Δ c (Δ.stage c W) i → ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R}
     (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     (gZ : GoodFam ((Decode.decoding W).recFam _ o P r hP))
@@ -432,14 +406,12 @@ theorem Sig.recFam_closed {Δ : Sig s} {c : Fin s} {o : ι} {P r : ι → D∞ �
   obtain ⟨j, u, u', S, rfl, rfl, d, m⟩ := Sig.read_inv hΔ ih hW hc gZ hr h₀ h₁
   exact h a b i₀ i₁ j u u' S (PER.trans _ (PER.symm _ h₀) h₁) d m
 
-public theorem Sig.methodsVal_ne_bot {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+public theorem Sig.methodsVal_ne_bot {Δ : Sig s} {c : Fin k}
     {e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)}
     (h : ∀ j, ⟦ Δ ∣ e j ⟧ᵈ (ρ ∷ Dinf.ne ∷ Dinf.ne) ≠ ⊥) : Sig.methodsVal Δ hk c e ρ ≠ ⊥ := by
   simp [Sig.methodsVal, Dinf.methodsTest, Dinf.seqFin_of_ne_bot h]
 
-theorem Sig.recFn_eq_recVal {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
-    {e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)}
-    (hm : Sig.methodsVal Δ hk c e ρ ≠ ⊥) (hd : d ≠ ⊥) (hx : x ≠ ⊥) :
+theorem Sig.recFn_eq_recVal (hm : Sig.methodsVal Δ hk c e ρ ≠ ⊥) (hd : d ≠ ⊥) (hx : x ≠ ⊥) :
     Sig.recFn Δ hk c e ρ d x = Sig.recVal Δ hk c e ρ d x := by
   simp [Sig.recFn_apply, Dinf.seq_of_ne_bot hm, Dinf.seq_of_ne_bot hd, Dinf.seq_of_ne_bot hx]
 
@@ -655,8 +627,7 @@ public theorem Sig.ElimData.induction (h : Sig.ElimData Δ hk c Γ P ℓ e W ρ)
       Decode.per W (⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v)) (⟦ Δ ∣ P ⟧ᵈ (ρ b ∷ i' ∷ v')) :=
   (show _ ∧ _ from Sig.fix_le _ _ _ h.pred_good h.closed i x).2 a b i i' (PER.refl_left _ r) r
 
-public theorem Sig.ElimData.ofPair {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
-    {e₁ e₂ : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (hΔ : ⊢ Δ)
+public theorem Sig.ElimData.ofPair {e₁ e₂ : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (hΔ : ⊢ Δ)
     (ih : Δ.Sound (Fin.castLE hk c) (le_of_lt (Fin.castLE hk c).isLt))
     (hW : Δ.Admissible k W) (hρ : Δ ⊨[W] ρ₁ ≡ ρ₂ ∶ Γ)
     (vP : Δ ∣ Γ ∷ (Δ.prefix hk)[c].indexTy ∷ μ c # 0 ⊨[W] P ≡ P ∶ 𝓤 ℓ)
@@ -698,7 +669,7 @@ public theorem Sig.eval_etaMethods (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 public noncomputable def Dinf.etaTot (c : Nat) : D∞ :=
   Dinf.lam (ƛₛ d ↦ Dinf.sigma (Dinf.mu c d) (ƛₛ _ ↦ Dinf.mu c d))
 
-theorem Sig.eta_tot {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k)
+theorem Sig.eta_tot (hW : Δ.Admissible k W) (hc : c.val < k)
     (r : d ~ d' ∈ₚ Sig.idx Δ c (Δ.stage c W)) :
     ⊨[W] Dinf.appNe (Dinf.etaTot c) d ∼ Dinf.appNe (Dinf.etaTot c) d' ∈[Δ[c].level]
       SigmaRel Dinf.fstNe Dinf.sndNe (Sig.fix Δ c (Δ.stage c W) d)
@@ -707,25 +678,25 @@ theorem Sig.eta_tot {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.va
   simp [Dinf.etaTot]
   exact DecodeAt.sigma m fun _ _ _ => m
 
-theorem Sig.eta_decodes {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k) :
+theorem Sig.eta_decodes (hW : Δ.Admissible k W) (hc : c.val < k) :
     Decodes W (Sig.idx Δ c (Δ.stage c W)) (Dinf.appNe (Dinf.etaTot c))
       (Dinf.appNe (Dinf.etaTot c)) :=
   fun _ _ r => ⟨_, _, Sig.eta_tot hW hc r⟩
 
-theorem Sig.eta_fam {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k)
+theorem Sig.eta_fam (hW : Δ.Admissible k W) (hc : c.val < k)
     (r : d ~ d' ∈ₚ Sig.idx Δ c (Δ.stage c W)) :
     ⊨[W] Dinf.appNe (Dinf.etaTot c) d ∼ Dinf.appNe (Dinf.etaTot c) d' ∈[Δ[c].level]
       (Sig.eta_decodes hW hc).fam d :=
   (Sig.eta_decodes hW hc).fib_eq r (Sig.eta_tot hW hc r) ▸ Sig.eta_tot hW hc r
 
-theorem Sig.etaTotFam {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+theorem Sig.etaTotFam {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) :
     Sig.Fam Δ c (Sig.idx Δ c (Δ.stage c W)) (Sig.recompute Δ c (Δ.stage c W)) W
       (Dinf.etaTot c) (Dinf.etaTot c) (Sig.eta_decodes hW hc).fam :=
   ⟨Sig.Frame.world hΔ ih hW hc, fun _ _ r =>
     ⟨_, Sig.eta_fam hW hc r⟩⟩
 
-theorem Sig.eta_body {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+theorem Sig.eta_body {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) (j : Fin (Δ c).arity)
     (r : i ~ i' ∈ₚ Sig.idx Δ c (Δ.stage c W)) :
     ∃ S, ⊨[W] Sig.bodyVal Δ c j (Dinf.etaTot c) i ∼ Sig.bodyVal Δ c j (Dinf.etaTot c) i'
@@ -733,7 +704,7 @@ theorem Sig.eta_body {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (l
   (Sig.etaTotFam hΔ ih hW hc).body le_rfl
     (fun _ _ => Sig.eta_fam hW hc) j r
 
-theorem Sig.eta_fst {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k) :
+theorem Sig.eta_fst (hW : Δ.Admissible k W) (hc : c.val < k) :
     ∀ d d' x y, d ~ d' ∈ₚ Sig.idx Δ c (Δ.stage c W) → x ~ y ∈ₚ (Sig.eta_decodes hW hc).fam d →
       Dinf.fstFn d x ~ Dinf.fstFn d' y ∈ₚ Sig.fix Δ c (Δ.stage c W) d := fun _ _ _ _ r hx => by
   simp [(Sig.eta_decodes hW hc).fib_eq (PER.refl_left _ r)
@@ -762,14 +733,14 @@ public noncomputable def Sig.etaFam (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (fun a i v => a.elim v fun b => Sig.recVal Δ hk c (Sig.etaMethods Δ hk c) (ρ b) i v)
     fun _ _ _ _ _ _ r _ => ⟨_, _, Decode.mu (hW.fixed (Fin.castLE hk c) c.isLt) le_rfl r⟩
 
-public theorem Sig.etaFam_good {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hW : Δ.Admissible k W)
+public theorem Sig.etaFam_good {Δ : Sig s} (hW : Δ.Admissible k W)
     (ρ : Bool → ValEnv n) : GoodFam (Δ.etaFam hk c hW ρ) :=
   Sig.recFam_good hW.good (Sig.fix_good _ _ _) fun a _ => by
     cases a with
     | none => rfl
     | some b => exact Sig.recVal_ne ..
 
-theorem Sig.eta_rec {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
+theorem Sig.eta_rec {c : Fin k} (hΔ : ⊢ Δ)
     (ih : Δ.Sound (Fin.castLE hk c) (le_of_lt (Fin.castLE hk c).isLt))
     (hW : Δ.Admissible k W) (ρ : Bool → ValEnv n) (g : Bool)
     (r : d ~ d' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
@@ -782,7 +753,7 @@ theorem Sig.eta_rec {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
     ((ih.index hΔ hW c.isLt).ne_bot hW.good r).1 hx₀, hx₀,
     Decode.per_ne_bot hW.good (hx.2 (some g) (some g) d d (PER.refl_left _ r) (PER.refl_left _ r))⟩
 
-theorem Sig.eta_sect {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
+theorem Sig.eta_sect {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
     (ih : Δ.Sound (Fin.castLE hk c) (le_of_lt (Fin.castLE hk c).isLt))
     (hW : Δ.Admissible k W) (ρ : Bool → ValEnv n) (g : Bool) :
     ∀ d d' x y, d ~ d' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) →
@@ -803,7 +774,7 @@ theorem Sig.eta_sect {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
     Dinf.seq_of_ne_bot (gd.2 _ _ hs), Dinf.seq_of_ne_bot (gd.ne_bot_right hs), hx.1]
   exact hs
 
-theorem Sig.eta_fst_sect {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
+theorem Sig.eta_fst_sect {c : Fin k} (hΔ : ⊢ Δ)
     (ih : Δ.Sound (Fin.castLE hk c) (le_of_lt (Fin.castLE hk c).isLt))
     (hW : Δ.Admissible k W) (ρ : Bool → ValEnv n) (g : Bool) :
     ∀ d d' x y, d ~ d' ∈ₚ Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) →
@@ -841,7 +812,7 @@ theorem Sig.eta_elim {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
     simpa [Sig.recVal_fix Δ hk c _ (ρ g) j i v, Sig.eval_etaMethods Δ hk c j,
       Dinf.seq_of_ne_bot ((dM.good hW.good).2 _ _ dn)] using Sig.fix_intro hΔ ih hW c.isLt j r dM dn
 
-public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
+public theorem Sig.eta_closed {Δ : Sig s} {c : Fin k} (hΔ : ⊢ Δ)
     (ih : Δ.Sound (Fin.castLE hk c) (le_of_lt (Fin.castLE hk c).isLt))
     (hW : Δ.Admissible k W) (ρ : Bool → ValEnv n) :
     Sig.Closed Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) (Δ.etaFam hk c hW ρ) :=

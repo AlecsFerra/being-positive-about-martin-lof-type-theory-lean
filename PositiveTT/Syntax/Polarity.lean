@@ -25,9 +25,9 @@ public theorem Polarity.flip_src (p : Polarity) (a b : α) : p.flip.src a b = p.
   cases p <;> rfl
 
 @[simp]
-public theorem Polarity.src_weaken (p : Polarity) (a b : Tm s n) : p.src (⇡ a) (⇡ b) = ⇡ (p.src a b) := by
+public theorem Polarity.src_weaken (p : Polarity) (a b : Tm s n) :
+    p.src (⇡ a) (⇡ b) = ⇡ (p.src a b) := by
   cases p <;> rfl
-
 
 @[simp]
 public theorem Polarity.src_self (p : Polarity) (a : α) : p.src a a = a := by

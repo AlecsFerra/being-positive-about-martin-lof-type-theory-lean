@@ -293,12 +293,4 @@ public theorem Decode.extend (hle : W ≤ W') (hag : ∀ ℓ' < ℓ, World.Agree
     (d : ⊨[W] t₁ ∼ t₂ ∈[ℓ] τ) : ⊨[W'] t₁ ∼ t₂ ∈[ℓ] τ :=
   DecodeAt.transport d (fun ℓ' lt _ => Universe.agree (hag ℓ' lt)) (W.upTo_le.trans hle)
 
-public theorem Decode.not_lam (h : ⊨[W] Dinf.lam b ∼ t₂ ∈[ℓ] τ) : False := by
-  generalize e : Dinf.lam b = t₁ at h
-  cases h <;> simpa using congrArg Dinf.tagOf e
-
-public theorem Decode.not_pair (h : ⊨[W] Dinf.pair a b ∼ t₂ ∈[ℓ] τ) : False := by
-  generalize e : Dinf.pair a b = t₁ at h
-  cases h <;> simpa using congrArg Dinf.tagOf e
-
 end Realizability

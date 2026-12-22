@@ -11,7 +11,6 @@ public theorem Polarity.src_weakenMap (p : Polarity) (a b : Tm s (n + 2)) :
     p.src a.weakenMap b.weakenMap = (p.src a b).weakenMap := by
   cases p <;> rfl
 
-@[simp]
 theorem Subst.ren_succ_comp (π : Subst (m + 1) k s) : (Subst.ren Ren.succ).comp π = π.tail :=
   rfl
 
@@ -53,7 +52,7 @@ theorem ActEnv.map_weaken (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f) 
     ∀ {k} {π : Subst _ k _} {Φ a a' u u'}, Subst.WellTyped Δ π (Ψ ∷ C) Φ →
     Δ ∣ Φ ⊢ a ≡ a' ∶ I.ofClosed → Δ ∣ Φ ⊢ u ≡ u' ∶ ((⇡ F₀).subst π) a →
     Δ ∣ Φ ⊢ f.weakenMap.subst ((π.extend a).extend u) ≡ f.weakenMap.subst ((π.extend a').extend u') ∶ ((⇡ F₁).subst π) a := fun hπ ha hu => by
-  simpa [Tm.weakenMap_subst_extend, Tm.weaken_subst_tail] using
+  simpa [Tm.weakenMap_subst_extend, Subst.ren_succ_comp, Tm.weaken_subst_tail] using
     hE.map hπ.tail ha (by simpa [Tm.weaken_subst_tail] using hu)
 
 theorem ActEnv.lift (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 q) :
@@ -117,8 +116,8 @@ theorem DefEq.app_zero (h : Δ ∣ Γ ⊢ t ≡ t' ∶ Π̶ τ υ) : Δ ∣ Γ �
 
 theorem DefEq.app_weaken (h : Δ ∣ Γ ⊢ t ≡ t' ∶ Π̶ X ⇡ Y) (ha : Δ ∣ Γ ∷ C ⊢ a ≡ a' ∶ ⇡ X) :
     Δ ∣ Γ ∷ C ⊢ ⇡ t a ≡ ⇡ t' a' ∶ ⇡ Y := by
-  have h' := DefEq.app (DefEq.weaken (υ := C) h) ha
-  rwa [Tm.weaken_rename, Tm.weaken_subst1] at h'
+  show Δ ∣ Γ ∷ C ⊢ ⇡ t a ≡ ⇡ t' a' ∶ Y.rename Ren.succ
+  simpa using DefEq.app (DefEq.weaken (υ := C) h) ha
 
 public theorem Positive.act_congr (ρ ρ' : Subst n m s) (hB : Δ ∣ Γ ⊢[p, I, ℓ] B)
     (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f) (h₀ : ℓ ≤ L₀) (h₁ : ℓ ≤ L₁) (θ θ' : Subst (n + 1) m s)
@@ -179,14 +178,13 @@ public def Retract (Δ : Sig s) (I : Tm s 0) (Ψ : Ctx s m) (F : Tm s m) (f g : 
 theorem Retract.weaken (h : Retract Δ I Ψ F f g) :
     Retract Δ I (Ψ ∷ C) (⇡ F) f.weakenMap g.weakenMap :=
   fun hπ ha hu => by
-    simpa [Tm.weakenMap_subst_extend, Tm.weaken_subst_tail] using
+    simpa [Tm.weakenMap_subst_extend, Subst.ren_succ_comp, Tm.weaken_subst_tail] using
       h hπ.tail ha (by simpa [Tm.weaken_subst_tail] using hu)
 
 theorem DefEq.lam_app_weaken (hN : Δ ∣ Γ ∷ τ ⊢ N ∶ υ) (hX : Δ ∣ Γ ∷ C ⊢ X ∶ ⇡ τ) :
     Δ ∣ Γ ∷ C ⊢ ⇡ (ƛ N) X ≡ N.subst (Subst.head X) ∶ υ.subst (Subst.head X) := by
   have hr : Ren.WellTyped Ren.succ Γ (Γ ∷ C) := fun hx => LookupCtx.there hx
-  have h := DefEq.lamβ (DefEq.rename hN hr.lift) hX
-  rwa [Tm.rename_succ_lift_subst1, Tm.rename_succ_lift_subst1] at h
+  simpa [Tm.weaken, Tm.rename_succ_lift_subst1] using DefEq.lamβ (DefEq.rename hN hr.lift) hX
 
 @[expose]
 public def Identity (Δ : Sig s) (I : Tm s 0) (Ψ : Ctx s m) (F : Tm s m) (h : Tm s (m + 2)) : Prop :=
@@ -195,7 +193,7 @@ public def Identity (Δ : Sig s) (I : Tm s 0) (Ψ : Ctx s m) (F : Tm s m) (h : T
 
 theorem Identity.weaken (hi : Identity Δ I Ψ F h) : Identity Δ I (Ψ ∷ C) (⇡ F) h.weakenMap :=
   fun hπ ha hu => by
-    simpa [Tm.weakenMap_subst_extend, Tm.weaken_subst_tail] using
+    simpa [Tm.weakenMap_subst_extend, Subst.ren_succ_comp, Tm.weaken_subst_tail] using
       hi hπ.tail ha (by simpa [Tm.weaken_subst_tail] using hu)
 
 theorem Positive.id_or (B : Tm s (n + 1))
@@ -261,7 +259,7 @@ public def Composite (Δ : Sig s) (I : Tm s 0) (Ψ : Ctx s m) (F₀ F₂ : Tm s 
 theorem Composite.weaken (hc : Composite Δ I Ψ F₀ F₂ f g h) :
     Composite Δ I (Ψ ∷ C) (⇡ F₀) (⇡ F₂) f.weakenMap g.weakenMap h.weakenMap :=
   fun hπ ha hu => by
-    simpa [Tm.weakenMap_subst_extend, Tm.weaken_subst_tail] using
+    simpa [Tm.weakenMap_subst_extend, Subst.ren_succ_comp, Tm.weaken_subst_tail] using
       hc hπ.tail ha (by simpa [Tm.weaken_subst_tail] using hu)
 
 theorem Positive.comp_or (B : Tm s (n + 1)) (ρ : Subst n m s)
@@ -273,14 +271,33 @@ theorem Positive.comp_or (B : Tm s (n + 1)) (ρ : Subst n m s)
   · simpa [Tm.act_of_not_occurs _ hocc, B.subst_inst_agree hocc ρ F' F] using hu
   · exact hmain hocc
 
+theorem ActEnv.typed (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f) (hB : Δ ∣ Γ ⊢[q, I, ℓ] B)
+    (h₀ : ℓ ≤ L₀) (h₁ : ℓ ≤ L₁) (p : Polarity) :
+    Δ ∣ Ψ ⊢ B.subst (ρ.inst (p.src F₁ F₀)) ∶ 𝓤 (p.src L₁ L₀) :=
+  Positive.typed (by cases p <;> assumption) (hE.inst p) hB
+
+theorem Positive.act_inner {ρ : Subst n m s} (hB : Δ ∣ Γ ⊢[p, I, ℓ] B)
+    (hf : ActEnv Δ I L₀ L₁ Γ ρ ρ F₀ F₁ Ψ f) (hg : ActEnv Δ I L₁ L₂ Γ ρ ρ F₁ F₂ Ψ g)
+    (h₀ : ℓ ≤ L₀) (h₁ : ℓ ≤ L₁) (h₂ : ℓ ≤ L₂) (θ : Subst (n + 1) m s)
+    (hθ : (Subst.ren Ren.castSucc).comp θ = ρ) (hu : Δ ∣ Ψ ⊢ u ≡ u' ∶ B.subst (ρ.inst (p.src F₀ F₂))) :
+    Δ ∣ Ψ ⊢ B.act (Fin.last n) θ (p.src f g) u ≡ B.act (Fin.last n) θ (p.src f g) u' ∶ B.subst (ρ.inst F₁) := by
+  simpa using Positive.act_congr ρ ρ hB (hf.pick hg p) (by cases p <;> assumption)
+    (by cases p <;> assumption) θ θ hθ hθ (by simpa using hu)
+
+theorem Positive.act_outer {ρ : Subst n m s} (hB : Δ ∣ Γ ⊢[p, I, ℓ] B)
+    (hf : ActEnv Δ I L₀ L₁ Γ ρ ρ F₀ F₁ Ψ f) (hg : ActEnv Δ I L₁ L₂ Γ ρ ρ F₁ F₂ Ψ g)
+    (h₀ : ℓ ≤ L₀) (h₁ : ℓ ≤ L₁) (h₂ : ℓ ≤ L₂) (θ : Subst (n + 1) m s)
+    (hθ : (Subst.ren Ren.castSucc).comp θ = ρ) (hu : Δ ∣ Ψ ⊢ u ≡ u' ∶ B.subst (ρ.inst F₁)) :
+    Δ ∣ Ψ ⊢ B.act (Fin.last n) θ (p.src g f) u ≡ B.act (Fin.last n) θ (p.src g f) u' ∶ B.subst (ρ.inst (p.src F₂ F₀)) := by
+  simpa using Positive.act_congr ρ ρ hB (hg.pick hf p) (by cases p <;> assumption)
+    (by cases p <;> assumption) θ θ hθ hθ (by simpa using hu)
+
 public theorem Positive.act_comp (ρ : Subst n m s) (hB : Δ ∣ Γ ⊢[p, I, ℓ] B)
     (hf : ActEnv Δ I L₀ L₁ Γ ρ ρ F₀ F₁ Ψ f) (hg : ActEnv Δ I L₁ L₂ Γ ρ ρ F₁ F₂ Ψ g)
-    (hh : ActEnv Δ I L₀ L₂ Γ ρ ρ F₀ F₂ Ψ h) (hL₀ : ℓ ≤ L₀) (hL₁ : ℓ ≤ L₁) (hL₂ : ℓ ≤ L₂)
+    (hh : ActEnv Δ I L₀ L₂ Γ ρ ρ F₀ F₂ Ψ h) (h₀ : ℓ ≤ L₀) (h₁ : ℓ ≤ L₁) (h₂ : ℓ ≤ L₂)
     (hc : Composite Δ I Ψ F₀ F₂ f g h) (θ : Subst (n + 1) m s)
     (hθ : (Subst.ren Ren.castSucc).comp θ = ρ) (hu : Δ ∣ Ψ ⊢ u ∶ B.subst (ρ.inst (p.src F₀ F₂))) :
     Δ ∣ Ψ ⊢ B.act (Fin.last n) θ (p.src g f) (B.act (Fin.last n) θ (p.src f g) u) ≡ B.act (Fin.last n) θ h u ∶ B.subst (ρ.inst (p.src F₂ F₀)) := by
-  have hl : ∀ (q : Polarity) {a b}, ℓ ≤ a → ℓ ≤ b → ℓ ≤ q.src a b := fun q _ _ _ _ => by
-    cases q <;> assumption
   induction hB generalizing m Ψ F₀ F₁ F₂ f g h u with
   | leaf hA => simpa using hu
   | family ha =>
@@ -291,83 +308,71 @@ public theorem Positive.act_comp (ρ : Subst n m s) (hB : Δ ∣ Γ ⊢[p, I, �
     refine Positive.comp_or _ ρ (fun hocc => ?_) hu
     simp at hocc hu
     simp [hocc]
-    have hM := Positive.act_congr _ _ hB ((hf.pick hg q).lift hA) (hl q hL₀ hL₁) (hl q hL₁ hL₂)
-      θ.lift θ.lift (by simp [hθ]) (by simp [hθ]) (by simpa using DefEq.app_zero hu)
-    refine DefEq.lam (by simpa using Positive.typed (hl q hL₂ hL₀) ((hh.lift hA).inst q) hB)
-      (DefEq.subst hA hf.sub) (DefEq.trans (t₂ := B.act (Fin.last _) θ.lift (q.src g f).weakenMap
+    have hM := Positive.act_inner hB (hf.lift hA) (hg.lift hA) h₀ h₁ h₂ θ.lift (by simp [hθ])
+      (by simpa using DefEq.app_zero hu)
+    refine DefEq.lam (by simpa using (hh.lift hA).typed hB h₀ h₂ q) (DefEq.subst hA hf.sub)
+      (DefEq.trans (t₂ := B.act (Fin.last _) θ.lift (q.src g f).weakenMap
         (B.act (Fin.last _) θ.lift (q.src f g).weakenMap (⇡ u # 0))) ?_ ?_)
-    · simpa using Positive.act_congr _ _ hB ((hg.pick hf q).lift hA) (hl q hL₁ hL₀)
-        (hl q hL₂ hL₁) θ.lift θ.lift (by simp [hθ]) (by simp [hθ])
-        (by simpa using DefEq.lam_app_weaken hM.wf_left (DefEq.var LookupCtx.here))
+    · simpa using Positive.act_outer hB (hf.lift hA) (hg.lift hA) h₀ h₁ h₂ θ.lift (by simp [hθ])
+        (by simpa using DefEq.lam_app_weaken hM (DefEq.var LookupCtx.here))
     · simpa using ih _ (hf.lift hA) (hg.lift hA) (hh.lift hA) hc.weaken θ.lift (by simp [hθ])
         (by simpa using DefEq.app_zero hu)
   | @sigma _ _ A q B hA hB ih =>
-    have hθe : ∀ a, (Subst.ren Ren.castSucc).comp (θ.extend a) = ρ.extend a := fun a => by simp [hθ]
     refine Positive.comp_or _ ρ (fun hocc => ?_) hu
     simp at hocc hu
     simp [hocc]
-    have hM := Positive.act_congr _ _ hB ((hf.pick hg q).extend hA (DefEq.fst hu))
-      (hl q hL₀ hL₁) (hl q hL₁ hL₂) _ _ (hθe _) (hθe _) (by simpa using DefEq.snd hu)
-    have hM' : Δ ∣ Ψ ⊢ B.act (Fin.last _) (θ.extend (pr₁ u)) (q.src f g) (pr₂ u) ∶ (B.subst (ρ.lift.inst ⇡ F₁)) [/ pr₁ u ] := by
-      simpa using hM.wf_left
-    have hfst := DefEq.fstβ (DefEq.fst hu) hM'
-    have hc' := Positive.act_congr _ _ hB ((hg.pick hf q).extend hA hfst.symm) (hl q hL₁ hL₀)
-      (hl q hL₂ hL₁) _ _ (hθe _) (hθe _) (by simpa using (DefEq.sndβ (DefEq.fst hu) hM').symm)
-    simp at hc'
-    refine (DefEq.pair (DefEq.subst hA hf.sub)
-      (by simpa using Positive.typed (hl q hL₂ hL₀) ((hh.lift hA).inst q) hB) hfst.symm ?_).symm
-    simpa using (ih _ (hf.extend hA (DefEq.fst hu)) (hg.extend hA (DefEq.fst hu))
-      (hh.extend hA (DefEq.fst hu)) hc _ (hθe _) (by simpa using DefEq.snd hu)).symm.trans hc'
-  | @arr _ _ B₁ q B₂ h₁ h₂ ih₁ ih₂ =>
+    have hx := DefEq.fst hu
+    have hM : Δ ∣ Ψ ⊢ B.act (Fin.last _) (θ.extend (pr₁ u)) (q.src f g) (pr₂ u) ∶ (B.subst (ρ.lift.inst ⇡ F₁)) [/ pr₁ u ] := by
+      simpa using Positive.act_inner hB (hf.extend hA hx) (hg.extend hA hx) h₀ h₁ h₂ _
+        (by simp [hθ]) (by simpa using DefEq.snd hu)
+    have he := (DefEq.fstβ hx hM).symm
+    refine (DefEq.pair (DefEq.subst hA hf.sub) (by simpa using (hh.lift hA).typed hB h₀ h₂ q) he
+      (DefEq.trans (t₂ := B.act (Fin.last _) (θ.extend (pr₁ u)) (q.src g f)
+        (B.act (Fin.last _) (θ.extend (pr₁ u)) (q.src f g) (pr₂ u))) ?_ ?_)).symm
+    · simpa using (ih _ (hf.extend hA hx) (hg.extend hA hx) (hh.extend hA hx) hc
+        (θ.extend (pr₁ u)) (by simp [hθ]) (by simpa using DefEq.snd hu)).symm
+    · simpa using Positive.act_congr _ _ hB ((hg.pick hf q).extend hA he)
+        (by cases q <;> assumption) (by cases q <;> assumption) (θ.extend (pr₁ u)) (θ.extend _)
+        (by simp [hθ]) (by simp [hθ]) (by simpa using (DefEq.sndβ hx hM).symm)
+  | @arr _ _ B₁ q B₂ hB₁ hB₂ ih₁ ih₂ =>
     refine Positive.comp_or _ ρ (fun hocc => ?_) hu
     simp at hocc hu
     simp [hocc]
-    have hY := Positive.act_congr _ _ h₁ ((hf.pick hg q).weaken (C := B₁.subst (ρ.inst F₁)))
-      (hl q hL₀ hL₁) (hl q hL₁ hL₂) θ.weaken θ.weaken (by simp [hθ]) (by simp [hθ])
-      (by simpa using DefEq.var LookupCtx.here)
-    have hN := Positive.act_congr _ _ h₂ ((hf.pick hg q).weaken (C := B₁.subst (ρ.inst F₁)))
-      (hl q hL₀ hL₁) (hl q hL₁ hL₂) θ.weaken θ.weaken (by simp [hθ]) (by simp [hθ])
-      (by simpa using DefEq.app_weaken hu (by simpa using hY))
-    have hX := Positive.act_congr _ _ h₁
-      ((hg.pick hf q).weaken (C := B₁.subst (ρ.inst (q.src F₂ F₀)))) (hl q hL₁ hL₀)
-      (hl q hL₂ hL₁) θ.weaken θ.weaken (by simp [hθ]) (by simp [hθ])
-      (by simpa using DefEq.var LookupCtx.here)
+    have hN := Positive.act_inner hB₂ hf.weaken hg.weaken h₀ h₁ h₂ θ.weaken (by simp [hθ])
+      (by simpa using DefEq.app_weaken hu (by
+        simpa using Positive.act_outer hB₁ hf.weaken hg.weaken h₀ h₁ h₂ θ.weaken (by simp [hθ])
+          (by simpa using DefEq.var (LookupCtx.here (τ := B₁.subst (ρ.inst F₁))))))
+    have hX := Positive.act_inner hB₁ hf.weaken hg.weaken h₀ h₁ h₂ θ.weaken (by simp [hθ])
+      (by simpa using DefEq.var (LookupCtx.here (τ := B₁.subst (ρ.inst (q.src F₂ F₀)))))
     have hx := DefEq.app_weaken hu
       (by simpa using ih₁ _ hf.weaken hg.weaken hh.weaken hc.weaken θ.weaken (by simp [hθ])
             (by simpa using DefEq.var (LookupCtx.here (τ := B₁.subst (ρ.inst (q.src F₂ F₀))))))
-    have hF := Positive.act_congr _ _ h₂
-      ((hf.pick hg q).weaken (C := B₁.subst (ρ.inst (q.src F₂ F₀)))) (hl q hL₀ hL₁)
-      (hl q hL₁ hL₂) θ.weaken θ.weaken (by simp [hθ]) (by simp [hθ]) (by simpa using hx)
-    have hG := Positive.act_congr _ _ h₂
-      ((hg.pick hf q).weaken (C := B₁.subst (ρ.inst (q.src F₂ F₀)))) (hl q hL₁ hL₀)
-      (hl q hL₂ hL₁) θ.weaken θ.weaken (by simp [hθ]) (by simp [hθ])
-      (by simpa using (DefEq.lam_app_weaken hN.wf_left (by simpa using hX.wf_left)).trans
-            (by simpa using hF))
-    simp at hG
-    refine DefEq.lam (DefEq.weaken (Positive.typed (hl q hL₂ hL₀) (hh.inst q) h₂))
-      (Positive.typed (hl q hL₂ hL₀) (hh.inst q) h₁) (hG.trans ?_)
-    simpa using ih₂ _ hf.weaken hg.weaken hh.weaken hc.weaken θ.weaken (by simp [hθ])
-      (by simpa using hx.wf_right)
-  | @prod _ _ q B₁ B₂ h₁ h₂ ih₁ ih₂ =>
+    have hF := Positive.act_inner hB₂ hf.weaken hg.weaken h₀ h₁ h₂ θ.weaken (by simp [hθ])
+      (by simpa using hx)
+    refine DefEq.lam (DefEq.weaken (hh.typed hB₂ h₀ h₂ q)) (hh.typed hB₁ h₀ h₂ q)
+      (DefEq.trans (t₂ := B₂.act (Fin.last _) θ.weaken (q.src g f).weakenMap
+        (B₂.act (Fin.last _) θ.weaken (q.src f g).weakenMap
+          (⇡ u (B₁.act (Fin.last _) θ.weaken h.weakenMap (# 0))))) ?_ ?_)
+    · simpa using Positive.act_outer hB₂ hf.weaken hg.weaken h₀ h₁ h₂ θ.weaken (by simp [hθ])
+        (DefEq.trans (by simpa using DefEq.lam_app_weaken hN (by simpa using hX)) (by simpa using hF))
+    · simpa using ih₂ _ hf.weaken hg.weaken hh.weaken hc.weaken θ.weaken (by simp [hθ])
+        (by simpa using hx.wf_right)
+  | @prod _ _ q B₁ B₂ hB₁ hB₂ ih₁ ih₂ =>
     refine Positive.comp_or _ ρ (fun hocc => ?_) hu
     simp at hocc hu
     simp [hocc]
-    have hx := (Positive.act_congr _ _ h₁ (hf.pick hg q) (hl q hL₀ hL₁) (hl q hL₁ hL₂) θ θ hθ hθ
-      (by simpa using DefEq.fst hu)).wf_left
+    have hx := Positive.act_inner hB₁ hf hg h₀ h₁ h₂ θ hθ (DefEq.fst hu)
     have hy : Δ ∣ Ψ ⊢ B₂.act (Fin.last _) θ (q.src f g) (pr₂ u) ∶ (⇡ (B₂.subst (ρ.inst F₁))) [/ B₁.act (Fin.last _) θ (q.src f g) (pr₁ u) ] := by
-      simpa using (Positive.act_congr _ _ h₂ (hf.pick hg q) (hl q hL₀ hL₁) (hl q hL₁ hL₂) θ θ hθ hθ
-        (by simpa using DefEq.snd hu)).wf_left
-    have e₁ := Positive.act_congr _ _ h₁ (hg.pick hf q) (hl q hL₁ hL₀) (hl q hL₂ hL₁) θ θ hθ hθ
-      (by simpa using DefEq.fstβ (by simpa using hx) hy)
-    have e₂ := Positive.act_congr _ _ h₂ (hg.pick hf q) (hl q hL₁ hL₀) (hl q hL₂ hL₁) θ θ hθ hθ
-      (by simpa using DefEq.sndβ (by simpa using hx) hy)
-    simp at e₁ e₂
-    refine DefEq.pair (Positive.typed (hl q hL₂ hL₀) (hh.inst q) h₁)
-      (DefEq.weaken (Positive.typed (hl q hL₂ hL₀) (hh.inst q) h₂))
-      (e₁.trans (by simpa using ih₁ _ hf hg hh hc θ hθ (by simpa using DefEq.fst hu))) ?_
-    simpa using e₂.trans (by simpa using ih₂ _ hf hg hh hc θ hθ (by simpa using DefEq.snd hu))
+      simpa using Positive.act_inner hB₂ hf hg h₀ h₁ h₂ θ hθ (by simpa using DefEq.snd hu)
+    refine DefEq.pair (hh.typed hB₁ h₀ h₂ q) (DefEq.weaken (hh.typed hB₂ h₀ h₂ q))
+      ((Positive.act_outer hB₁ hf hg h₀ h₁ h₂ θ hθ (DefEq.fstβ hx hy)).trans
+        (ih₁ _ hf hg hh hc θ hθ (DefEq.fst hu))) ?_
+    simpa using (Positive.act_outer hB₂ hf hg h₀ h₁ h₂ θ hθ
+      (by simpa using DefEq.sndβ hx hy)).trans
+        (ih₂ _ hf hg hh hc θ hθ (by simpa using DefEq.snd hu))
 
-theorem ActEnv.idMap (hf : ActEnv Δ I L₀ L₁ Γ ρ ρ F₀ F₁ Ψ f) : ActEnv Δ I L₀ L₀ Γ ρ ρ F₀ F₀ Ψ (# 0) where
+theorem ActEnv.idMap (hf : ActEnv Δ I L₀ L₁ Γ ρ ρ F₀ F₁ Ψ f) :
+    ActEnv Δ I L₀ L₀ Γ ρ ρ F₀ F₀ Ψ (# 0) where
   ctx := hf.ctx
   index := hf.index
   sub := hf.sub
@@ -383,5 +388,6 @@ public theorem Positive.act_cancel (ρ : Subst n m s) (hB : Δ ∣ Γ ⊢[p, I, 
     (hθ : (Subst.ren Ren.castSucc).comp θ = ρ) (hu : Δ ∣ Ψ ⊢ u ∶ B.subst (ρ.inst F₀)) :
     Δ ∣ Ψ ⊢ B.act (Fin.last n) θ (p.src g f) (B.act (Fin.last n) θ (p.src f g) u) ≡ u ∶ B.subst (ρ.inst F₀) := by
   have hc : Composite Δ I Ψ F₀ F₀ f g (# 0) := fun hπ ha hu => by simpa using hr hπ ha hu
-  exact DefEq.trans (by simpa using Positive.act_comp ρ hB hf hg hf.idMap h₀ h₁ h₀ hc θ hθ (by simpa using hu))
+  exact DefEq.trans
+    (by simpa using Positive.act_comp ρ hB hf hg hf.idMap h₀ h₁ h₀ hc θ hθ (by simpa using hu))
     (Positive.act_id ρ hB hf.idMap h₀ (fun _ _ hu => by simpa using hu) θ hθ hu)

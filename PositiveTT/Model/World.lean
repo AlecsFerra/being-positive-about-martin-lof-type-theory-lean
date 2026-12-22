@@ -67,7 +67,7 @@ public def Sig.Levels (Δ : Sig s) (W : World) : Prop :=
 public theorem Sig.Prec.trans {Δ : Sig s} (h : Δ.Prec a b) (h' : Δ.Prec b c) : Δ.Prec a c := by
   grind [Sig.Prec]
 
-public theorem Sig.Prec.level_le {Δ : Sig s} (h : Δ.Prec a b) : Δ[a].level ≤ Δ[b].level := by
+public theorem Sig.Prec.level_le (h : Δ.Prec a b) : Δ[a].level ≤ Δ[b].level := by
   grind [Sig.Prec]
 
 public theorem Sig.stage_le (Δ : Sig s) (c : Fin s) (W : World) : Δ.stage c W ≤ W := by
@@ -77,7 +77,7 @@ public theorem Sig.stage_le (Δ : Sig s) (c : Fin s) (W : World) : Δ.stage c W 
   · simp [Sig.stage, hs] at h
     cases hw : W n <;> simp_all
 
-public theorem Sig.stage_agree {Δ : Sig s} (hlev : Δ.Levels W) (c : Fin s) :
+public theorem Sig.stage_agree (hlev : Δ.Levels W) (c : Fin s) :
     ∀ ℓ < Δ[c].level, World.Agree ℓ (Δ.stage c W) W := by
   intro ℓ hℓ
   unfold World.Agree
@@ -150,7 +150,7 @@ public def Sig.StageSpec.recompute {Δ : Sig s} (spec : Δ.StageSpec) (k : Nat) 
     World := fun m =>
   if h : m < s ∧ m < k then some (spec.recEntry k V ⟨m, h.1⟩) else V m
 
-theorem Sig.StageSpec.recEntry_level {Δ : Sig s} (spec : Δ.StageSpec) (k : Nat) (V : World)
+theorem Sig.StageSpec.recEntry_level (spec : Δ.StageSpec) (k : Nat) (V : World)
     (m : Fin s) : (spec.recEntry k V m).level = Δ[m].level := by
   rw [Sig.StageSpec.recEntry]
   rfl
@@ -187,7 +187,7 @@ public theorem Sig.StageSpec.recompute_entries {Δ : Sig s} (spec : Δ.StageSpec
     exact he ▸ hspec ⟨n, h.1⟩ _
   · exact hV n e (by simpa [Sig.StageSpec.recompute, h] using he)
 
-theorem Sig.StageSpec.recEntry_eq {Δ : Sig s} (spec : Δ.StageSpec) {W : World} {c : Fin s}
+theorem Sig.StageSpec.recEntry_eq {Δ : Sig s} (spec : Δ.StageSpec)
     (hfixed : ∀ m : Fin s, m.val < c.val → W m = some (spec.entry m W))
     (m : Fin s) (hm : Δ.Prec m c) : spec.recEntry c (Δ.stage c W) m = spec.entry m W := by
   rw [Sig.StageSpec.recEntry]
@@ -207,7 +207,7 @@ theorem Sig.StageSpec.recEntry_eq {Δ : Sig s} (spec : Δ.StageSpec) {W : World}
 termination_by (Δ[m].level, m.val)
 decreasing_by exact Prod.lex_def.mpr hp
 
-public theorem Sig.StageSpec.recompute_agree {Δ : Sig s} (spec : Δ.StageSpec) {W : World}
+public theorem Sig.StageSpec.recompute_agree {Δ : Sig s} (spec : Δ.StageSpec)
     {c : Fin s} (hfixed : ∀ m : Fin s, m.val < c.val → W m = some (spec.entry m W)) :
     World.Agree Δ[c].level (spec.recompute c (Δ.stage c W)) (Δ.stage c W) := by
   unfold World.Agree
@@ -227,8 +227,8 @@ public theorem Sig.StageSpec.recompute_agree {Δ : Sig s} (spec : Δ.StageSpec) 
       omega
   · simp [Sig.StageSpec.recompute, h]
 
-public theorem Sig.StageSpec.fix_world {Δ : Sig s} (spec : Δ.StageSpec) {W : World}
-    {c : Fin s} (hc : W c = some (spec.entry c W)) (hlev : Δ.Levels W) :
+public theorem Sig.StageSpec.fix_world {Δ : Sig s} (spec : Δ.StageSpec)
+    (hc : W c = some (spec.entry c W)) (hlev : Δ.Levels W) :
     (Δ.stage c W).set c Δ[c].level _ (spec.fix c (Δ.stage c W)) ≤ W ∧
       ∀ ℓ < Δ[c].level,
         World.Agree ℓ ((Δ.stage c W).set c Δ[c].level _ (spec.fix c (Δ.stage c W))) W := by

@@ -41,8 +41,8 @@ public theorem Dinf.recursor_fix (a : Nat) (Φ : Fin a → ValEnv 1 →ₛ (D∞
   simp [Dinf.recursor]
   exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => f k x) (ScottContinuous.lfp_fix _).symm
 
-public theorem Dinf.recursor_congr {ρ₁ : ValEnv n} {ρ₂ : ValEnv m}
-    {E₁ : Fin a → ValEnv (n + 2) →ₛ D∞} {E₂ : Fin a → ValEnv (m + 2) →ₛ D∞}
+public theorem Dinf.recursor_congr {E₁ : Fin a → ValEnv (n + 2) →ₛ D∞}
+    {E₂ : Fin a → ValEnv (m + 2) →ₛ D∞}
     (hE : ∀ c k v, E₁ c (ρ₁ ∷ k ∷ v) = E₂ c (ρ₂ ∷ k ∷ v)) :
     Dinf.recursor a Φ E₁ ρ₁ = Dinf.recursor a Φ E₂ ρ₂ := by
   simp [Dinf.recursor, hE]
@@ -178,7 +178,7 @@ public theorem Tm.eval_weakenUnder2 (t : Tm s (n + 2)) (ρ : ValEnv n) (k v a b 
   have e : Env.rename (Ren.succ.comp Ren.succ) (ρ ∷ k ∷ v) = ρ := Env.ext fun i => by simp
   simp [Tm.weakenUnder2, Tm.eval_rename, e]
 
-public theorem Tm.eval_embed (h : s ≤ s') {Δ : DescEnv s} {Δ' : DescEnv s'}
+public theorem Tm.eval_embed (h : s ≤ s')
     (hΔ : ∀ c, Δ' (Fin.castLE h c) = Δ c) (t : Tm s n) (ρ : ValEnv n) :
     ⟦ Δ' ∣ t.embed h ⟧ᵈ ρ = ⟦ Δ ∣ t ⟧ᵈ ρ := by
   induction t with
@@ -260,7 +260,7 @@ public theorem Tm.eval_act (τ : Tm s m) (i : Fin m) (θ : Subst m n s) (f : Tm 
   | sigma τ υ ihτ ihυ => by_cases h : (Σ̶ τ υ).occurs i <;> simp_all [Tm.actDen]
   | _ => simp [Tm.actDen]
 
-public theorem Tm.actDen_embed (h : s ≤ s') {Δ : DescEnv s} {Δ' : DescEnv s'}
+public theorem Tm.actDen_embed (h : s ≤ s')
     (hΔ : ∀ c, Δ' (Fin.castLE h c) = Δ c) (t : Tm s m) (i : Fin m) :
     ⟦ Δ' ∣ t.embed h ∣ i ⟧ᵃ = ⟦ Δ ∣ t ∣ i ⟧ᵃ := by
   induction t with

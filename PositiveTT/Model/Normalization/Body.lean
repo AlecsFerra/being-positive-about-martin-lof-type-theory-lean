@@ -46,7 +46,7 @@ public theorem Sig.eval_methodTy_ctor (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
         (ρ ∷ d ∷ ⟦ Δ ∣ Tm.ctor c j ((Δ.prefix hk)[c].comap j # 1 # 0) ⟧ᵈ (ρ ∷ d ∷ v)) := by
   simp [Decl.methodTy, Tm.eval_subst2, Tm.eval_weakenUnder2]
 
-public theorem Sig.Sound.index_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.Sound.index_stage {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k) :
     ⊨[Δ.stage c W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[Δ[c].level]
       Sig.idx Δ c (Δ.stage c W) := by
@@ -57,10 +57,16 @@ public theorem Sig.Sound.index_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
     Decode.agree (Sig.recompute_agree hW hc) d
   simpa [Sig.idx, Decode.per_eq d'] using d'
 
-public theorem Sig.Sound.index {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.Sound.index {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k) :
     ⊨[W] Sig.indexVal Δ c ∼ Sig.indexVal Δ c ∈[Δ[c].level] Sig.idx Δ c (Δ.stage c W) :=
   Decode.extend (Δ.stage_le c W) (Δ.stage_agree hW.levels c) (ih.index_stage hΔ hW hc)
+
+public theorem Sig.Sound.index_eq {Δ : Sig s} {c : Fin k} (hΔ : ⊢ Δ) (hk : k ≤ s)
+    (ih : Δ.Sound c (le_of_lt (Fin.castLE hk c).isLt)) (hW : Δ.Admissible k W)
+    (d : ⊨[W] ⟦ Δ ∣ (Δ.prefix hk)[c].indexTy ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ (Δ.prefix hk)[c].indexTy ⟧ᵈ ρ₂ ∈[ℓ] R) :
+    R = Sig.idx Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) :=
+  Decode.left_eq (by simpa [Sig.eval_indexTy] using d) (Sig.Sound.index hΔ ih hW c.isLt)
 
 @[expose]
 public def Env.inst (ρ : ValEnv n) (x : D∞) : ValEnv (n + 1) := Fin.cases x ρ
@@ -108,7 +114,7 @@ public structure Sig.Frame (Δ : Sig s) (c : Fin s) (I : PER D∞) (R V : World)
   lift : ∀ {t₁ t₂ X}, (⊨[R] t₁ ∼ t₂ ∈[Δ[c].level] X) → ⊨[V] t₁ ∼ t₂ ∈[Δ[c].level] X
   good : V.Good
 
-public theorem Sig.Frame.of_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.Frame.of_stage {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     (hle : Δ.stage c W ≤ V) (hag : ∀ ℓ < Δ[c].level, World.Agree ℓ (Δ.stage c W) V)
     (hV : V.Good) :
@@ -118,12 +124,12 @@ public theorem Sig.Frame.of_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
     (hW.good.stage Δ c), Decode.agree e.symm (ih.index_stage hΔ hW hc),
     fun d => Decode.extend hle hag (Decode.agree e d), hV⟩
 
-public theorem Sig.Frame.world {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.Frame.world {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k) :
     Sig.Frame Δ c (Sig.idx Δ c (Δ.stage c W)) (Sig.recompute Δ c (Δ.stage c W)) W :=
   Sig.Frame.of_stage hΔ ih hW hc (Δ.stage_le c W) (Δ.stage_agree hW.levels c) hW.good
 
-public theorem Sig.Frame.set {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.Frame.set {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     {Z : Sig.idx Δ c (Δ.stage c W) →ₚ PER D∞} (gZ : GoodFam Z) :
     Sig.Frame Δ c (Sig.idx Δ c (Δ.stage c W)) (Sig.recompute Δ c (Δ.stage c W))
@@ -150,6 +156,32 @@ public theorem Sig.Frame.cons (F : Sig.Frame Δ c I R V)
     Δ ⊨[R] ρ₁ ∷ d ≡ ρ₂ ∷ d' ∶ Γ ∷ A :=
   hρ.cons (F.leafR hA hρ) hd
 
+public theorem Sig.Frame.pi_inv (F : Sig.Frame Δ c I R V)
+    (hA : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢ A ∶ 𝓤 (Δ c).level) (hρ : Δ ⊨[R] ρ₁ ≡ ρ₂ ∶ Γ)
+    (h : ⊨[V] ⟦ Δ ∣ Π̶ (A.rename Ren.castSucc) B ⟧ᵈ (ρ₁.inst x₁) ∼
+      ⟦ Δ ∣ Π̶ (A.rename Ren.castSucc) B ⟧ᵈ (ρ₂.inst x₂) ∈[k] S) :
+    ∃ G : Decode.per R (⟦ Δ ∣ A ⟧ᵈ ρ₁) (⟦ Δ ∣ A ⟧ᵈ ρ₂) →ₚ PER D∞,
+      (∀ d d', d ~ d' ∈ₚ Decode.per R (⟦ Δ ∣ A ⟧ᵈ ρ₁) (⟦ Δ ∣ A ⟧ᵈ ρ₂) →
+        ⊨[V] ⟦ Δ ∣ B ⟧ᵈ ((ρ₁ ∷ d).inst x₁) ∼ ⟦ Δ ∣ B ⟧ᵈ ((ρ₂ ∷ d').inst x₂) ∈[k] G d) ∧
+      S = PiRel Dinf.appNe _ G := by
+  obtain ⟨_, G, dom, cod, rfl⟩ := Decode.strict_pi_inv h
+  simp at dom
+  obtain rfl := Decode.left_eq dom (F.leaf hA hρ)
+  exact ⟨G, by simpa using cod, rfl⟩
+
+public theorem Sig.Frame.sigma_inv (F : Sig.Frame Δ c I R V)
+    (hA : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢ A ∶ 𝓤 (Δ c).level) (hρ : Δ ⊨[R] ρ₁ ≡ ρ₂ ∶ Γ)
+    (h : ⊨[V] ⟦ Δ ∣ Σ̶ (A.rename Ren.castSucc) B ⟧ᵈ (ρ₁.inst x₁) ∼
+      ⟦ Δ ∣ Σ̶ (A.rename Ren.castSucc) B ⟧ᵈ (ρ₂.inst x₂) ∈[k] S) :
+    ∃ G : Decode.per R (⟦ Δ ∣ A ⟧ᵈ ρ₁) (⟦ Δ ∣ A ⟧ᵈ ρ₂) →ₚ PER D∞,
+      (∀ d d', d ~ d' ∈ₚ Decode.per R (⟦ Δ ∣ A ⟧ᵈ ρ₁) (⟦ Δ ∣ A ⟧ᵈ ρ₂) →
+        ⊨[V] ⟦ Δ ∣ B ⟧ᵈ ((ρ₁ ∷ d).inst x₁) ∼ ⟦ Δ ∣ B ⟧ᵈ ((ρ₂ ∷ d').inst x₂) ∈[k] G d) ∧
+      S = SigmaRel Dinf.fstNe Dinf.sndNe _ G := by
+  obtain ⟨_, G, dom, cod, rfl⟩ := Decode.strict_sigma_inv h
+  simp at dom
+  obtain rfl := Decode.left_eq dom (F.leaf hA hρ)
+  exact ⟨G, by simpa using cod, rfl⟩
+
 public theorem Sig.Frame.index_rel (F : Sig.Frame Δ c I R V)
     (ha : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢ a ∶ (Δ c).index.ofClosed)
     (hρ : Δ ⊨[R] ρ₁ ≡ ρ₂ ∶ Γ) : ⟦ Δ ∣ a ⟧ᵈ ρ₁ ~ ⟦ Δ ∣ a ⟧ᵈ ρ₂ ∈ₚ I := by
@@ -170,14 +202,13 @@ public structure Sig.Fam (Δ : Sig s) (c : Fin s) (I : PER D∞) (R V : World) (
     (X : I →ₚ PER D∞) : Prop extends Sig.Frame Δ c I R V where
   fam : ∀ d d', d ~ d' ∈ₚ I → ∃ K, ⊨[V] Dinf.appNe x₁ d ∼ Dinf.appNe x₂ d' ∈[K] X d
 
-public theorem Sig.Frame.set_fam {Z : I →ₚ PER D∞}
-    (F : Sig.Frame Δ c I R (World.set S c Δ[c].level I Z)) (r : d ~ d' ∈ₚ I) :
+public theorem Sig.Frame.set_fam (F : Sig.Frame Δ c I R (World.set S c Δ[c].level I Z))
+    (r : d ~ d' ∈ₚ I) :
     ⊨[World.set S c Δ[c].level I Z] Dinf.appNe (Dinf.strictFam c) d ∼
       Dinf.appNe (Dinf.strictFam c) d' ∈[Δ[c].level] Z d :=
   F.fam (by simp [World.set_apply]) r
 
-public theorem Sig.Frame.setFam {Z : I →ₚ PER D∞}
-    (F : Sig.Frame Δ c I R (World.set S c Δ[c].level I Z)) :
+public theorem Sig.Frame.setFam (F : Sig.Frame Δ c I R (World.set S c Δ[c].level I Z)) :
     Sig.Fam Δ c I R (World.set S c Δ[c].level I Z) (Dinf.strictFam c) (Dinf.strictFam c) Z :=
   ⟨F, fun _ _ r => ⟨_, F.set_fam r⟩⟩
 
@@ -211,13 +242,13 @@ public theorem Tm.occurs_weaken_last (t : Tm s (n + 1)) :
   t.occurs_rename Ren.succ (fun _ _ h => Fin.succ_inj.mp h) (Fin.last n)
 
 @[simp]
-public theorem Polarity.mem_src_piRel (p : Polarity) {F₀ : A₀ →ₚ PER D∞} {F₁ : A₁ →ₚ PER D∞} :
+public theorem Polarity.mem_src_piRel (p : Polarity) {F₁ : A₁ →ₚ PER D∞} :
     x ~ y ∈ₚ p.src (PiRel ap A₀ F₀) (PiRel ap A₁ F₁) ↔
       ∀ z z', z ~ z' ∈ₚ p.src A₀ A₁ → ap x z ~ ap y z' ∈ₚ p.src (F₀ z) (F₁ z) := by
   cases p <;> rfl
 
 @[simp]
-public theorem Polarity.mem_src_sigmaRel (p : Polarity) {F₀ : A₀ →ₚ PER D∞} {F₁ : A₁ →ₚ PER D∞} :
+public theorem Polarity.mem_src_sigmaRel (p : Polarity) {F₁ : A₁ →ₚ PER D∞} :
     x ~ y ∈ₚ p.src (SigmaRel π₁ π₂ A₀ F₀) (SigmaRel π₁ π₂ A₁ F₁) ↔
       π₁ x ~ π₁ y ∈ₚ p.src A₀ A₁ ∧ π₂ x ~ π₂ y ∈ₚ p.src (F₀ (π₁ x)) (F₁ (π₁ x)) := by
   cases p <;> rfl
@@ -226,7 +257,7 @@ public theorem Polarity.rel_src (p : Polarity) (h : a ~ a' ∈ₚ p.src A B)
     (h' : b ~ b' ∈ₚ p.src B A) : p.src a b ~ p.src a' b' ∈ₚ A := by
   cases p <;> assumption
 
-public theorem Positive.mono {X Y : I →ₚ PER D∞} (F₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X)
+public theorem Positive.mono (F₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X)
     (F₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
     (hB : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢[p, (Δ c).index, (Δ c).level] B)
     (hρ : Δ ⊨[R] ρ₁ ≡ ρ₂ ∶ Γ)
@@ -249,23 +280,17 @@ public theorem Positive.mono {X Y : I →ₚ PER D∞} (F₁ : Sig.Fam Δ c I R 
     obtain rfl := Decode.left_eq (Decode.unseq hC) h₂
     exact hXY _
   | pi hA _ ih =>
-    obtain ⟨_, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_pi_inv hS
-    obtain ⟨_, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_pi_inv hC
-    simp at dom₁ dom₂
-    obtain rfl := Decode.left_eq dom₁ (F₁.leaf hA hρ)
-    obtain rfl := Decode.left_eq dom₂ (F₂.leaf hA hρ)
+    obtain ⟨G₁, cod₁, rfl⟩ := F₁.pi_inv hA hρ hS
+    obtain ⟨G₂, cod₂, rfl⟩ := F₂.pi_inv hA hρ hC
     have h := fun d d' (r : d ~ d' ∈ₚ _) => ih (F₁.cons hA hρ r) (fun h => hXY (by simp [h]))
-      (by simpa using cod₁ d d' r) (by simpa using cod₂ d d' r)
+      (cod₁ d d' r) (cod₂ d d' r)
     simp
     exact fun u u' hu d d' r => h d d' r _ _ (hu d d' r)
   | sigma hA _ ih =>
-    obtain ⟨_, G₁, dom₁, cod₁, rfl⟩ := Decode.strict_sigma_inv hS
-    obtain ⟨_, G₂, dom₂, cod₂, rfl⟩ := Decode.strict_sigma_inv hC
-    simp at dom₁ dom₂
-    obtain rfl := Decode.left_eq dom₁ (F₁.leaf hA hρ)
-    obtain rfl := Decode.left_eq dom₂ (F₂.leaf hA hρ)
+    obtain ⟨G₁, cod₁, rfl⟩ := F₁.sigma_inv hA hρ hS
+    obtain ⟨G₂, cod₂, rfl⟩ := F₂.sigma_inv hA hρ hC
     have h := fun d d' (r : d ~ d' ∈ₚ _) => ih (F₁.cons hA hρ r) (fun h => hXY (by simp [h]))
-      (by simpa using cod₁ d d' r) (by simpa using cod₂ d d' r)
+      (cod₁ d d' r) (cod₂ d d' r)
     simp
     exact fun u u' a b => ⟨a, h _ _ a _ _ b⟩
   | arr _ _ ih₁ ih₂ =>
@@ -292,7 +317,7 @@ public theorem Sig.Frame.body {X : I →ₚ PER D∞} (F : Sig.Frame Δ c I R V)
     ∃ T, ⊨[V] Sig.bodyVal Δ c j x₁ i ∼ Sig.bodyVal Δ c j x₂ i' ∈[K] T := by
   simpa [Sig.bodyVal] using Positive.decode F (Sig.body_positive F.wf c j) (F.ctx r) hK hx
 
-public theorem Sig.Fam.body_mono {X Y : I →ₚ PER D∞} (F₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X)
+public theorem Sig.Fam.body_mono (F₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X)
     (F₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y) (hXY : ∀ d u u', u ~ u' ∈ₚ X d → u ~ u' ∈ₚ Y d)
     (j : Fin (Δ c).arity) (r : i ~ i' ∈ₚ I)
     (hS : ⊨[V₁] Sig.bodyVal Δ c j x₁ i ∼ Sig.bodyVal Δ c j x₂ i' ∈[k₁] S)
@@ -301,7 +326,7 @@ public theorem Sig.Fam.body_mono {X Y : I →ₚ PER D∞} (F₁ : Sig.Fam Δ c 
   Positive.mono F₁ F₂ (Sig.body_positive F₁.wf c j) (F₁.ctx r) (fun _ => hXY)
     (by simpa [Sig.bodyVal] using hS) (by simpa [Sig.bodyVal] using hC)
 
-public theorem Sig.read_mono {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+public theorem Sig.read_mono {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) {X Y : Sig.idx Δ c (Δ.stage c W) →ₚ PER D∞}
     (gX : GoodFam X) (gY : GoodFam Y) (hXY : ∀ d x y, x ~ y ∈ₚ X d → x ~ y ∈ₚ Y d) (i x y : D∞)
     (h : Sig.read Δ c (Δ.stage c W) X i x y) : Sig.read Δ c (Δ.stage c W) Y i x y := by
@@ -314,20 +339,20 @@ public theorem Sig.read_mono {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.So
   simpa [Decode.per_eq dY] using
     FX.setFam.body_mono FY.setFam hXY j r dX dY _ _ (by simpa [Decode.per_eq dX] using m)
 
-public theorem Sig.fix_closed {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.fix_closed {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k) :
     Sig.Closed Δ c (Δ.stage c W) (Sig.fix Δ c (Δ.stage c W)) := by
   intro i x y h X hX
   exact hX.2 i x y (Sig.read_mono hΔ ih hW hc (Sig.fix_good Δ c _) hX.1
     (fun d _ _ r => Sig.fix_le Δ c _ hX.1 hX.2 d r) i x y h)
 
-theorem Sig.fix_extend {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k)
+theorem Sig.fix_extend (hW : Δ.Admissible k W) (hc : c.val < k)
     (d : ⊨[(Δ.stage c W).set c Δ[c].level _ (Sig.fix Δ c (Δ.stage c W))] u ∼ v ∈[Δ[c].level] R) :
     ⊨[W] u ∼ v ∈[Δ[c].level] R := by
   obtain ⟨hle, hag⟩ := Sig.fix_world hW hc
   exact Decode.extend hle hag d
 
-public theorem Sig.fix_intro {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.fix_intro {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     (j : Fin (Δ c).arity) (r : i ~ i' ∈ₚ Sig.idx Δ c (Δ.stage c W))
     (h : ⊨[W] Sig.bodyVal Δ c j (Dinf.strictFam c) i ∼ Sig.bodyVal Δ c j (Dinf.strictFam c) i'
@@ -361,7 +386,7 @@ public theorem Sig.recFn_apply (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
   Dinf.callNe_elimFun ..
 public theorem Sig.recVal_fix (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n)
-    (j : Fin (Δ.prefix hk)[c].arity) {c' : Nat} (d v : D∞) :
+    (j : Fin (Δ.prefix hk)[c].arity) (d v : D∞) :
     Sig.recVal Δ hk c e ρ d (Dinf.inj c' j v) = ⟦ Δ ∣ e j ⟧ᵈ (ρ ∷ d ∷
       Tm.actDen Δ ((Δ (Fin.castLE hk c)).body j) 1 (∅ ∷ Dinf.strictFam c ∷ d)
         (Dinf.sectionFn (Sig.recFn Δ hk c e ρ)) v) := by

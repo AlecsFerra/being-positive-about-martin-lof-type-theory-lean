@@ -16,7 +16,7 @@ public theorem Step.steps (h : Δ ⊢ t ⟶ u) : Δ ⊢ t ⟶* u :=
   Relation.ReflTransGen.single h
 
 public theorem Steps.congr {f : Tm s n → Tm s m}
-    (hf : ∀ a b, Δ ⊢ a ⟶ b → Δ ⊢ f a ⟶ f b) {a b : Tm s n} (h : Δ ⊢ a ⟶* b) :
+    (hf : ∀ a b, Δ ⊢ a ⟶ b → Δ ⊢ f a ⟶ f b) (h : Δ ⊢ a ⟶* b) :
     Δ ⊢ f a ⟶* f b :=
   h.lift f hf
 
@@ -67,7 +67,7 @@ public theorem Steps.subst {Δ : Sig s} {t t' : Tm s n} (h : Δ ⊢ t ⟶* t') (
     Δ ⊢ t.subst σ ⟶* t'.subst σ :=
   Steps.congr (fun _ _ h => h.subst σ) h
 
-public theorem Steps.rename {Δ : Sig s} {t t' : Tm s n} (h : Δ ⊢ t ⟶* t') (r : Ren n m) :
+public theorem Steps.rename {t t' : Tm s n} (h : Δ ⊢ t ⟶* t') (r : Ren n m) :
     Δ ⊢ t.rename r ⟶* t'.rename r := by
   simpa [Tm.rename_eq_subst] using h.subst (Subst.ren r)
 
@@ -129,7 +129,7 @@ public theorem SN.of_congr {f : Tm s n → Tm s m}
     refine SN.intro fun a' hs => ?_
     exact ih _ (hf _ _ hs) rfl
 
-public theorem SN.of_subst {Δ : Sig s} {t : Tm s n} {σ : Subst n m s} (h : SN Δ (t.subst σ)) :
+public theorem SN.of_subst {Δ : Sig s} (h : SN Δ (t.subst σ)) :
     SN Δ t :=
   SN.of_congr (fun _ _ hs => hs.subst σ) h
 
@@ -153,7 +153,7 @@ public theorem SN.induction₃ {P : Tm s n → Tm s m → Tm s k → Prop}
     refine h a b c (Acc.intro a ha) hb hc (fun a' h' => ?_) ihb ihc
     exact iha a' h' hb hc
 
-theorem FamilyStep.acc_cons {Δ : Sig s} {x : Tm s n} {tl : Fin a → Tm s n} (hx : SN Δ x)
+theorem FamilyStep.acc_cons {tl : Fin a → Tm s n} (hx : SN Δ x)
     (htl : Acc (FamilyStep Δ) tl) : Acc (FamilyStep Δ) (Fin.cons x tl : Fin (a + 1) → Tm s n) := by
   induction hx generalizing tl with
   | intro x hx ihx =>
@@ -180,7 +180,7 @@ public theorem FamilyStep.acc {e : Fin a → Tm s n} (h : ∀ κ, SN Δ (e κ)) 
     exact FamilyStep.acc_cons (h 0) (ih fun κ => h κ.succ)
 
 theorem Steps.inv₁ {F : Tm s n → Tm s m}
-    (hF : ∀ {a u}, Δ ⊢ F a ⟶ u → ∃ a', Δ ⊢ a ⟶ a' ∧ u = F a') {a : Tm s n} {u : Tm s m}
+    (hF : ∀ {a u}, Δ ⊢ F a ⟶ u → ∃ a', Δ ⊢ a ⟶ a' ∧ u = F a')
     (h : Δ ⊢ F a ⟶* u) : ∃ a', u = F a' ∧ Δ ⊢ a ⟶* a' := by
   induction h with
   | «refl» => exact ⟨a, rfl, Steps.refl _⟩

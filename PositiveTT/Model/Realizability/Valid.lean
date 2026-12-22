@@ -125,5 +125,4 @@ public theorem Decode.sigma_eval (dom : ⊨[W] ⟦ Δ ∣ τ ⟧ᵈ ρ₁ ∼ �
   rw [fibers.fib_eq r d]
   exact d
 
-
 end Realizability

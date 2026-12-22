@@ -43,7 +43,7 @@ public noncomputable def Sig.recVal (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
 
 public theorem Sig.recVal_fix (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (e : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)) (ρ : ValEnv n)
-    (j : Fin (Δ.prefix hk)[c].arity) {c' : Nat} (d v : D∞) :
+    (j : Fin (Δ.prefix hk)[c].arity) (d v : D∞) :
     Δ.recVal hk c e ρ d (Dinf.inj c' j v)
       = ⟦ Δ ∣ e j ⟧ᵈ (ρ ∷ d ∷ ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ Fin.last 1 ⟧ᵃ
           (∅ ∷ Dinf.fam c ∷ d) (Dinf.graph (Δ.recVal hk c e ρ)) v) := by
@@ -109,8 +109,7 @@ public theorem Sig.eval_methodTy (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
             (ƛₛ _ y ↦ Dinf.fst y) v)) := by
   simp [Decl.methodTy, Tm.eval_weakenUnder2, Sig.eval_comap Δ hk c j]
 
-
-theorem Sig.Sound.index_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+theorem Sig.Sound.index_stage {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k) :
     ⊨[Δ.stage c W] Δ.indexVal c ∼ Δ.indexVal c ∈[Δ[c].level] Δ.idx c (Δ.stage c W) := by
   obtain ⟨⟨R, d⟩, -, -⟩ := (ih 0 ∅ _ _ _ (WfSig.entry_wf hΔ c).index _
@@ -119,19 +118,25 @@ theorem Sig.Sound.index_stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
     Decode.agree (Sig.recompute_agree hW hc) d
   simpa [Sig.idx, Decode.per_eq d'] using d'
 
-public theorem Sig.Sound.index {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+public theorem Sig.Sound.index {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) :
     ⊨[W] Δ.indexVal c ∼ Δ.indexVal c ∈[Δ[c].level] Δ.idx c (Δ.stage c W) :=
   Decode.extend (Δ.stage_le c W) (Δ.stage_agree hW.levels c) (ih.index_stage hΔ hW hc)
 
+public theorem Sig.Sound.index_eq {Δ : Sig s} {c : Fin k} (hΔ : ⊢ Δ) (hk : k ≤ s)
+    (ih : Δ.Sound c (le_of_lt (Fin.castLE hk c).isLt)) (hW : Δ.Admissible k W)
+    (d : ⊨[W] ⟦ Δ ∣ (Δ.prefix hk)[c].indexTy ⟧ᵈ ρ₁ ∼ ⟦ Δ ∣ (Δ.prefix hk)[c].indexTy ⟧ᵈ ρ₂ ∈[ℓ] R) :
+    R = Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) :=
+  Decode.left_eq (by simpa [Sig.eval_indexTy] using d) (Sig.Sound.index hΔ ih hW c.isLt)
+
 @[simp]
-public theorem Polarity.mem_src_piRel (p : Polarity) {F₀ : A₀ →ₚ PER D∞} {F₁ : A₁ →ₚ PER D∞} :
+public theorem Polarity.mem_src_piRel (p : Polarity) {F₁ : A₁ →ₚ PER D∞} :
     x ~ y ∈ₚ p.src (PiRel ap A₀ F₀) (PiRel ap A₁ F₁) ↔
       ∀ z z', z ~ z' ∈ₚ p.src A₀ A₁ → ap x z ~ ap y z' ∈ₚ p.src (F₀ z) (F₁ z) := by
   cases p <;> rfl
 
 @[simp]
-public theorem Polarity.mem_src_sigmaRel (p : Polarity) {F₀ : A₀ →ₚ PER D∞} {F₁ : A₁ →ₚ PER D∞} :
+public theorem Polarity.mem_src_sigmaRel (p : Polarity) {F₁ : A₁ →ₚ PER D∞} :
     x ~ y ∈ₚ p.src (SigmaRel π₁ π₂ A₀ F₀) (SigmaRel π₁ π₂ A₁ F₁) ↔
       π₁ x ~ π₁ y ∈ₚ p.src A₀ A₁ ∧ π₂ x ~ π₂ y ∈ₚ p.src (F₀ (π₁ x)) (F₁ (π₁ x)) := by
   cases p <;> rfl
@@ -144,7 +149,6 @@ public theorem Polarity.src_apply_src (p : Polarity) (f g : α → β) (a b : α
 public theorem Polarity.rel_src (p : Polarity) (h : a ~ a' ∈ₚ p.src A B)
     (h' : b ~ b' ∈ₚ p.src B A) : p.src a b ~ p.src a' b' ∈ₚ A := by
   cases p <;> assumption
-
 
 @[simp]
 public theorem Env.rename_castSucc_cons (ρ : ValEnv (n + 1)) (z : D∞) :
@@ -193,7 +197,7 @@ public theorem Sig.BodyEnv.index_rel {Δ : Sig s} (h : Δ.BodyEnv hk R V I₀ I 
   obtain rfl := Decode.left_eq d hI
   simpa [Tm.eval_rename] using r
 
-public theorem Sig.BodyEnv.stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.BodyEnv.stage {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     (hle : Δ.stage c W ≤ V) (hag : ∀ ℓ < Δ[c].level, World.Agree ℓ (Δ.stage c W) V)
     (r : i ~ i' ∈ₚ Δ.idx c (Δ.stage c W)) (F F' : D∞) :
@@ -205,7 +209,7 @@ public theorem Sig.BodyEnv.stage {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
     by simpa [e] using (Models.nil _ _ ∅ ∅).cons hI r,
     fun d => Decode.extend hle hag (Decode.agree (Sig.recompute_agree hW hc) d)⟩
 
-public theorem Sig.BodyEnv.set {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.BodyEnv.set {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     (X : Δ.idx c (Δ.stage c W) →ₚ PER D∞) (r : i ~ i' ∈ₚ Δ.idx c (Δ.stage c W)) :
     Δ.BodyEnv (le_of_lt c.isLt) (Δ.recompute c (Δ.stage c W))
@@ -325,20 +329,20 @@ public theorem Sig.Sound.body {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.S
   (Sig.body_positive hΔ c j).decode (Sig.BodyEnv.set hΔ ih hW hc X r)
     (fun _ _ => Δ.fam_set c _ X) le_rfl
 
-public theorem Sig.Sound.decodes {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.Sound.decodes {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     (X : Δ.idx c (Δ.stage c W) →ₚ PER D∞) (j : Fin (Δ c).arity) :
     Decodes ((Δ.stage c W).set c Δ[c].level _ X) (Δ.idx c (Δ.stage c W))
       (Δ.bodyVal c j (Dinf.fam c)) (Δ.bodyVal c j (Dinf.fam c)) :=
   fun _ _ r => ⟨_, ih.body hΔ hW hc X j r⟩
 
-theorem Sig.fix_extend {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k)
+theorem Sig.fix_extend (hW : Δ.Admissible k W) (hc : c.val < k)
     (d : ⊨[(Δ.stage c W).set c Δ[c].level _ (Δ.fix c (Δ.stage c W))] u ∼ v ∈[Δ[c].level] R) :
     ⊨[W] u ∼ v ∈[Δ[c].level] R := by
   obtain ⟨hle, hag⟩ := Sig.fix_world hW hc
   exact Decode.extend hle hag d
 
-theorem Sig.body_mono {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+theorem Sig.body_mono {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) {X Y : Δ.idx c (Δ.stage c W) →ₚ PER D∞}
     (hXY : X ≤ Y) (j : Fin (Δ c).arity) (r : i ~ i' ∈ₚ Δ.idx c (Δ.stage c W))
     (m : u ~ u' ∈ₚ Decode.per ((Δ.stage c W).set c Δ[c].level _ X)
@@ -352,19 +356,19 @@ theorem Sig.body_mono {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (
     (Sig.BodyEnv.set hΔ ih hW hc Y r) (Env.agree_family _ _ i) (Env.agree_family _ _ i')
     (fun _ _ => Δ.fam_set c _ X) (fun _ _ => Δ.fam_set c _ Y) hXY d₁ d₂ m
 
-public theorem Sig.read_mono {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+public theorem Sig.read_mono {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) {X Y : Δ.idx c (Δ.stage c W) →ₚ PER D∞}
     (hXY : X ≤ Y) (i x y : D∞)
     (h : Δ.read c (Δ.stage c W) X i x y) : Δ.read c (Δ.stage c W) Y i x y := by
   obtain ⟨i', j, u, u', r, rfl, rfl, m⟩ := h
   exact ⟨i', j, u, u', r, rfl, rfl, Sig.body_mono hΔ ih hW hc hXY j r m⟩
 
-public theorem Sig.fix_closed {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+public theorem Sig.fix_closed {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) :
     Δ.Closed c (Δ.stage c W) (Δ.fix c (Δ.stage c W)) :=
   fun i x y h _ hX => hX i x y (Sig.read_mono hΔ ih hW hc (Δ.fix_le hX) i x y h)
 
-public theorem Sig.fix_intro {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+public theorem Sig.fix_intro {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) (j : Fin (Δ c).arity)
     (r : i ~ i' ∈ₚ Δ.idx c (Δ.stage c W))
     (h : ⊨[W] Δ.bodyVal c j (Dinf.fam c) i ∼ Δ.bodyVal c j (Dinf.fam c) i' ∈[K] R)
@@ -374,7 +378,7 @@ public theorem Sig.fix_intro {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.So
   obtain rfl := Decode.left_eq h (Sig.fix_extend hW hc d)
   exact Sig.fix_closed hΔ ih hW hc i _ _ ⟨i', j, u, u', r, rfl, rfl, by simpa [Decode.per_eq d]⟩
 
-public theorem Sig.read_shift {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
+public theorem Sig.read_shift {c : Fin s} (hΔ : ⊢ Δ)
     (ih : Δ.Sound c (le_of_lt c.isLt)) (hW : Δ.Admissible k W) (hc : c.val < k)
     {X : Δ.idx c (Δ.stage c W) →ₚ PER D∞} (j : Fin (Δ c).arity)
     (r : i ~ i' ∈ₚ Δ.idx c (Δ.stage c W)) (r' : i ~ i'' ∈ₚ Δ.idx c (Δ.stage c W))
@@ -387,7 +391,7 @@ public theorem Sig.read_shift {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ)
   obtain ⟨R, d⟩ := ih.body hΔ hW hc X j r₀
   exact ⟨R, d, by simpa [(ih.decodes hΔ hW hc X j).shift r r' r₀, Decode.per_eq d] using m⟩
 
-public theorem Sig.read_fix {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+public theorem Sig.read_fix {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) {X : Δ.idx c (Δ.stage c W) →ₚ PER D∞}
     (hX : X ≤ Δ.fix c (Δ.stage c W)) (j : Fin (Δ c).arity)
     (r : i ~ i' ∈ₚ Δ.idx c (Δ.stage c W)) (r' : i ~ i'' ∈ₚ Δ.idx c (Δ.stage c W))

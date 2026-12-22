@@ -124,7 +124,7 @@ public def Dinf.op (t : Tag) (v : List.Vector D∞ t.arity.1)
       · rw [Dinf.emb_up]
         exact ((w.get _) (Dinf.emb _)).coh _
 
-public theorem Dinf.isLUB_of_approx {d : Set D∞} {a : D∞}
+public theorem Dinf.isLUB_of_approx {d : Set D∞}
     (h : ∀ m, IsLUB ((·.approx m) '' d) (a.approx m)) : IsLUB d a := by
   constructor
   · intro z hz m
@@ -212,7 +212,7 @@ public def Dinf.ne : D∞ := Dinf.op .ne ⟨[], by rfl⟩ ⟨[], by rfl⟩
 public def Dinf.tagOf (x : D∞) : Option Tag := Approx.tag (x.approx 1)
 
 @[simp]
-public theorem Dinf.tagOf_op {v : List.Vector D∞ t.arity.1} {w}
+public theorem Dinf.tagOf_op {w}
   : (Dinf.op t v w).tagOf = some t := rfl
 
 @[simp]
@@ -373,10 +373,6 @@ public theorem Dinf.tagOf_seq (x y : D∞) :
   · rw [Dinf.seq_of_ne_bot hx]
     simp_all
 
-open Classical in
-public theorem Dinf.seq_eq_ite (x y : D∞) : x ⨾ y = if x = ⊥ then ⊥ else y := by
-  split_ifs with h <;> simp [h]
-
 public theorem Dinf.seq_strict {f : D∞ → D∞} (hf : f ⊥ = ⊥) (a z : D∞) : f (a ⨾ z) = a ⨾ f z := by
   by_cases h : a = ⊥ <;> simp [h, hf]
 
@@ -522,7 +518,7 @@ theorem Approx.getW_scottContinuous_arg [CompletePartialOrder ρ] (x : Approx ρ
       simpa [Approx.getW] using (w.get j).scottContinuous
     · simp [Approx.getW, Approx.get'_op_of_ne ht]
 
-theorem Approx.getW_mono_arg [CompletePartialOrder ρ] (x : Approx ρ) {a b : ρ} (h : a ≤ b) :
+theorem Approx.getW_mono_arg [CompletePartialOrder ρ] (x : Approx ρ) (h : a ≤ b) :
     x.getW t j a ≤ x.getW t j b :=
   (Approx.getW_scottContinuous_arg x).monotone h
 
@@ -567,7 +563,7 @@ public def Dinf.projV (t : Tag) (i : Fin t.arity.1) : D∞ →ₛ D∞ := by
         (Approx.getV_scottContinuous)) hne hdir ha
 
 @[simp]
-theorem Dinf.projV_op {v : List.Vector D∞ t.arity.1} {w} :
+theorem Dinf.projV_op {w} :
     Dinf.projV t i (Dinf.op t v w) = v.get i := by
   apply Dinf.ext; intro n
   show Approx.getV t i ((Dinf.op t v w).approx (n + 1)) = _
@@ -612,7 +608,7 @@ public theorem Dinf.fstNe_pair (a b : D∞) : Dinf.fstNe (Dinf.pair a b) = a := 
 public theorem Dinf.sndNe_pair (a b : D∞) : Dinf.sndNe (Dinf.pair a b) = b := by
   simp [Dinf.sndNe, Dinf.guard_of_tagOf (Dinf.tagOf_pair a b)]
 
-public theorem Dinf.shift_approx_of_le (x : D∞) {m n : Nat} (h : m ≤ n) :
+public theorem Dinf.shift_approx_of_le (x : D∞) (h : m ≤ n) :
     D.shift n m (x.approx n) = x.approx m := by
   induction n with
   | zero => obtain rfl : m = 0 := Nat.le_zero.mp h; simp
@@ -623,7 +619,7 @@ public theorem Dinf.shift_approx_of_le (x : D∞) {m n : Nat} (h : m ≤ n) :
     · obtain rfl : m = n + 1 := Nat.le_antisymm h hm
       simp
 
-public theorem Dinf.eq_ne_of_tagOf {x : D∞} (h : x.tagOf = some .ne) : x = Dinf.ne := by
+public theorem Dinf.eq_ne_of_tagOf (h : x.tagOf = some .ne) : x = Dinf.ne := by
   apply Dinf.ext
   intro n
   cases n with
@@ -925,17 +921,6 @@ public theorem Dinf.tagOf_of_fst (h : (Dinf.fst y).tagOf = some t) : y.tagOf = s
     · subst ht
       exact Dinf.tagOf_of_approx ey
     · simp [ey, Approx.get'_op_of_ne ht] at h
-
-public theorem Dinf.tagOf_of_fstNe (h : (Dinf.fstNe y).tagOf = some t) :
-    y.tagOf = some .pair ∨ y = Dinf.ne := by
-  rcases hy : y.tagOf with _ | t'
-  · rw [← Dinf.eq_bot_iff_tagOf] at hy
-    simp [hy] at h
-  · by_cases ht : t' = .ne
-    · subst ht
-      exact .inr (Dinf.eq_ne_of_tagOf hy)
-    · rw [Dinf.fstNe_apply, Dinf.guard_of_tagOf hy ht] at h
-      exact .inl (hy ▸ Dinf.tagOf_of_fst h)
 
 public theorem Dinf.seq_assoc (x y z : D∞) : (x ⨾ y) ⨾ z = x ⨾ y ⨾ z := by
   by_cases hx : x = ⊥

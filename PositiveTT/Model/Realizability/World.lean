@@ -52,17 +52,17 @@ public theorem Sig.recompute_admissible (Δ : Sig s) (k : Nat) (hlev : Δ.Levels
     Δ.Admissible k (Δ.recompute k V) :=
   ⟨Δ.stageSpec.recompute_fixed k V, Δ.stageSpec.recompute_levels k hlev⟩
 
-public theorem Sig.recompute_agree {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W)
+public theorem Sig.recompute_agree (hW : Δ.Admissible k W)
     (hc : c.val < k) : World.Agree Δ[c].level (Δ.recompute c (Δ.stage c W)) (Δ.stage c W) :=
   Δ.stageSpec.recompute_agree fun m hm => hW.fixed m (hm.trans hc)
 
-public theorem Sig.fix_world {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k) :
+public theorem Sig.fix_world {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k) :
     (Δ.stage c W).set c Δ[c].level _ (Δ.fix c (Δ.stage c W)) ≤ W ∧
       ∀ ℓ < Δ[c].level,
         World.Agree ℓ ((Δ.stage c W).set c Δ[c].level _ (Δ.fix c (Δ.stage c W))) W :=
   Δ.stageSpec.fix_world (hW.fixed c hc) hW.levels
 
-public theorem Sig.fix_le (Δ : Sig s) {c : Fin s} {S : World} {X : Δ.idx c S →ₚ PER D∞}
+public theorem Sig.fix_le (Δ : Sig s) {X : Δ.idx c S →ₚ PER D∞}
     (hX : Δ.Closed c S X) : Δ.fix c S ≤ X :=
   sInf_le hX
 

@@ -39,8 +39,8 @@ public theorem Dinf.elimFix_eq (a : Nat) (U : Fin a → D∞ →ₛ D∞ →ₛ 
       E k (ρ ∷ i ∷ U k i (Dinf.elimFun (Dinf.methodsTest a E ρ) (Dinf.elimFix a U E ρ)) v)) x := by
   exact congrArg (fun f : D∞ →ₛ D∞ →ₛ D∞ => f i x) (ScottContinuous.lfp_fix _).symm
 
-public theorem Dinf.elimFix_congr {ρ₁ : ValEnv n} {ρ₂ : ValEnv m}
-    {E₁ : Fin a → ValEnv (n + 2) →ₛ D∞} {E₂ : Fin a → ValEnv (m + 2) →ₛ D∞}
+public theorem Dinf.elimFix_congr {E₁ : Fin a → ValEnv (n + 2) →ₛ D∞}
+    {E₂ : Fin a → ValEnv (m + 2) →ₛ D∞}
     (hE : ∀ k i v, E₁ k (ρ₁ ∷ i ∷ v) = E₂ k (ρ₂ ∷ i ∷ v)) :
     Dinf.elimFix a U E₁ ρ₁ = Dinf.elimFix a U E₂ ρ₂ := by
   simp [Dinf.elimFix, Dinf.methodsTest, hE]
@@ -159,7 +159,7 @@ public theorem Tm.eval_weakenUnder2 (t : Tm s (n + 2)) (ρ : ValEnv n) (k v a b 
   rw [Tm.weakenUnder2, Tm.eval_rename]
   simp [e]
 
-public theorem Tm.eval_embed (h : s ≤ s') {Δ : ActionEnv s} {Δ' : ActionEnv s'}
+public theorem Tm.eval_embed (h : s ≤ s')
     (hΔ : ∀ c, Δ' (Fin.castLE h c) = Δ c) (t : Tm s n) (ρ : ValEnv n) :
     ⟦ Δ' ∣ t.embed h ⟧ᵈ ρ = ⟦ Δ ∣ t ⟧ᵈ ρ := by
   induction t with
@@ -221,7 +221,7 @@ public theorem Tm.eval_act (τ : Tm s m) (i : Fin m) (θ : Subst m n s) (f : Tm 
   | sigma τ υ ihτ ihυ => by_cases h : (Σ̶ τ υ).occurs i <;> simp_all
   | _ => simp
 
-public theorem Tm.actDen_embed (h : s ≤ s') {Δ : ActionEnv s} {Δ' : ActionEnv s'}
+public theorem Tm.actDen_embed (h : s ≤ s')
     (hΔ : ∀ c, Δ' (Fin.castLE h c) = Δ c) (t : Tm s m) :
     Tm.actDen Δ' (t.embed h) = Tm.actDen Δ t := by
   induction t with
@@ -308,7 +308,6 @@ public theorem Sig.actions_sem (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
   refine (Tm.eval_act ..).trans ?_
   rw [e]
   rfl
-
 
 end
 

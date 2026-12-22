@@ -117,7 +117,7 @@ public theorem ScottContinuousF.scottContinuous [Preorder α] [Preorder β]
 
 @[fun_prop]
 public theorem ScottContinuousF.mk_apply [Preorder α] [Preorder β] [Preorder E] {g : E → α → β}
-    {p : ∀ e, ScottContinuous (g e)} {x : α} (h : ScottContinuous fun e => g e x) :
+    {p : ∀ e, ScottContinuous (g e)} (h : ScottContinuous fun e => g e x) :
     ScottContinuous fun e => (ƛₛ[p e] a ↦ g e a) x :=
   h
 
@@ -137,7 +137,7 @@ public theorem ScottContinuous.apply {α : ι → Type v} [∀ i, Preorder (α i
     simpa using hub i
 
 @[fun_prop]
-public theorem ScottContinuous.ite [Preorder D] [Preorder E] {c : Prop} [Decidable c]
+public theorem ScottContinuous.ite [Preorder D] [Preorder E] [Decidable c]
     {f g : D → E} (hf : ScottContinuous f) (hg : ScottContinuous g) :
     ScottContinuous fun a => if c then f a else g a := by
   by_cases h : c <;> simpa [h]
@@ -184,7 +184,7 @@ public lemma ScottContinuousF.of_apply₂ [Preorder γ] [Preorder α] [Preorder 
     exact hu ⟨x, hx, rfl⟩ i
 
 public theorem ScottContinuous.comp₂ [Preorder α] [Preorder β] [Preorder γ] [Preorder E]
-    {g : α → β → γ} {f₁ : E → α} {f₂ : E → β}
+    {g : α → β → γ} {f₂ : E → β}
     (hm : ∀ {a₁ a₂ b₁ b₂}, a₁ ≤ a₂ → b₁ ≤ b₂ → g a₁ b₁ ≤ g a₂ b₂)
     (hg₁ : ∀ b, ScottContinuous (g · b)) (hg₂ : ∀ a, ScottContinuous (g a))
     (h₁ : ScottContinuous f₁) (h₂ : ScottContinuous f₂) :

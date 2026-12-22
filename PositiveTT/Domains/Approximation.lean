@@ -62,7 +62,7 @@ public theorem Approx.tag_bot [Preorder ρ] : (⊥ : Approx ρ).tag = none := rf
 public theorem Approx.tag_bot' [Preorder ρ] : (Approx.bot : Approx ρ).tag = none := rfl
 
 @[simp]
-public theorem Approx.tag_op [Preorder ρ] {v : List.Vector ρ t.arity.1} {w} :
+public theorem Approx.tag_op [Preorder ρ] {w} :
     (Approx.op t v w : Approx ρ).tag = some t := rfl
 
 public instance [Preorder ρ] : Preorder (Approx ρ) where

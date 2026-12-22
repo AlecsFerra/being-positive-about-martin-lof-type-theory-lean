@@ -10,7 +10,6 @@ public import Mathlib.Data.Fintype.Basic
 public import PositiveTT.Tactic.TypeCheckerLemmas
 public import PositiveTT.Tactic.SubstLemmas
 
-
 open Lean Elab Tactic Meta
 
 namespace TC

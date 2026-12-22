@@ -117,7 +117,7 @@ theorem Positive.act_cancel (hB : Θ ∣ Γ ⊢[p, I₀, q] B) (hfg : ∀ d y, g
     refine ⟨by simpa using w, ?_⟩
     simpa [PERRespND.congr F (A.trans w (A.symm r.1))] using ih₂ (by simpa using cod _ _ r.1) r.2
 
-theorem Sig.fix_cancel {Δ : Sig s} {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
+theorem Sig.fix_cancel {c : Fin s} (hΔ : ⊢ Δ) (ih : Δ.Sound c (le_of_lt c.isLt))
     (hW : Δ.Admissible k W) (hc : c.val < k) (j : Fin (Δ c).arity)
     (r : i ~ i' ∈ₚ Δ.idx c (Δ.stage c W))
     (h : ⊨[W] Δ.bodyVal c j (Dinf.fam c) i ∼ Δ.bodyVal c j (Dinf.fam c) i' ∈[K] R)
@@ -140,19 +140,18 @@ public structure Sig.ElimData (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (Γ : Ctx 
     ((Δ.prefix hk)[c].body j [/ ⇡ ((Δ.prefix hk)[c].total P) , # 0 ]) ⊨[W]
     e a j ≡ e b j ∶ (Δ.prefix hk)[c].methodTy j P
 
-public theorem Sig.ElimData.index {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
-    {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ) :
+public theorem Sig.ElimData.index (h : Δ.ElimData hk c Γ P ℓ e W ρ) :
     ⊨[W] Δ.indexVal (Fin.castLE hk c) ∼ Δ.indexVal (Fin.castLE hk c)
       ∈[Δ[Fin.castLE hk c].level] Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) :=
   h.sound.index h.wf h.adm c.isLt
 
-public theorem Sig.ElimData.models_index {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+public theorem Sig.ElimData.models_index {Δ : Sig s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
     (a b : Bool) (r : i ~ i' ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) :
     Δ ⊨[W] ρ a ∷ i ≡ ρ b ∷ i' ∶ Γ ∷ (Δ.prefix hk)[c].indexTy :=
   (h.models a b).cons (by simpa [Sig.eval_indexTy] using h.index) r
 
-public theorem Sig.ElimData.motive_dec {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+public theorem Sig.ElimData.motive_dec {Δ : Sig s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
     (a b : Bool) (r : i ~ i' ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
     (x : v ~ v' ∈ₚ (Δ.fix (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) i) :
@@ -160,7 +159,7 @@ public theorem Sig.ElimData.motive_dec {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   (h.motive.types ((h.models_index a b r).cons (τ := μ c # 0)
     (by simpa using Decode.mu (h.adm.fixed _ c.isLt) le_rfl r) x)).1
 
-theorem Sig.ElimData.motive_mem {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+theorem Sig.ElimData.motive_mem {Δ : Sig s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
     (a b : Bool) (r : i ~ i' ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
     (hy : y' ~ x ∈ₚ (Δ.fix (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) i)
@@ -171,7 +170,7 @@ theorem Sig.ElimData.motive_mem {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   obtain ⟨_, d₁⟩ := h.motive_dec a b r (PER.symm _ hy)
   simpa [Decode.per_eq d₀, Decode.left_eq d₀ d₁, Decode.right_eq d₁ d] using m
 
-public theorem Sig.ElimData.total {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+public theorem Sig.ElimData.total {Δ : Sig s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
     (a b : Bool) (r : d ~ d' ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) :
     ∃ R, (⊨[W] Dinf.app (⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ a)) d ∼
@@ -189,7 +188,7 @@ public theorem Sig.ElimData.total {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   simp [Decode.per_eq d, ← hF x y _ _ rx d]
   exact ⟨fun hb => by simpa using hb.2, fun hb => ⟨by simpa using rx, by simpa using hb⟩⟩
 
-theorem Sig.ElimData.decodes {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+theorem Sig.ElimData.decodes {Δ : Sig s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ) :
     Decodes W (Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
       (Dinf.app (⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ false)))
@@ -203,7 +202,7 @@ noncomputable def Sig.ElimData.tot {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     ((Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) →ₚ PER D∞) :=
   h.decodes.fam
 
-theorem Sig.ElimData.tot_dec {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+theorem Sig.ElimData.tot_dec {Δ : Sig s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
     (a b : Bool) (r : d ~ d' ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) :
     ⊨[W] Dinf.app (⟦ Δ ∣ (Δ.prefix hk)[c].total P ⟧ᵈ (ρ a)) d ∼
@@ -216,7 +215,7 @@ theorem Sig.ElimData.tot_dec {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   simpa [Sig.ElimData.tot, h.decodes.fib_eq rd e₁, Decode.left_eq e₁ e₀,
     Decode.mid_eq e₀ e] using e
 
-theorem Sig.ElimData.tot_fib {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+theorem Sig.ElimData.tot_fib {Δ : Sig s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
     (a b : Bool) (r : d ~ d' ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
     (hx : x ~ y ∈ₚ (Δ.fix (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) d) :
@@ -225,7 +224,6 @@ theorem Sig.ElimData.tot_fib {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
   obtain ⟨R, e, hR⟩ := h.total a b r
   simpa [Decode.left_eq (h.tot_dec a b r) e] using hR x y p q hx
 
-
 noncomputable def Sig.ElimData.pred {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ) :
     ((Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) →ₚ PER D∞) :=
@@ -233,7 +231,7 @@ noncomputable def Sig.ElimData.pred {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     (fun a i v => ⟦ Δ ∣ P ⟧ᵈ (ρ a ∷ i ∷ v)) (fun a i v => Δ.recVal hk c (e a) (ρ a) i v)
     fun a b _ _ _ _ r x => have ⟨R, d⟩ := h.motive_dec a b r x; ⟨ℓ, R, d⟩
 
-theorem Sig.ElimData.closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+theorem Sig.ElimData.closed {Δ : Sig s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ) :
     Δ.Closed (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) h.pred := by
   have hc : (Fin.castLE hk c).val < k := c.isLt
@@ -270,7 +268,7 @@ theorem Sig.ElimData.closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
     (Sig.fix_intro h.wf h.sound h.adm hc j i₀₁ dB mB) dm ?_
   simpa [Sig.recVal_fix Δ hk c (e a) (ρ a) j, Sig.recVal_fix Δ hk c (e b) (ρ b) j] using xm
 
-public theorem Sig.ElimData.induction {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
+public theorem Sig.ElimData.induction {Δ : Sig s} {c : Fin k}
     {e : Bool → Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (h : Δ.ElimData hk c Γ P ℓ e W ρ)
     (r : i ~ i' ∈ₚ Δ.idx (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W))
     (x : v ~ v' ∈ₚ (Δ.fix (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W)) i) (a b : Bool) :
@@ -287,7 +285,7 @@ public noncomputable def Sig.etaFam (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (hW 
       (Δ.prefix hk)[c].etaMethods (ρ b) i v)
     fun _ _ _ _ _ _ r _ => ⟨_, _, Decode.mu (hW.fixed (Fin.castLE hk c) c.isLt) le_rfl r⟩
 
-public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢ Δ)
+public theorem Sig.eta_closed {c : Fin k} (hΔ : ⊢ Δ)
     (ih : Δ.Sound (Fin.castLE hk c) (le_of_lt (Fin.castLE hk c).isLt)) (hW : Δ.Admissible k W)
     (ρ : Bool → ValEnv n) :
     Δ.Closed (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) (Δ.etaFam hk c hW ρ) := by
@@ -319,8 +317,7 @@ public theorem Sig.eta_closed {Δ : Sig s} {hk : k ≤ s} {c : Fin k} (hΔ : ⊢
         PER.symm _ (Sig.fix_cancel hΔ ih hW hc j i₀₁ dB (ε := ∅ ∷ Dinf.fam c ∷ i₁)
           (g := Δ.recVal hk c _ (ρ b)) (PER.symm _ mB))
 
-public theorem Sig.ElimData.ofPair {Δ : Sig s} {hk : k ≤ s} {c : Fin k}
-    {e₁ e₂ : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (hΔ : ⊢ Δ)
+public theorem Sig.ElimData.ofPair {e₁ e₂ : Fin (Δ.prefix hk)[c].arity → Tm k (n + 2)} (hΔ : ⊢ Δ)
     (ih : Δ.Sound (Fin.castLE hk c) (le_of_lt (Fin.castLE hk c).isLt)) (hW : Δ.Admissible k W)
     (hρ : Δ ⊨[W] ρ₁ ≡ ρ₂ ∶ Γ)
     (vP : Δ ∣ Γ ∷ (Δ.prefix hk)[c].indexTy ∷ μ c # 0 ⊨[W] P ≡ P ∶ 𝓤 ℓ)

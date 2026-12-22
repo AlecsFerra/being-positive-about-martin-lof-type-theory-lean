@@ -225,22 +225,18 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x⟩ := ha.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    have dI := (hlow _ hc).index hΔ hW hc
-    rw [Sig.eval_indexTy, Sig.eval_indexTy] at hR
-    obtain rfl := Decode.left_eq hR dI
+    obtain rfl := Sig.Sound.index_eq hΔ hk (hlow _ hc) hW hR
     refine ⟨(Δ.prefix hk)[c].level + 1, Universe W (Δ.prefix hk)[c].level, ?_, Universe.rel_iff.mpr
       ⟨Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) (⟦ Δ ∣ a₁ ⟧ᵈ ρ₁), ?_⟩⟩
     · simpa using Decode.univ _
-    · simp [dI.ne_bot hW.good x]
+    · simp [hR.ne_bot hW.good x]
       exact Decode.mu (hW.fixed _ hc) le_rfl x
   | .ctor (c := c) (k := κ) (j := ix) hj ht => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨_, _, dI, -, ri, -⟩ := (hj.valid hΔ hlow hk hpre W hW).diag hρ
     obtain ⟨_, R, hR, x⟩ := ht.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    have dIdx := (hlow _ hc).index hΔ hW hc
-    rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
-    obtain rfl := Decode.left_eq dI dIdx
+    obtain rfl := Sig.Sound.index_eq hΔ hk (hlow _ hc) hW dI
     rw [Sig.eval_argTy, Sig.eval_argTy] at hR
     refine ⟨Δ[Fin.castLE hk c].level,
       Sig.fix Δ (Fin.castLE hk c) (Δ.stage (Fin.castLE hk c) W) (⟦ Δ ∣ ix ⟧ᵈ ρ₁), ?_, ?_⟩
@@ -255,9 +251,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x, x₁, -⟩ := (ht.valid hΔ hlow hk hpre W hW).diag hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    have dIdx := (hlow _ hc).index hΔ hW hc
-    rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
-    obtain rfl := Decode.left_eq dI dIdx
+    obtain rfl := Sig.Sound.index_eq hΔ hk (hlow _ hc) hW dI
     obtain rfl := Decode.left_eq hR (by
       simp
       exact DecodeAt.seq_both (dI.ne_bot hW.good ri₁) (Decode.mu (hW.fixed _ hc) le_rfl ri₁))
@@ -281,9 +275,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, R, hR, x⟩ := hu.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     subst hpre
     have hc : (Fin.castLE hk c).val < k := c.isLt
-    have dIdx := (hlow _ hc).index hΔ hW hc
-    rw [Sig.eval_indexTy, Sig.eval_indexTy] at dI
-    obtain rfl := Decode.left_eq dI dIdx
+    obtain rfl := Sig.Sound.index_eq hΔ hk (hlow _ hc) hW dI
     rw [Sig.eval_argTy, Sig.eval_argTy] at hR
     have D := Sig.ElimData.ofPair hΔ (hlow _ hc) hW hρ vP ve
     have tx := Sig.fix_intro hΔ (hlow _ hc) hW hc κ ri hR x
@@ -360,7 +352,7 @@ public theorem neEnv_get (n : Nat) (i : Fin n) : (neEnv n).get i = Dinf.ne := by
     | zero => simp [neEnv]
     | succ i => simpa [neEnv] using ih i
 
-public theorem Models.neEnv {Δ : Sig s} {Γ : Ctx s n} (hΔ : ⊢ Δ) (hW : Δ.Admissible s W)
+public theorem Models.neEnv {Γ : Ctx s n} (hΔ : ⊢ Δ) (hW : Δ.Admissible s W)
     (hΓ : Δ ⊢ Γ) :
     Δ ⊨[W] neEnv n ≡ neEnv n ∶ Γ := by
   induction hΓ with
@@ -371,11 +363,10 @@ public theorem Models.neEnv {Δ : Sig s} {Γ : Ctx s n} (hΔ : ⊢ Δ) (hW : Δ.
     obtain ⟨_, d⟩ := Universe.rel_iff.mp r
     exact ih.cons d (d.ne_mem hW.good)
 
-public theorem DefEq.total {Δ : Sig s} {Γ : Ctx s n} (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
+public theorem DefEq.total {Γ : Ctx s n} (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
     (h : Δ ∣ Γ ⊢ t ∶ τ) : ⟦ Δ ∣ t ⟧ᵈ (neEnv n) ≠ ⊥ := by
   obtain ⟨W, hW⟩ := Sig.admissible Δ
   obtain ⟨_, R, d, r⟩ := h.sound hΔ hW (Models.neEnv hΔ hW hΓ)
   exact (d.ne_bot hW.good r).1
-
 
 end Normalization

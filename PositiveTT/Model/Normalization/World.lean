@@ -75,7 +75,7 @@ public theorem Sig.fix_le (Δ : Sig s) (c : Fin s) (S : World) {X : Sig.idx Δ c
     (hX : GoodFam X) (hc : Sig.Closed Δ c S X) : Sig.fix Δ c S ≤ X :=
   sInf_le ⟨hX, hc⟩
 
-public theorem Sig.fix_cases {Δ : Sig s} {c : Fin s} {S : World} (h : x ~ y ∈ₚ (Sig.fix Δ c S) i) :
+public theorem Sig.fix_cases (h : x ~ y ∈ₚ (Sig.fix Δ c S) i) :
     (x = Dinf.ne ∧ y = Dinf.ne) ∨
       ∃ (k : Nat) (u u' : D∞), x = Dinf.inj c k u ∧ y = Dinf.inj c k u' := by
   have tag : ∀ {k k' : Nat} {u u'}, Dinf.inj c k u = Dinf.inj c k' u' → k = k' := fun e => by
@@ -105,11 +105,11 @@ public theorem Sig.recompute_admissible (Δ : Sig s) (k : Nat) (hlev : Δ.Levels
     fun c l A F => (Sig.stageSpec Δ).recompute_entries k (P := fun e => GoodFam e.fam)
       (Sig.fix_good Δ) (fun n e => hgood n e.level e.idx e.fam) c ⟨l, A, F⟩⟩
 
-public theorem Sig.recompute_agree {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W)
+public theorem Sig.recompute_agree {c : Fin s} (hW : Δ.Admissible k W)
     (hc : c.val < k) : World.Agree Δ[c].level (Sig.recompute Δ c (Δ.stage c W)) (Δ.stage c W) :=
   (Sig.stageSpec Δ).recompute_agree fun m hm => hW.fixed m (hm.trans hc)
 
-public theorem Sig.fix_world {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k) :
+public theorem Sig.fix_world {c : Fin s} (hW : Δ.Admissible k W) (hc : c.val < k) :
     (Δ.stage c W).set c Δ[c].level _ (Sig.fix Δ c (Δ.stage c W)) ≤ W ∧
       ∀ ℓ < Δ[c].level,
         World.Agree ℓ ((Δ.stage c W).set c Δ[c].level _ (Sig.fix Δ c (Δ.stage c W))) W :=
@@ -118,7 +118,7 @@ public theorem Sig.fix_world {Δ : Sig s} {c : Fin s} (hW : Δ.Admissible k W) (
 public theorem World.Good.stage (hW : W.Good) (Δ : Sig s) (c : Fin s) : (Δ.stage c W).Good :=
   fun m l A F h => hW m l A F (Δ.stage_le c W m _ h)
 
-public theorem World.Good.set {W : World} {A : PER D∞} {X : A →ₚ PER D∞} (hW : W.Good)
+public theorem World.Good.set {W : World} {X : A →ₚ PER D∞} (hW : W.Good)
     (hX : GoodFam X) (a l : Nat) : (W.set a l A X).Good := by
   intro m l' A' F h
   rw [World.set_apply] at h

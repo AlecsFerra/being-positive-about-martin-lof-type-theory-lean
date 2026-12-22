@@ -31,7 +31,8 @@ public def Tm.weakenMap (f : Tm s (n + 2)) : Tm s (n + 3) := f.rename Ren.succ.l
 public def Tm.act : Tm s m → Fin m → Subst m n s → Tm s (n + 2) → Tm s n → Tm s n
 | .app # x a, i, θ, f, t => if x = i then f [/ a.subst θ , t ] else t
 | Π̶ τ υ, i, θ, f, t =>
-    if (Π̶ τ υ).occurs i then ƛ (υ.act i.succ θ.lift f.weakenMap (⇡ t (τ.act i θ.weaken f.weakenMap # 0)))
+    if (Π̶ τ υ).occurs i then
+      ƛ (υ.act i.succ θ.lift f.weakenMap (⇡ t (τ.act i θ.weaken f.weakenMap # 0)))
     else t
 | Σ̶ τ υ, i, θ, f, t =>
     if (Σ̶ τ υ).occurs i then ⸨ τ.act i θ f (pr₁ t) , υ.act i.succ (θ.extend (pr₁ t)) f (pr₂ t) ⸩
@@ -76,7 +77,8 @@ public def Decl.recursor (D : Decl s) (e : Fin D.arity → Tm s (n + 2)) : Tm s 
 @[expose]
 public def Decl.map (D : Decl s) (k : Fin D.arity) (e : Fin D.arity → Tm s (n + 2))
     (j t : Tm s n) : Tm s n :=
-  (D.body k).act (Fin.last 1) (Subst.pair (ƛ (μ D.code # 0)) j) ⸨ # 0 , ⇡ ⇡ (D.recursor e) # 1 # 0 ⸩ t
+  (D.body k).act (Fin.last 1) (Subst.pair (ƛ (μ D.code # 0)) j)
+    ⸨ # 0 , ⇡ ⇡ (D.recursor e) # 1 # 0 ⸩ t
 
 @[expose]
 public def Decl.comap (D : Decl s) (k : Fin D.arity) (j t : Tm s n) : Tm s n :=

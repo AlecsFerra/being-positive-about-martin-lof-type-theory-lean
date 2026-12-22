@@ -58,7 +58,6 @@ public def Stuck (Δ : Sig s) (t : Tm s n) : Prop := ∀ u, ¬ Δ ⊢ t ⟶ u
 
 notation:40 Δ:41 "⊢" t:41 "↛" => Stuck Δ t
 
-
 @[expose]
 public def SN (Δ : Sig s) (t : Tm s n) : Prop := Acc (fun u v => Δ ⊢ v ⟶ u) t
 
