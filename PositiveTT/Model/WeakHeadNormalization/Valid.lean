@@ -1,24 +1,25 @@
 module
 
-public import PositiveTT.Model.Canonicity.World
+public import PositiveTT.Model.WeakHeadNormalization.World
 public import PositiveTT.Typing.Substitution
 import PositiveTT.Syntax.SyntaxProperties
 import PositiveTT.Typing.Congruence
 import PositiveTT.Typing.Regularity
 import PositiveTT.Typing.TypingProperties
 
-namespace Canonicity
+namespace WeakHeadNormalization
 
-open Canonicity
+open WeakHeadNormalization
 
 @[expose]
-public def Models (Δ : Sig s) (W : World s) (σ₁ σ₂ : Subst n 0 s) (Γ : Ctx s n) : Prop :=
+public def Models (Δ : Sig s) {Ψ : Ctx s m} (W : World Ψ) (σ₁ σ₂ : Subst n m s) (Γ : Ctx s n) :
+    Prop :=
   ∀ x τ, Γ ∋ x ∶ τ → ∃ ℓ R, (Δ ⊨[W] τ.subst σ₁ ∼ τ.subst σ₂ ∈[ℓ] R) ∧ σ₁ x ~ σ₂ x ∈ₚ R
 
 scoped notation:40 Δ:41 " ⊨[" W "] " σ₁:51 " ≡ " σ₂:51 " ∶ " Γ:41 => Models Δ W σ₁ σ₂ Γ
 
 @[expose]
-public def ValidIn (Δ : Sig s) (W : World s) (Γ : Ctx s n) (t t' τ : Tm s n) : Prop :=
+public def ValidIn (Δ : Sig s) {Ψ : Ctx s m} (W : World Ψ) (Γ : Ctx s n) (t t' τ : Tm s n) : Prop :=
   ∀ σ₁ σ₂, (Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) →
     ∃ ℓ R, (Δ ⊨[W] τ.subst σ₁ ∼ τ.subst σ₂ ∈[ℓ] R) ∧ t.subst σ₁ ~ t'.subst σ₂ ∈ₚ R
 
@@ -44,19 +45,19 @@ public theorem Models.refl_left (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) : Δ �
 public theorem Models.refl_right (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) : Δ ⊨[W] σ₂ ≡ σ₂ ∶ Γ :=
   hσ.symm.refl_left
 
-public theorem Models.conv (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) (hx : Γ ∋ x ∶ τ) :
-    Δ ∣ ∅ ⊢ σ₁ x ≡ σ₂ x ∶ τ.subst σ₁ :=
+public theorem Models.conv {W : World Ψ} (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) (hx : Γ ∋ x ∶ τ) :
+    Δ ∣ Ψ ⊢ σ₁ x ≡ σ₂ x ∶ τ.subst σ₁ :=
   have ⟨_, _, d, r⟩ := hσ _ _ hx
   d.saturated.escape r
 
-public theorem Models.left (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) : Subst.WellTyped Δ σ₁ Γ ∅ :=
+public theorem Models.left {W : World Ψ} (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) : Subst.WellTyped Δ σ₁ Γ Ψ :=
   .intro fun _ _ hx => (hσ.conv hx).wf_left
 
-public theorem Models.right (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) : Subst.WellTyped Δ σ₂ Γ ∅ :=
+public theorem Models.right {W : World Ψ} (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) : Subst.WellTyped Δ σ₂ Γ Ψ :=
   hσ.symm.left
 
-public theorem Models.congr (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ)
-    (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) : Δ ∣ ∅ ⊢ t.subst σ₁ ≡ t'.subst σ₂ ∶ τ.subst σ₁ :=
+public theorem Models.congr {W : World Ψ} (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ)
+    (hσ : Δ ⊨[W] σ₁ ≡ σ₂ ∶ Γ) : Δ ∣ Ψ ⊢ t.subst σ₁ ≡ t'.subst σ₂ ∶ τ.subst σ₁ :=
   have ⟨_, hτ⟩ := h.type_wf hΔ hΓ
   (h.subst hσ.left).trans (DefEq.subst_congr hΓ hτ h.wf_right hσ.left hσ.right hσ.conv)
 
@@ -96,16 +97,16 @@ public theorem ValidIn.conv (h : Δ ∣ Γ ⊨[W] t₁ ≡ t₂ ∶ τ₁) (hτ 
   obtain rfl := d₁.right_eq d₂
   exact ⟨_, _, d₂, r⟩
 
-public theorem ValidIn.step (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ)
-    (hs : ∀ σ : Subst _ 0 _, Δ ⊢ t.subst σ ⟶ₕ t'.subst σ) (v : Δ ∣ Γ ⊨[W] t' ≡ t' ∶ τ) :
+public theorem ValidIn.step {Ψ : Ctx s m} {W : World Ψ} (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ)
+    (hs : ∀ σ : Subst _ m _, Δ ⊢ t.subst σ ⟶ₕ t'.subst σ) (v : Δ ∣ Γ ⊨[W] t' ≡ t' ∶ τ) :
     Δ ∣ Γ ⊨[W] t ≡ t' ∶ τ := fun _ _ hσ =>
   have ⟨ℓ, R, d, r⟩ := v _ _ hσ
   ⟨ℓ, R, d, d.saturated.expand (.step (h.subst hσ.left) (hs _)) r⟩
 
-public theorem ValidIn.unstep (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ)
-    (hs : ∀ σ : Subst _ 0 _, Δ ⊢ t.subst σ ⟶ₕ t'.subst σ) (v : Δ ∣ Γ ⊨[W] t ≡ t ∶ τ) :
+public theorem ValidIn.unstep {Ψ : Ctx s m} {W : World Ψ} (h : Δ ∣ Γ ⊢ t ≡ t' ∶ τ)
+    (hs : ∀ σ : Subst _ m _, Δ ⊢ t.subst σ ⟶ₕ t'.subst σ) (v : Δ ∣ Γ ⊨[W] t ≡ t ∶ τ) :
     Δ ∣ Γ ⊨[W] t ≡ t' ∶ τ := fun _ _ hσ =>
   have ⟨ℓ, R, d, r⟩ := v.symm _ _ hσ
   ⟨ℓ, R, d, R.symm (d.symm.saturated.reduce (.step (h.subst hσ.right) (hs _)) (R.symm r))⟩
 
-end Canonicity
+end WeakHeadNormalization

@@ -25,7 +25,8 @@ public import PositiveTT.Related.Fu
 public import PositiveTT.Model.Realizability.Consistency
 public import PositiveTT.Model.Normalization.Normalization
 public import PositiveTT.Model.Normalization.Canonicity
-public import PositiveTT.Model.Canonicity.Canonicity
+public import PositiveTT.Model.WeakHeadNormalization.WeakHeadNormalization
+public import PositiveTT.Model.WeakHeadNormalization.Canonicity
 
 
 -- # Headline theorems
@@ -107,6 +108,37 @@ public theorem strong_normalization (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
   Normalization.DefEq.sn hΔ hΓ h
 #print axioms strong_normalization
 
+-- ## Weak head normalization and injectivity
+-- A typed term in any context head-reduces to an introduction form or a neutral
+-- term, and is judgmentally equal to it. Head reduction also has the step
+-- `topElim d t ⟶ₕ d` for neutral `t`, which holds by the η rule of the unit type.
+public theorem weak_head_normalization (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ t ∶ τ) :
+    ∃ v, (Δ ⊢ t ⟶ₕ* v) ∧ v.IsWhnf ∧ Δ ∣ Γ ⊢ t ≡ v ∶ τ :=
+  h.whnf hΔ hΓ
+#print axioms weak_head_normalization
+
+public theorem pi_injective (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ Π̶ τ₁ υ₁ ≡ Π̶ τ₂ υ₂ ∶ 𝓤 ℓ) :
+    (Δ ∣ Γ ⊢ τ₁ ≡ τ₂ ∶ 𝓤 ℓ) ∧ Δ ∣ Γ ∷ τ₁ ⊢ υ₁ ≡ υ₂ ∶ 𝓤 ℓ :=
+  h.pi_injective hΔ hΓ
+#print axioms pi_injective
+
+public theorem sigma_injective (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
+    (h : Δ ∣ Γ ⊢ Σ̶ τ₁ υ₁ ≡ Σ̶ τ₂ υ₂ ∶ 𝓤 ℓ) :
+    (Δ ∣ Γ ⊢ τ₁ ≡ τ₂ ∶ 𝓤 ℓ) ∧ Δ ∣ Γ ∷ τ₁ ⊢ υ₁ ≡ υ₂ ∶ 𝓤 ℓ :=
+  h.sigma_injective hΔ hΓ
+#print axioms sigma_injective
+
+public theorem id_injective (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
+    (h : Δ ∣ Γ ⊢ Id τ₁ a₁ b₁ ≡ Id τ₂ a₂ b₂ ∶ 𝓤 ℓ) :
+    (Δ ∣ Γ ⊢ τ₁ ≡ τ₂ ∶ 𝓤 ℓ) ∧ (Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ τ₁) ∧ Δ ∣ Γ ⊢ b₁ ≡ b₂ ∶ τ₁ :=
+  h.id_injective hΔ hΓ
+#print axioms id_injective
+
+public theorem mu_injective (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ μ c i₁ ≡ μ c i₂ ∶ 𝓤 ℓ) :
+    Δ ∣ Γ ⊢ i₁ ≡ i₂ ∶ Δ[c].indexTy :=
+  h.mu_injective hΔ hΓ
+#print axioms mu_injective
+
 -- ## Canonicity
 -- A closed term of an inductive type reduces to a constructor of the
 -- same type. The proof uses strong normalization and the strict model
@@ -117,7 +149,7 @@ public theorem canonicity (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
 #print axioms canonicity
 
 -- The constructor is also judgmentally equal to the term. The proof uses
--- a model of partial equivalence relations on closed terms.
+-- a model of partial equivalence relations on terms in a fixed context.
 public theorem canonicity_judgmental (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
     ∃ k u, (Δ ⊢ t ⟶ₕ* Tm.ctor c k u) ∧ Δ ∣ ∅ ⊢ t ≡ Tm.ctor c k u ∶ μ c j :=
   DefEq.canonicity_judgmental hΔ h

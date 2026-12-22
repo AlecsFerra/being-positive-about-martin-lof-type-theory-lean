@@ -8,7 +8,7 @@ cumulative hierarchy of universes, large elimination, and inductive families
 that need only be positive, not strictly positive. This repository defines the
 syntax, the typing rules and the reduction relation. It builds a realizability
 model of partial equivalence relations over a reflexive domain D∞, and proves
-consistency, strong normalization and canonicity.
+consistency, strong normalization, weak head normalization and canonicity.
 
 ## Main Results
 
@@ -17,6 +17,10 @@ The headline theorems are stated in [`PositiveTT.lean`](PositiveTT.lean):
 - `consistency_empty`: an inductive type with no constructors has no closed
   inhabitant.
 - `strong_normalization`: every well-typed term is strongly normalizing.
+- `weak_head_normalization`: every typed term, in any context, head-reduces to a
+  weak head normal form that is judgmentally equal to it.
+- `pi_injective`, `sigma_injective`, `id_injective`, `mu_injective`: the type
+  formers are injective up to judgmental equality, in any context.
 - `canonicity`: every closed term of an inductive type reduces to a constructor.
 - `canonicity_judgmental`: the constructor is also judgmentally equal to the term.
 
@@ -52,7 +56,7 @@ lake build
 | `PositiveTT/Model` | Environments, worlds and PER type formers shared by the models |
 | `PositiveTT/Model/Realizability` | The realizability PER model and consistency |
 | `PositiveTT/Model/Normalization` | The strict model with neutral elements, and strong normalization |
-| `PositiveTT/Model/Canonicity` | The PER model on closed terms, and judgmental canonicity |
+| `PositiveTT/Model/WeakHeadNormalization` | The PER model on terms in a fixed context, weak head normalization, injectivity and judgmental canonicity |
 | `PositiveTT/Examples` | Examples from the paper, see below |
 | `PositiveTT/Tactic` | The `tc` tactic that discharges typing derivations |
 
