@@ -477,6 +477,28 @@ public theorem not_globalChoice : Δ ∣ ∅ ⊢ noGlobalChoice ∶ Π̶ GlobalC
 public theorem globalChoice_not_derivable : ¬ ∃ t, Δ ∣ ∅ ⊢ t ∶ GlobalChoice :=
   fun ⟨_, ht⟩ => consistency_empty Δ_wf 0 rfl ⟨_, _, refute_typed (choice_typed ht)⟩
 
+def epsilonMotive : Tm 4 (n + 2) := Π̶ (Neg (Neg # 1)) # 2
+
+def epsilonMethod : Fin 2 → Tm 4 (n + 2)
+  | 0 => ƛ # 1
+  | 1 => ƛ (absurd (# 0 # 1))
+
+public def epsilon : Tm 4 n := ƛ (ƛ (ƛ (Tm.elim 2 Δ[2].arity epsilonMethod # 1 (# 2 # 1) # 0)))
+
+theorem epsilonMethod_typed (k : Fin 2) :
+    Δ ∣ Γ ∷ Δ[2].indexTy ∷ (Δ[2].body k [/ ⇡ (Δ[2].total epsilonMotive) , # 0 ])
+      ⊢ epsilonMethod k ∶ Δ[2].methodTy k epsilonMotive := by
+  tc [absurd_typed]
+
+theorem epsilonElim_typed (hj : Δ ∣ Γ ⊢ j ∶ 𝓤 0) (ho : Δ ∣ Γ ⊢ o ∶ Dec j) :
+    Δ ∣ Γ ⊢ Tm.elim 2 Δ[2].arity epsilonMethod j o ∶ epsilonMotive [/ j , o ] := by
+  apply TC.elim (Δ := Δ) (c := 2) (P := epsilonMotive) (he := epsilonMethod_typed)
+  tc
+
+public theorem epsilon_typed :
+    Δ ∣ ∅ ⊢ epsilon ∶ Π̶ GlobalChoice (Π̶ (𝓤 0) (Π̶ (Neg (Neg # 0)) # 1)) := by
+  tc [epsilonElim_typed]
+
 end Choice
 
 namespace ExcludedMiddle
