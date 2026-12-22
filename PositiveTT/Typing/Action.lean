@@ -70,14 +70,8 @@ public theorem ActEnv.weaken (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ 
 public theorem ActEnv.extend (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 q)
     (hu : Δ ∣ Ψ ⊢ u ≡ u' ∶ A.subst ρ) :
     ActEnv Δ I L₀ L₁ (Γ ∷ A) (ρ.extend u) (ρ'.extend u') F₀ F₁ Ψ f where
-  ctx := WfCtx.cons hE.ctx hA
+  toDefEqSubst := hE.toDefEqSubst.extend hA hu
   index := have ⟨q, h⟩ := hE.index; ⟨q, Tm.weaken_ofClosed I ▸ DefEq.weaken (υ := A) h⟩
-  left := hE.left.extend hu.wf_left
-  right := hE.right.extend (hu.wf_right.conv (hE.congr DefEq.u hA))
-  conv hx := by
-    rcases hx.inv rfl with ⟨rfl, rfl⟩ | ⟨y, K, rfl, rfl, hy⟩
-    · simpa [Tm.weaken_subst_extend] using hu
-    · simpa [Tm.weaken_subst_extend] using hE.conv hy
   fam₀ := hE.fam₀
   fam₁ := hE.fam₁
   map := hE.map
@@ -258,7 +252,7 @@ theorem Positive.comp_or (B : Tm s (n + 1)) (ρ : Subst n m s)
   · simpa [Tm.act_of_not_occurs _ hocc, B.subst_inst_agree hocc ρ F' F] using hu
   · exact hmain hocc
 
-theorem ActEnv.typed (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f) (hB : Δ ∣ Γ ⊢[q, I, ℓ] B)
+public theorem ActEnv.typed (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f) (hB : Δ ∣ Γ ⊢[q, I, ℓ] B)
     (h₀ : ℓ ≤ L₀) (h₁ : ℓ ≤ L₁) (p : Polarity) :
     Δ ∣ Ψ ⊢ B.subst (ρ.inst (p.src F₁ F₀)) ∶ 𝓤 (p.src L₁ L₀) :=
   Positive.typed (by cases p <;> assumption) (hE.inst p) hB

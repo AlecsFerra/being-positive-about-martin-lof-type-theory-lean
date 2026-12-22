@@ -66,3 +66,22 @@ public theorem DefEqSubst.congr₂ (h : Δ ∣ Ψ ⊨ ρ ≡ ρ' ∶ Γ) (hT : �
 
 public theorem DefEqSubst.refl (hΓ : Δ ⊢ Γ) (hρ : Subst.WellTyped Δ ρ Γ Ψ) : Δ ∣ Ψ ⊨ ρ ≡ ρ ∶ Γ :=
   ⟨hΓ, hρ, hρ, fun hx => by simpa using DefEq.subst (.var hx) hρ⟩
+
+public theorem DefEqSubst.extend (h : Δ ∣ Ψ ⊨ ρ ≡ ρ' ∶ Γ) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 q)
+    (hu : Δ ∣ Ψ ⊢ u ≡ v ∶ A.subst ρ) : Δ ∣ Ψ ⊨ ρ.extend u ≡ ρ'.extend v ∶ Γ ∷ A where
+  ctx := .cons h.ctx hA
+  left := h.left.extend hu.wf_left
+  right := h.right.extend (hu.wf_right.conv (h.congr .u hA))
+  conv hx := by
+    rcases hx.inv rfl with ⟨rfl, rfl⟩ | ⟨_, _, rfl, rfl, hy⟩
+    · simpa [Tm.weaken_subst_extend] using hu
+    · simpa [Tm.weaken_subst_extend] using h.conv hy
+
+public theorem DefEq.subst1_congr (hT : Δ ∣ Γ ∷ τ ⊢ T ∶ 𝓤 ℓ) (hΓ : Δ ⊢ Γ) (hτ : Δ ∣ Γ ⊢ τ ∶ 𝓤 q)
+    (ha : Δ ∣ Γ ⊢ a ≡ a' ∶ τ) : Δ ∣ Γ ⊢ T [/ a ] ≡ T [/ a' ] ∶ 𝓤 ℓ :=
+  ((DefEqSubst.refl hΓ .id).extend hτ (by simpa using ha)).congr .u hT
+
+public theorem DefEq.subst2_congr (hT : Δ ∣ Γ ∷ τ ∷ υ ⊢ T ∶ 𝓤 ℓ) (hΓ : Δ ⊢ Γ)
+    (hτ : Δ ∣ Γ ⊢ τ ∶ 𝓤 q) (hυ : Δ ∣ Γ ∷ τ ⊢ υ ∶ 𝓤 q') (ha : Δ ∣ Γ ⊢ a ≡ a' ∶ τ)
+    (hb : Δ ∣ Γ ⊢ b ≡ b' ∶ υ [/ a ]) : Δ ∣ Γ ⊢ T [/ a , b ] ≡ T [/ a' , b' ] ∶ 𝓤 ℓ :=
+  (((DefEqSubst.refl hΓ .id).extend hτ (by simpa using ha)).extend hυ hb).congr .u hT

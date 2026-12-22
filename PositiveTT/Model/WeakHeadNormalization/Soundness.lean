@@ -289,14 +289,6 @@ theorem Sig.Sound.env₂ (h : Sig.Sound Δ Ψ S c) (hσ : Δ ⊨[Sig.world Δ Ψ
     Δ ⊨[Sig.world Δ Ψ S] (σ₁.extend i).extend x ≡ (σ₂.extend i').extend y ∶ Γ ∷ Δ[c].indexTy ∷ μ c # 0 :=
   (hσ.cons (by simpa using h.index_world) r).cons (by simpa using h.mu r) m
 
-public theorem Sig.method_arg_typed (hΔ : ⊢ Δ) (c : Fin _) (k : Fin Δ[c].arity)
-    (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ) :
-    Δ ∣ Γ ∷ Δ[c].indexTy ⊢ Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ] ∶ 𝓤 (max Δ[c].level ℓ) :=
-  Sig.body_inst_typed hΔ c k
-    (by simpa [Tm.weaken, Tm.rename_eq_subst] using
-      (Sig.total_fam hΔ c hP).weaken (υ := Δ[c].indexTy))
-    (le_max_left _ _) (by simpa using DefEq.var (.here (Γ := Γ) (τ := Δ[c].indexTy)))
-
 theorem Sig.Sound.elimData {Δ : Sig s} {e : Bool → Fin Δ[c].arity → Tm s (n + 2)}
     {σ : Bool → Subst n m s} (h : Sig.Sound Δ Ψ S c) (hΓ : Δ ⊢ Γ)
     (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
@@ -476,8 +468,7 @@ theorem DefEq.valid_prefix {Δ : Sig s} (hΔ : ⊢ Δ) (hk : k ≤ s)
     exact .refl ((DefEq.refl hτ ha).embed hk) (ihτ rfl hΓ) (iha rfl hΓ)
   | j hC hd hp ihC ihd ihp =>
     subst e
-    have ⟨_, hI⟩ := (hp.embed hk).type_wf hΔ hΓ
-    have ⟨⟨_, hτ⟩, ha, _⟩ := (hI.inversion hΔ).1
+    have ⟨⟨_, hτ⟩, ha, _⟩ := (hp.embed hk).type_inversion hΔ hΓ
     have hC := hC.embed hk
     have hd := hd.embed hk
     have vC := ihC rfl (by simpa using (hΓ.cons hτ).cons (.id hτ.weaken ha.weaken (.var .here)))

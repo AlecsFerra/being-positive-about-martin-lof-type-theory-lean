@@ -55,3 +55,16 @@ public theorem DefEq.mu_injective (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
   obtain ⟨_, _, entry, r, -⟩ := d.mu_inv
   cases (Sig.world_apply Δ Γ sound.mem).symm.trans entry
   exact sound.index_world.saturated.escape r
+
+public theorem DefEq.mu_code_injective (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
+    (h : Δ ∣ Γ ⊢ μ c₁ i₁ ≡ μ c₂ i₂ ∶ 𝓤 ℓ) : c₁ = c₂ := by
+  obtain ⟨_, d⟩ := h.decode hΔ hΓ
+  obtain ⟨_, _, _, h, -⟩ := DecodeAt.mu_left d .refl
+  cases h.right.1.intro_unique .refl (.mu _ _) (.mu _ _)
+  rfl
+
+public theorem DefEq.eq_univ (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ τ ≡ 𝓤 i ∶ 𝓤 ℓ)
+    (hτ : τ.IsIntro) : τ = 𝓤 i :=
+  have ⟨_, d⟩ := h.symm.decode hΔ hΓ
+  have ⟨_, h, _⟩ := DecodeAt.univ_left d .refl
+  HeadSteps.intro_unique .refl h.right.1 hτ (.univ _)

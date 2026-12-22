@@ -8,7 +8,8 @@ cumulative hierarchy of universes, large elimination, and inductive families
 that need only be positive, not strictly positive. This repository defines the
 syntax, the typing rules and the reduction relation. It builds a realizability
 model of partial equivalence relations over a reflexive domain D∞, and proves
-consistency, strong normalization, weak head normalization and canonicity.
+consistency, strong normalization, weak head normalization, preservation and
+canonicity.
 
 ## Main Results
 
@@ -21,6 +22,10 @@ The headline theorems are stated in [`PositiveTT.lean`](PositiveTT.lean):
   weak head normal form that is judgmentally equal to it.
 - `pi_injective`, `sigma_injective`, `id_injective`, `mu_injective`: the type
   formers are injective up to judgmental equality, in any context.
+- `reduction_judgmental` and `preservation`: in any context, a typed term is
+  judgmentally equal to its reducts, so reduction preserves types.
+- `normalization_judgmental`: every typed term, in any context, reduces to a
+  normal form that is judgmentally equal to it.
 - `canonicity`: every closed term of an inductive type reduces to a constructor.
 - `canonicity_judgmental`: the constructor is also judgmentally equal to the term.
 
@@ -49,14 +54,14 @@ lake build
 | Folder | Content |
 |---|---|
 | `PositiveTT/Syntax` | Terms, signatures of inductive types, polarity (positivity) |
-| `PositiveTT/Typing` | Typing rules, substitution, typing properties |
+| `PositiveTT/Typing` | Typing rules, substitution, generation, typing properties |
 | `PositiveTT/OperationalSemantics` | The reduction relation, head reduction and strong normalization (`SN`) |
 | `PositiveTT/Domains` | The domain D∞ as an inverse limit, Scott continuity, approximations |
 | `PositiveTT/Structure` | Partial equivalence relations (PERs) |
 | `PositiveTT/Model` | Environments, worlds and PER type formers shared by the models |
 | `PositiveTT/Model/Realizability` | The realizability PER model and consistency |
 | `PositiveTT/Model/Normalization` | The strict model with neutral elements, and strong normalization |
-| `PositiveTT/Model/WeakHeadNormalization` | The PER model on terms in a fixed context, weak head normalization, injectivity and judgmental canonicity |
+| `PositiveTT/Model/WeakHeadNormalization` | The PER model on terms in a fixed context, weak head normalization, injectivity, preservation, judgmental normal forms and canonicity |
 | `PositiveTT/Examples` | Examples from the paper, see below |
 | `PositiveTT/Tactic` | The `tc` tactic that discharges typing derivations |
 

@@ -10,6 +10,7 @@ import PositiveTT.Typing.TypingProperties
 public def Tm.Inversion (Δ : Sig s) (Γ : Ctx s n) : Tm s n → Prop
 | Π̶ τ υ | Σ̶ τ υ => (∃ ℓ, Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) ∧ ∃ ℓ, Δ ∣ Γ ∷ τ ⊢ υ ∶ 𝓤 ℓ
 | Id τ a b => (∃ ℓ, Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) ∧ (Δ ∣ Γ ⊢ a ∶ τ) ∧ Δ ∣ Γ ⊢ b ∶ τ
+| μ c i => Δ ∣ Γ ⊢ i ∶ Δ[c].indexTy
 | _ => True
 
 theorem Tm.Inversion.subst {t : Tm s n} (h : t.Inversion Δ Γ) (hσ : Subst.WellTyped Δ σ Γ Ψ)
@@ -18,6 +19,7 @@ theorem Tm.Inversion.subst {t : Tm s n} (h : t.Inversion Δ Γ) (hσ : Subst.Wel
   | var x => exact hv x
   | pi | sigma => exact ⟨h.1.imp fun _ d => d.subst hσ, h.2.imp fun _ d => d.subst hσ.lift⟩
   | id => exact ⟨h.1.imp fun _ d => d.subst hσ, h.2.1.subst hσ, h.2.2.subst hσ⟩
+  | mu => simpa using DefEq.subst h hσ
   | _ => trivial
 
 theorem Tm.Inversion.act (B : Tm s m) (h : t.Inversion Δ Γ) :
@@ -41,6 +43,7 @@ public theorem DefEq.inversion (hΔ : ⊢ Δ) (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ �
   | id hτ ha hb =>
     exact ⟨⟨⟨_, hτ.wf_left⟩, ha.wf_left, hb.wf_left⟩,
       ⟨_, hτ.wf_right⟩, ha.wf_right.conv hτ, hb.wf_right.conv hτ⟩
+  | mu hi => exact ⟨hi.wf_left, hi.wf_right⟩
   | lamβ ht hm iht ihm =>
     exact ⟨trivial, (iht hΔ).1.subst (.single hm) fun x => by
       induction x using Fin.cases <;> first | exact (ihm hΔ).1 | trivial⟩
@@ -97,3 +100,8 @@ public theorem DefEq.type_wf (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢
   | elim hP _ hj ht => exact ⟨_, hP.subst2 hj.wf_left (by simpa [Tm.subst1] using ht.wf_left)⟩
   | ctorβ hP _ hj hu => exact ⟨_, hP.subst2 hj (by simpa [Tm.subst1] using DefEq.ctor hj hu)⟩
   | _ => exact ⟨_, .u⟩
+
+public theorem DefEq.type_inversion (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ) :
+    τ.Inversion Δ Γ :=
+  have ⟨_, hτ⟩ := h.type_wf hΔ hΓ
+  (hτ.inversion hΔ).1

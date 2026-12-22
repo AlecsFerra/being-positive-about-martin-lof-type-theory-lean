@@ -12,6 +12,7 @@ public import PositiveTT.Typing.Positivity
 public import PositiveTT.Typing.Recursor
 public import PositiveTT.Typing.Action
 public import PositiveTT.Typing.Eliminator
+public import PositiveTT.Typing.Generation
 public import PositiveTT.OperationalSemantics.Reduction
 public import PositiveTT.OperationalSemantics.ReductionProperties
 public import PositiveTT.Examples.Hofmann
@@ -26,6 +27,7 @@ public import PositiveTT.Model.Realizability.Consistency
 public import PositiveTT.Model.Normalization.Normalization
 public import PositiveTT.Model.Normalization.Canonicity
 public import PositiveTT.Model.WeakHeadNormalization.WeakHeadNormalization
+public import PositiveTT.Model.WeakHeadNormalization.Preservation
 public import PositiveTT.Model.WeakHeadNormalization.Canonicity
 
 
@@ -138,6 +140,26 @@ public theorem mu_injective (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ 
     Δ ∣ Γ ⊢ i₁ ≡ i₂ ∶ Δ[c].indexTy :=
   h.mu_injective hΔ hΓ
 #print axioms mu_injective
+
+-- ## Preservation and normalization
+-- The reduction of a typed term, in any context, is a judgmental equality. The
+-- proof uses the injectivity of the type formers.
+public theorem reduction_judgmental (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ t ∶ τ)
+    (hs : Δ ⊢ t ⟶* t') : Δ ∣ Γ ⊢ t ≡ t' ∶ τ :=
+  h.steps hΔ hΓ hs
+#print axioms reduction_judgmental
+
+public theorem preservation (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ t ∶ τ) (hs : Δ ⊢ t ⟶* t') :
+    Δ ∣ Γ ⊢ t' ∶ τ :=
+  h.preservation hΔ hΓ hs
+#print axioms preservation
+
+-- With strong normalization, a typed term in any context reduces to a normal
+-- form that is judgmentally equal to it.
+public theorem normalization_judgmental (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ t ∶ τ) :
+    ∃ n, (Δ ⊢ t ⟶* n) ∧ (Δ ⊢ n ↛) ∧ Δ ∣ Γ ⊢ t ≡ n ∶ τ :=
+  h.normal_form hΔ hΓ
+#print axioms normalization_judgmental
 
 -- ## Canonicity
 -- A closed term of an inductive type reduces to a constructor of the
