@@ -99,6 +99,7 @@ public theorem Sig.prefix_decl_methodTy (Δ : Sig s) (h : k ≤ s) (c : Fin k) (
     ((Δ.prefix h)[c].methodTy j P).embed h = Δ[c.castLE h].methodTy j (P.embed h) := by
   simp [Decl.methodTy]
 
+attribute [-simp] Sig.prefix in
 theorem DefEq.embed_of (h : k ≤ s) (e : Δ₀ = Δ.prefix h) (hd : Δ₀ ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ) :
     Δ ∣ Ctx.embed h Γ ⊢ t₁.embed h ≡ t₂.embed h ∶ τ.embed h := by
   induction hd with
@@ -110,43 +111,46 @@ theorem DefEq.embed_of (h : k ≤ s) (e : Δ₀ = Δ.prefix h) (hd : Δ₀ ∣ �
   | u => exact DefEq.u
   | top => exact DefEq.top
   | star => exact DefEq.star
-  | topElim _ _ _ ihC ihd iht => simpa [-Sig.prefix] using DefEq.topElim (by simpa [-Sig.prefix] using ihC e) (by simpa [-Sig.prefix] using ihd e) (iht e)
-  | topβ _ _ ihC ihd => simpa [-Sig.prefix] using DefEq.topβ (by simpa [-Sig.prefix] using ihC e) (by simpa [-Sig.prefix] using ihd e)
+  | topElim _ _ _ ihC ihd iht =>
+    simpa using DefEq.topElim (by simpa using ihC e) (by simpa using ihd e) (iht e)
+  | topβ _ _ ihC ihd => simpa using DefEq.topβ (by simpa using ihC e) (by simpa using ihd e)
   | topη _ ih => exact DefEq.topη (ih e)
-  | pi _ _ ih₁ ih₂ => exact DefEq.pi (ih₁ e) (by simpa [-Sig.prefix] using ih₂ e)
-  | lam _ _ _ ih₁ ih₂ ih₃ => exact DefEq.lam (by simpa [-Sig.prefix] using ih₁ e) (ih₂ e) (by simpa [-Sig.prefix] using ih₃ e)
-  | app _ _ ih₁ ih₂ => simpa [-Sig.prefix] using DefEq.app (ih₁ e) (ih₂ e)
-  | lamβ _ _ ih₁ ih₂ => simpa [-Sig.prefix] using DefEq.lamβ (by simpa [-Sig.prefix] using ih₁ e) (ih₂ e)
-  | lamη _ ih => simpa [-Sig.prefix] using DefEq.lamη (ih e)
-  | sigma _ _ ih₁ ih₂ => exact DefEq.sigma (ih₁ e) (by simpa [-Sig.prefix] using ih₂ e)
+  | pi _ _ ih₁ ih₂ => exact DefEq.pi (ih₁ e) (by simpa using ih₂ e)
+  | lam _ _ _ ih₁ ih₂ ih₃ => exact DefEq.lam (by simpa using ih₁ e) (ih₂ e) (by simpa using ih₃ e)
+  | app _ _ ih₁ ih₂ => simpa using DefEq.app (ih₁ e) (ih₂ e)
+  | lamβ _ _ ih₁ ih₂ => simpa using DefEq.lamβ (by simpa using ih₁ e) (ih₂ e)
+  | lamη _ ih => simpa using DefEq.lamη (ih e)
+  | sigma _ _ ih₁ ih₂ => exact DefEq.sigma (ih₁ e) (by simpa using ih₂ e)
   | pair _ _ _ _ ih₁ ih₂ ih₃ ih₄ =>
-    exact DefEq.pair (ih₁ e) (by simpa [-Sig.prefix] using ih₂ e) (ih₃ e) (by simpa [-Sig.prefix] using ih₄ e)
+    exact DefEq.pair (ih₁ e) (by simpa using ih₂ e) (ih₃ e) (by simpa using ih₄ e)
   | fst _ ih => exact DefEq.fst (ih e)
-  | snd _ ih => simpa [-Sig.prefix] using DefEq.snd (ih e)
-  | fstβ _ _ ih₁ ih₂ => exact DefEq.fstβ (ih₁ e) (by simpa [-Sig.prefix] using ih₂ e)
-  | sndβ _ _ ih₁ ih₂ => simpa [-Sig.prefix] using DefEq.sndβ (ih₁ e) (by simpa [-Sig.prefix] using ih₂ e)
+  | snd _ ih => simpa using DefEq.snd (ih e)
+  | fstβ _ _ ih₁ ih₂ => exact DefEq.fstβ (ih₁ e) (by simpa using ih₂ e)
+  | sndβ _ _ ih₁ ih₂ => simpa using DefEq.sndβ (ih₁ e) (by simpa using ih₂ e)
   | pairη _ ih => exact DefEq.pairη (ih e)
   | id _ _ _ ih₁ ih₂ ih₃ => exact DefEq.id (ih₁ e) (ih₂ e) (ih₃ e)
   | «refl» _ _ ih₁ ih₂ => exact DefEq.refl (ih₁ e) (ih₂ e)
-  | j _ _ _ ihC ihd ihp => simpa [-Sig.prefix] using DefEq.j (by simpa [-Sig.prefix] using ihC e) (by simpa [-Sig.prefix] using ihd e) (ihp e)
+  | j _ _ _ ihC ihd ihp => simpa using DefEq.j (by simpa using ihC e) (by simpa using ihd e) (ihp e)
   | jβ _ _ _ _ ih₁ ih₂ ihC ihd =>
-    simpa [-Sig.prefix] using DefEq.jβ (ih₁ e) (ih₂ e) (by simpa [-Sig.prefix] using ihC e) (by simpa [-Sig.prefix] using ihd e)
-  | mu _ ih => subst e; simpa [-Sig.prefix] using DefEq.mu (by simpa [-Sig.prefix] using ih rfl)
-  | ctor _ _ ihj iht => subst e; simpa [-Sig.prefix] using DefEq.ctor (by simpa [-Sig.prefix] using ihj rfl) (by simpa [-Sig.prefix] using iht rfl)
+    simpa using DefEq.jβ (ih₁ e) (ih₂ e) (by simpa using ihC e) (by simpa using ihd e)
+  | mu _ ih => subst e; simpa using DefEq.mu (by simpa using ih rfl)
+  | ctor _ _ ihj iht => subst e; simpa using DefEq.ctor (by simpa using ihj rfl) (by simpa using iht rfl)
   | elim _ _ _ _ ihP ihe ihj iht =>
     subst e
-    simp [-Sig.prefix]
-    exact DefEq.elim (by simpa [-Sig.prefix] using ihP rfl) (fun (k : Fin (Δ.prefix h)[_].arity) => by simpa [-Sig.prefix] using ihe k rfl)
-      (by simpa [-Sig.prefix] using ihj rfl) (by simpa [-Sig.prefix] using iht rfl)
+    simp
+    exact DefEq.elim (by simpa using ihP rfl)
+      (fun (k : Fin (Δ.prefix h)[_].arity) => by simpa using ihe k rfl)
+      (by simpa using ihj rfl) (by simpa using iht rfl)
   | ctorβ _ _ _ _ ihP ihe ihj ihu =>
     subst e
-    simp [-Sig.prefix]
-    exact DefEq.ctorβ (by simpa [-Sig.prefix] using ihP rfl) (fun (k : Fin (Δ.prefix h)[_].arity) => by simpa [-Sig.prefix] using ihe k rfl)
-      (by simpa [-Sig.prefix] using ihj rfl) (by simpa [-Sig.prefix] using ihu rfl)
+    simp
+    exact DefEq.ctorβ (by simpa using ihP rfl)
+      (fun (k : Fin (Δ.prefix h)[_].arity) => by simpa using ihe k rfl)
+      (by simpa using ihj rfl) (by simpa using ihu rfl)
   | elimη _ iht =>
     subst e
-    simp [-Sig.prefix]
-    exact DefEq.elimη (by simpa [-Sig.prefix] using iht rfl)
+    simp
+    exact DefEq.elimη (by simpa using iht rfl)
 
 public theorem DefEq.embed (h : k ≤ s) (hd : Δ.prefix h ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ) :
     Δ ∣ Ctx.embed h Γ ⊢ t₁.embed h ≡ t₂.embed h ∶ τ.embed h :=

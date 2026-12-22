@@ -267,7 +267,7 @@ public theorem Tm.ofClosed_subst (t : Tm s 0) (σ : Subst n m s) :
 
 public theorem Tm.weakenUnder2_subst (t : Tm s (n + 2)) (σ : Subst n m s) :
     t.weakenUnder2.subst σ.lift.lift.lift.lift = (t.subst σ.lift.lift).weakenUnder2 := by
-  rw [Tm.weakenUnder2, Tm.weakenUnder2, Tm.rename_subst, Tm.subst_rename]
+  simp [Tm.weakenUnder2, Tm.rename_subst, Tm.subst_rename]
   refine congrArg (fun θ => t.subst θ) (funext fun i => ?_)
   induction i using Fin.cases with
   | zero => rfl

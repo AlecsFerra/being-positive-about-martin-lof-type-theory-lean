@@ -373,7 +373,9 @@ theorem Sig.read_inv {Z : Sig.idx Δ c (Δ.stage c W) →ₚ PER D∞}
   exact ⟨j, u, u', S, rfl, rfl, d,
     by simpa [Decode.per_left d₁ d₂, Decode.per_right d₂ d, Decode.per_eq d] using m⟩
 
-public theorem Sig.recFam_good {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i → ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R}
+public theorem Sig.recFam_good
+    {hP : ∀ a b i i' v v', i ~ i' ∈ₚ I → v ~ v' ∈ₚ Fx i →
+      ∃ k R, ⊨[W] P a i v ∼ P b i' v' ∈[k] R}
     (hW : W.Good) (hF : GoodFam Fx) (hr : ∀ a i, r a i Dinf.ne = Dinf.ne) :
     GoodFam ((Decode.decoding W).recFam Fx o P r hP) := by
   intro i hi

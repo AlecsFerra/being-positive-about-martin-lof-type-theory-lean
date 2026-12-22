@@ -87,12 +87,6 @@ public def extractMethod : Fin 2 → Tm 5 (n + 2)
 @[expose]
 public def extract : Tm 5 n := Δ[2].recursor extractMethod ⋆
 
-@[expose]
-public def extractPair (c : Tm 5 n) : Tm 5 n := ⸨ c , extract c ⸩
-
-@[expose]
-public def precompExtractPair (k : Tm 5 n) : Tm 5 n := ƛ (⇡ k (extractPair # 0))
-
 term_lemmas listN : ListN in 5
 term_lemmas rou : Rou in 5
 term_lemmas rouFam : RouFam in 5
@@ -100,33 +94,8 @@ term_lemmas rouTotal : RouTotal i in 5
 term_lemmas takeResult : takeResult in 5
 recursor_lemmas extract : Δ[2] extractMethod in 5
 term_lemmas extract : extract in 5
-term_lemmas extractPair : extractPair c in 5
-term_lemmas precompExtractPair : precompExtractPair k in 5
-
-theorem listN_typed : Δ ∣ Γ ⊢ ListN ∶ 𝓤 0 := by
-  tc
-
-theorem rou_typed : Δ ∣ Γ ⊢ Rou ∶ 𝓤 0 := by
-  tc
-
-theorem cont_typed : Δ ∣ Γ ⊢ Cont ∶ 𝓤 0 := by
-  tc
 
 theorem over_typed : Δ ∣ Γ ⊢ Over ∶ Rou := by
-  tc
-
-theorem rouFam_defEq : Δ ∣ Γ ⊢ RouFam ≡ Rou ∶ 𝓤 0 := by
-  tc
-
-theorem functional_defEq : Δ ∣ Γ ⊢ Functional ≡ Π̶ (Π̶ RouFam ListN) ListN ∶ 𝓤 0 := by
-  tc
-
-theorem rouTotal_defEq (hi : Δ ∣ Γ ⊢ i ∶ ⊤̶) :
-    Δ ∣ Γ ⊢ RouTotal i ≡ Σ̶ (μ 2 i) ListN ∶ 𝓤 0 := by
-  tc
-
-theorem takeResult_body_typed (hi : Δ ∣ Γ ⊢ i ∶ ⊤̶) :
-    Δ ∣ Γ ∷ RouTotal i ⊢ pr₂ # 0 ∶ ListN := by
   tc
 
 theorem takeResult_typed (hi : Δ ∣ Γ ⊢ i ∶ ⊤̶) :
@@ -146,22 +115,6 @@ public theorem extract_typed : Δ ∣ Γ ⊢ extract ∶ Cont := by
 public theorem extract_over : Δ ∣ Γ ⊢ extract Over ≡ nil ∶ ListN := by
   apply TC.iota (P := ListN)
   tc
-
-theorem extractPair_typed (hc : Δ ∣ Γ ⊢ c ∶ Rou) :
-    Δ ∣ Γ ⊢ extractPair c ∶ RouTotal ⋆ := by
-  tc [extract_typed]
-
-theorem precompExtractPair_typed (hk : Δ ∣ Γ ⊢ k ∶ Π̶ (RouTotal ⋆) ListN) :
-    Δ ∣ Γ ⊢ precompExtractPair k ∶ Π̶ RouFam ListN := by
-  tc [extractPair_typed]
-
-theorem precompExtractPair_takeResult :
-    Δ ∣ Γ ⊢ precompExtractPair takeResult ≡ extract ∶ Π̶ RouFam ListN := by
-  tc [extract_typed]
-
-theorem up_next (h : 1 < Δ[2].arity) (f : Tm 5 n) :
-    Δ[2].map ⟨1, h⟩ extractMethod ⋆ f = ƛ (⇡ f (precompExtractPair # 0)) := by
-  tc [precompExtractPair, extractPair, extract]
 
 -- Sect. 3: extract (Next f) = f extract
 public theorem extract_next (hf : Δ ∣ Γ ⊢ f ∶ Functional) :
@@ -202,13 +155,6 @@ term_lemmas unfoldPair : unfoldPair c in 5
 term_lemmas precompUnfoldPair : precompUnfoldPair k in 5
 term_lemmas precompFst : precompFst k in 5
 
-theorem unfoldMotive_typed : Δ ∣ Γ ⊢ unfoldMotive ∶ 𝓤 0 := by
-  tc
-
-theorem unfoldTotal_defEq (hi : Δ ∣ Γ ⊢ i ∶ ⊤̶) :
-    Δ ∣ Γ ⊢ UnfoldTotal i ≡ Σ̶ (μ 2 i) unfoldMotive ∶ 𝓤 0 := by
-  tc
-
 theorem unfoldMethod_typed (k : Fin 2) :
     Δ ∣ Γ ∷ ⊤̶ ∷ (Δ[2].body k [/ ⇡ (Δ[2].total unfoldMotive) , # 0 ])
       ⊢ unfoldMethod k ∶ Δ[2].methodTy k unfoldMotive := by
@@ -231,10 +177,6 @@ public theorem unfold_over (hk : Δ ∣ Γ ⊢ k ∶ Cont) : Δ ∣ Γ ⊢ unfol
 
 theorem unfoldPair_typed (hc : Δ ∣ Γ ⊢ c ∶ Rou) : Δ ∣ Γ ⊢ unfoldPair c ∶ UnfoldTotal ⋆ := by
   tc [unfold_typed]
-
-theorem precompFst_body_typed (hk : Δ ∣ Γ ⊢ k ∶ Cont) :
-    Δ ∣ Γ ∷ UnfoldTotal ⋆ ⊢ ⇡ k (pr₁ # 0) ∶ ListN := by
-  tc
 
 theorem precompFst_typed (hk : Δ ∣ Γ ⊢ k ∶ Cont) :
     Δ ∣ Γ ⊢ precompFst k ∶ Π̶ (UnfoldTotal ⋆) ListN := by
@@ -287,10 +229,6 @@ public def RouEndo : Tm 5 n := Π̶ Rou Rou
 @[expose]
 public def ContEndo : Tm 5 n := Π̶ Cont Cont
 
--- a subtree paired with its image under br
-@[expose]
-public def TreeHyp : Tm 5 n := Σ̶ Tree RouEndo
-
 -- k ↦ k ∘ g ∘ h
 @[expose]
 public def compose (g h : Tm 5 n) : Tm 5 n := ƛ (ƛ (# 1 (⇡ ⇡ g (⇡ ⇡ h # 0))))
@@ -313,9 +251,6 @@ public def brMethod : Fin 2 → Tm 5 (n + 2)
 @[expose]
 public def br : Tm 5 n := Δ[3].recursor brMethod ⋆
 
-@[expose]
-public def TreeTotal (i : Tm 5 n) : Tm 5 n := Δ[3].total RouEndo i
-
 -- Sect. 3: breadthfirst
 @[expose]
 public def breadthfirst : Tm 5 n := ƛ (extract (br # 0 Over))
@@ -324,8 +259,6 @@ term_lemmas natN : NatN in 5
 term_lemmas tree : Tree in 5
 term_lemmas rouEndo : RouEndo in 5
 term_lemmas contEndo : ContEndo in 5
-term_lemmas treeHyp : TreeHyp in 5
-term_lemmas treeTotal : TreeTotal i in 5
 term_lemmas next : Next f in 5
 term_lemmas cons : cons p in 5
 term_lemmas leaf : Leaf a in 5
@@ -341,38 +274,6 @@ recursor_lemmas br : Δ[3] brMethod in 5
 term_lemmas br : br in 5
 term_lemmas breadthfirst : breadthfirst in 5
 
-theorem brUp_leaf (h : 0 < Δ[3].arity) (a : Tm 5 n) : Δ[3].map ⟨0, h⟩ brMethod ⋆ a = a := by
-  tc
-
--- each subtree of a node paired with its image under br
-@[expose]
-public def nodeUp (t : Tm 5 n) : Tm 5 n :=
-  ⸨ ⸨ pr₁ t , br (pr₁ t) ⸩ , ⸨ pr₁ (pr₂ t) , ⸨ pr₂ (pr₂ t) , br (pr₂ (pr₂ t)) ⸩ ⸩ ⸩
-
-theorem brUp_node (h : 1 < Δ[3].arity) (t : Tm 5 n) : Δ[3].map ⟨1, h⟩ brMethod ⋆ t = nodeUp t := by
-  tc [br, nodeUp]
-
-theorem natN_typed : Δ ∣ Γ ⊢ NatN ∶ 𝓤 0 := by
-  tc
-
-theorem tree_typed : Δ ∣ Γ ⊢ Tree ∶ 𝓤 0 := by
-  tc
-
-theorem rouEndo_typed : Δ ∣ Γ ⊢ RouEndo ∶ 𝓤 0 := by
-  tc
-
-theorem treeTotal_defEq (hi : Δ ∣ Γ ⊢ i ∶ ⊤̶) :
-    Δ ∣ Γ ⊢ TreeTotal i ≡ Σ̶ (μ 3 i) RouEndo ∶ 𝓤 0 := by
-  tc
-
-theorem cons_congr (ha : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ NatN) (hl : Δ ∣ Γ ⊢ l₁ ≡ l₂ ∶ ListN) :
-    Δ ∣ Γ ⊢ cons ⸨ a₁ , l₁ ⸩ ≡ cons ⸨ a₂ , l₂ ⸩ ∶ ListN := by
-  tc
-
-theorem next_congr (hf : Δ ∣ Γ ⊢ f₁ ≡ f₂ ∶ Functional) :
-    Δ ∣ Γ ⊢ Next f₁ ≡ Next f₂ ∶ Rou := by
-  tc
-
 theorem brNext_congr (ha : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ NatN) (hc : Δ ∣ Γ ⊢ c₁ ≡ c₂ ∶ Rou)
     (hq : Δ ∣ Γ ∷ Cont ⊢ q₁ ≡ q₂ ∶ Cont) :
     Δ ∣ Γ ⊢ brNext a₁ c₁ q₁ ≡ brNext a₂ c₂ q₂ ∶ Rou := by
@@ -381,14 +282,6 @@ theorem brNext_congr (ha : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ NatN) (hc : Δ ∣ Γ
 theorem brStep_congr (ha : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ NatN) (hq : Δ ∣ Γ ⊢ q₁ ≡ q₂ ∶ ContEndo) :
     Δ ∣ Γ ⊢ brStep a₁ q₁ ≡ brStep a₂ q₂ ∶ RouEndo := by
   tc [unfold_typed]
-
-theorem brStep_app (ha : Δ ∣ Γ ⊢ a ∶ NatN) (hq : Δ ∣ Γ ⊢ q ∶ ContEndo) (hc : Δ ∣ Γ ⊢ c ∶ Rou) :
-    Δ ∣ Γ ⊢ brStep a q c ≡ brNext a c (⇡ q # 0) ∶ Rou := by
-  tc [unfold_typed]
-
-theorem compose_congr (hg : Δ ∣ Γ ⊢ g₁ ≡ g₂ ∶ RouEndo) (hh : Δ ∣ Γ ⊢ h₁ ≡ h₂ ∶ RouEndo) :
-    Δ ∣ Γ ⊢ compose g₁ h₁ ≡ compose g₂ h₂ ∶ ContEndo := by
-  tc
 
 theorem brMethod_typed (k : Fin 2) :
     Δ ∣ Γ ∷ ⊤̶ ∷ (Δ[3].body k [/ ⇡ (Δ[3].total RouEndo) , # 0 ])
@@ -412,18 +305,6 @@ public theorem br_leaf (ha : Δ ∣ Γ ⊢ a ∶ NatN) (hc : Δ ∣ Γ ⊢ c ∶
   tc [brNext_congr]
 
 theorem br_app (hl : Δ ∣ Γ ⊢ l₁ ≡ l₂ ∶ Tree) : Δ ∣ Γ ⊢ br l₁ ≡ br l₂ ∶ RouEndo := by
-  tc [br_typed]
-
-theorem nodeUp_left (hl : Δ ∣ Γ ⊢ l ∶ Tree) (ha : Δ ∣ Γ ⊢ a ∶ NatN) (hl' : Δ ∣ Γ ⊢ l' ∶ Tree) :
-    Δ ∣ Γ ⊢ pr₂ (pr₁ (nodeUp ⸨ l , ⸨ a , l' ⸩ ⸩)) ≡ br l ∶ RouEndo := by
-  tc [br_typed]
-
-theorem nodeUp_label (hl : Δ ∣ Γ ⊢ l ∶ Tree) (ha : Δ ∣ Γ ⊢ a ∶ NatN) (hl' : Δ ∣ Γ ⊢ l' ∶ Tree) :
-    Δ ∣ Γ ⊢ pr₁ (pr₂ (nodeUp ⸨ l , ⸨ a , l' ⸩ ⸩)) ≡ a ∶ NatN := by
-  tc [br_app]
-
-theorem nodeUp_right (hl : Δ ∣ Γ ⊢ l ∶ Tree) (ha : Δ ∣ Γ ⊢ a ∶ NatN) (hl' : Δ ∣ Γ ⊢ l' ∶ Tree) :
-    Δ ∣ Γ ⊢ pr₂ (pr₂ (pr₂ (nodeUp ⸨ l , ⸨ a , l' ⸩ ⸩))) ≡ br l' ∶ RouEndo := by
   tc [br_typed]
 
 public theorem br_node (hl : Δ ∣ Γ ⊢ l ∶ Tree) (ha : Δ ∣ Γ ⊢ a ∶ NatN) (hl' : Δ ∣ Γ ⊢ l' ∶ Tree)

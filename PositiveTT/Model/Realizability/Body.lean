@@ -25,7 +25,7 @@ public theorem Env.Agree.eval_castSucc (h : Env.Agree (Fin.last n) ρ σ) (A : T
 
 public theorem Sig.eval_indexTy (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (ρ : ValEnv n) :
     ⟦ Δ ∣ (Δ.prefix hk)[c].indexTy ⟧ᵈ ρ = Δ.indexVal (Fin.castLE hk c) := by
-  rw [Decl.indexTy, Sig.decl, Tm.ofClosed, Tm.eval_rename,
+  simp [Decl.indexTy, Sig.decl, Tm.ofClosed, Tm.eval_rename,
     Tm.eval_embed (Nat.le_of_lt c.isLt) (fun _ => rfl), Sig.indexVal]
   exact congrArg _ (Env.ext fun i => i.elim0)
 
@@ -33,7 +33,7 @@ theorem Sig.eval_body (Δ : Sig s) (hk : k ≤ s) (c : Fin k) (j : Fin (Δ.prefi
     (X i : Tm k n) (ρ : ValEnv n) :
     ⟦ Δ ∣ (Δ.prefix hk)[c].body j [/ X , i ] ⟧ᵈ ρ
       = Δ.bodyVal (Fin.castLE hk c) j (⟦ Δ ∣ X ⟧ᵈ ρ) (⟦ Δ ∣ i ⟧ᵈ ρ) := by
-  rw [Sig.decl_body_subst2, Tm.eval_subst, Subst.eval_pair, Sig.decl_body_zero]
+  simp [Sig.decl_body_subst2, Tm.eval_subst, Subst.eval_pair, Sig.decl_body_zero]
   exact Tm.eval_embed (Nat.le_of_lt c.isLt) (fun _ => rfl) _ _
 
 @[expose]

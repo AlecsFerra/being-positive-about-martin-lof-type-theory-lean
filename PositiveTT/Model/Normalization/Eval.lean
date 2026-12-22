@@ -93,7 +93,7 @@ public theorem Tm.eval_rename (t : Tm s n) (r : Ren n m) (ρ : ValEnv m) :
 @[simp]
 public theorem Tm.eval_weaken (t : Tm s n) (ρ : ValEnv n) (d : D∞) :
     ⟦ Δ ∣ ⇡ t ⟧ᵈ (ρ ∷ d) = ⟦ Δ ∣ t ⟧ᵈ ρ := by
-  rw [Tm.weaken, Tm.eval_rename, Env.rename_succ_cons]
+  simp [Tm.weaken, Tm.eval_rename, Env.rename_succ_cons]
 
 @[simp, expose]
 public def Subst.eval (Δ : ActionEnv s) (σ : Subst n m s) (ρ : ValEnv m) : ValEnv n :=

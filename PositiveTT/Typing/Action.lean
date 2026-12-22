@@ -44,9 +44,10 @@ public theorem ActEnv.pick (hf : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f)
 theorem ActEnv.map_weaken (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f) :
     ∀ {k} {π : Subst _ k _} {Φ a a' u u'}, Subst.WellTyped Δ π (Ψ ∷ C) Φ →
     Δ ∣ Φ ⊢ a ≡ a' ∶ I.ofClosed → Δ ∣ Φ ⊢ u ≡ u' ∶ ((⇡ F₀).subst π) a →
-    Δ ∣ Φ ⊢ f.weakenMap.subst ((π.extend a).extend u) ≡ f.weakenMap.subst ((π.extend a').extend u') ∶ ((⇡ F₁).subst π) a := fun hπ ha hu => by
-  simpa [Tm.weakenMap_subst_extend, Subst.ren_succ_comp, Tm.weaken_subst_tail] using
-    hE.map hπ.tail ha (by simpa [Tm.weaken_subst_tail] using hu)
+    Δ ∣ Φ ⊢ f.weakenMap.subst ((π.extend a).extend u) ≡ f.weakenMap.subst ((π.extend a').extend u') ∶ ((⇡ F₁).subst π) a :=
+  fun hπ ha hu => by
+    simpa [Tm.weakenMap_subst_extend, Subst.ren_succ_comp, Tm.weaken_subst_tail] using
+      hE.map hπ.tail ha (by simpa [Tm.weaken_subst_tail] using hu)
 
 public theorem ActEnv.lift (hE : ActEnv Δ I L₀ L₁ Γ ρ ρ' F₀ F₁ Ψ f) (hA : Δ ∣ Γ ⊢ A ∶ 𝓤 q) :
     ActEnv Δ I L₀ L₁ (Γ ∷ A) ρ.lift ρ'.lift (⇡ F₀) (⇡ F₁) (Ψ ∷ A.subst ρ) f.weakenMap where

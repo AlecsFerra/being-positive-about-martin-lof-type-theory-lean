@@ -121,7 +121,8 @@ theorem DefEq.subst_of_lift {P : ∀ {n m : Nat}, Subst n m s → Ctx s n → Ct
   | .elim (c := c) (P := P) (e₁ := e₁) (e₂ := e₂) (ℓ := ℓ) hP he hj ht => by
       have hP' : Δ ∣ Γ' ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P.subst σ.lift.lift ∶ 𝓤 ℓ :=
         DefEq.subst_of_lift hvar hlift hP (hlift (hlift hσ (by simp)) (by simp))
-      have he' : ∀ k, Δ ∣ Γ' ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst σ.lift.lift)) , # 0 ]) ⊢ (e₁ k).subst σ.lift.lift ≡ (e₂ k).subst σ.lift.lift ∶ (Δ[c].methodTy k P).subst σ.lift.lift := fun k =>
+      have he' : ∀ k,
+          Δ ∣ Γ' ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst σ.lift.lift)) , # 0 ]) ⊢ (e₁ k).subst σ.lift.lift ≡ (e₂ k).subst σ.lift.lift ∶ (Δ[c].methodTy k P).subst σ.lift.lift := fun k =>
         DefEq.subst_of_lift hvar hlift (he k) (hlift (hlift hσ (by simp)) (by simp))
       have hj' := DefEq.subst_of_lift hvar hlift hj hσ
       have ht' := DefEq.subst_of_lift hvar hlift ht hσ
@@ -130,7 +131,8 @@ theorem DefEq.subst_of_lift {P : ∀ {n m : Nat}, Subst n m s → Ctx s n → Ct
   | .ctorβ (c := c) (P := P) (e := e) (ℓ := ℓ) hP he hj hu => by
       have hP' : Δ ∣ Γ' ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P.subst σ.lift.lift ∶ 𝓤 ℓ :=
         DefEq.subst_of_lift hvar hlift hP (hlift (hlift hσ (by simp)) (by simp))
-      have he' : ∀ k, Δ ∣ Γ' ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst σ.lift.lift)) , # 0 ]) ⊢ (e k).subst σ.lift.lift ∶ (Δ[c].methodTy k P).subst σ.lift.lift := fun k =>
+      have he' : ∀ k,
+          Δ ∣ Γ' ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst σ.lift.lift)) , # 0 ]) ⊢ (e k).subst σ.lift.lift ∶ (Δ[c].methodTy k P).subst σ.lift.lift := fun k =>
         DefEq.subst_of_lift hvar hlift (he k) (hlift (hlift hσ (by simp)) (by simp))
       have hj' := DefEq.subst_of_lift hvar hlift hj hσ
       have hu' := DefEq.subst_of_lift hvar hlift hu hσ

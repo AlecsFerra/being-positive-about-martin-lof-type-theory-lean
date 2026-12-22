@@ -232,7 +232,7 @@ public theorem Sig.descEnv_body (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     (ρ : ValEnv 1) (g : D∞ →ₛ D∞ →ₛ D∞) :
     Δ.descEnv c (Δ.prefix hk)[c].arity j ρ g
       = ⟦ Δ ∣ (Δ (Fin.castLE hk c)).body j ∣ Fin.last 1 ⟧ᵃ (∅ ∷ Dinf.fam c ∷ ρ.get 0) g := by
-  rw [Sig.descEnv, Sig.desc, dite_eq_left (lt_of_lt_of_le c.isLt hk),
+  simp [Sig.descEnv, Sig.desc, dite_eq_left (lt_of_lt_of_le c.isLt hk),
     dite_eq_left (show (Δ.prefix hk)[c].arity = (Δ ⟨c, lt_of_lt_of_le c.isLt hk⟩).arity from rfl)]
   rfl
 

@@ -114,7 +114,8 @@ theorem addZeroStep_typed (hp : Δ ∣ Γ ⊢ p ∶ Σ̶ N (Id N (plusZero # 0) 
     Δ ∣ Γ ⊢ addZeroStep p ∶ Id N (plusZero (succ (pr₁ p))) (succ (pr₁ p)) := by
   tc [add_typed, add_on_succ, DefEq.j (C := Id N (succ ⇡ ⇡ (plusZero (pr₁ p))) (succ # 1))]
 
-public theorem addZeroRight_typed : Δ ∣ Γ ⊢ (Δ[0].recursor addZeroMethod ⋆) ∶ Π̶ N (Id N (plusZero # 0) # 0) := by
+public theorem addZeroRight_typed :
+    Δ ∣ Γ ⊢ (Δ[0].recursor addZeroMethod ⋆) ∶ Π̶ N (Id N (plusZero # 0) # 0) := by
   apply TC.recursor (P := Id N (plusZero # 0) # 0)
   tc [add_typed, add_on_base, addZeroStep_typed]
 

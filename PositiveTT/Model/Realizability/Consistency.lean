@@ -223,7 +223,7 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     rw [Decode.per_eq dT] at z
     have eq : ∀ ρ, ⟦ Δ ∣ e κ [/ ix , (Δ.prefix hk)[c].map κ e ix arg ] ⟧ᵈ ρ =
         ⟦ Δ ∣ Tm.elim c (Δ.prefix hk)[c].arity e ix (Tm.ctor c κ arg) ⟧ᵈ ρ := fun ρ => by
-      rw [Tm.eval_subst2, Sig.eval_map Δ hk c κ, Sig.eval_elim]
+      simp [Tm.eval_subst2, Sig.eval_map Δ hk c κ]
       exact (Sig.recVal_fix Δ hk c e ρ κ _ _).symm
     refine ⟨_, RT, by simpa [Tm.eval_subst2] using dT, ?_⟩
     rw [eq]

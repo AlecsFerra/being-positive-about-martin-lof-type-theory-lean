@@ -253,7 +253,8 @@ macro_rules
     let prime (x : Lean.Ident) : Lean.Ident := Lean.mkIdent (.mkSimple (x.getId.toString ++ "'"))
     let hyp (x : Lean.Ident) : Lean.Ident := Lean.mkIdent (.mkSimple ("h" ++ x.getId.toString))
     let primedAt (i : Nat) : Lean.Term := ⟨Tm.primeVar xs[i]! (prime xs[i]!) t.raw⟩
-    let all : Lean.Term := ⟨xs.foldl (fun (r : Lean.Syntax) (x : Lean.Ident) => Tm.primeVar x (prime x) r) t.raw⟩
+    let all : Lean.Term :=
+      ⟨xs.foldl (fun (r : Lean.Syntax) (x : Lean.Ident) => Tm.primeVar x (prime x) r) t.raw⟩
     let stepInv := Lean.mkIdent (`Step ++ .mkSimple (n.getId.toString ++ "_inv"))
     let stepsInv := Lean.mkIdent (`Steps ++ .mkSimple (n.getId.toString ++ "_inv"))
     let sn := Lean.mkIdent (`SN ++ n.getId)
@@ -263,7 +264,8 @@ macro_rules
     | #[x] =>
       `(theorem $stepInv:ident (h : $Δ ⊢ $t ⟶ $u) : ∃ $(prime x):ident, $Δ ⊢ $x ⟶ $(prime x) ∧ $u = $all := by
           cases h; simp_all
-        public theorem $stepsInv:ident (h : $Δ ⊢ $t ⟶* $u) : ∃ $(prime x):ident, $u = $all ∧ $Δ ⊢ $x ⟶* $(prime x) :=
+        public theorem $stepsInv:ident (h : $Δ ⊢ $t ⟶* $u) :
+            ∃ $(prime x):ident, $u = $all ∧ $Δ ⊢ $x ⟶* $(prime x) :=
           Steps.inv₁ $stepInv h
         public theorem $sn:ident ($(hyp x) : SN $Δ $x) : SN $Δ $t := SN.of₁ $stepInv $(hyp x))
     | #[x, y] =>

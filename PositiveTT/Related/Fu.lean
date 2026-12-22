@@ -47,14 +47,12 @@ public def bot : ℕ := Nat.pair 2 0
 @[expose]
 public def intro₁ (t : ℕ) : ℕ := Nat.pair 1 (Nat.pair 1 t)
 
-variable (A : ℕ → ℕ → Prop)
-
 -- pp. 5–7: the rule set Ṙ of µX.[Π x:φ(X). X, X], with φ(X) = Π y:(X → A). X,
 -- read at X := ω × ω, with premises range(t) = {t · a | a ∈ π(ω × ω, A)}
-inductive Rule : ℕ → Prop
-  | bot : Rule bot
+inductive Rule (A : ℕ → ℕ → Prop) : ℕ → Prop
+  | bot : Rule A bot
   | intro (t : ℕ) (ht : Pi (Pi Tot A) Tot t t)
-      (hrange : ∀ a, Pi Tot A a a → ∀ v ∈ app t a, Rule v) : Rule (intro₁ t)
+      (hrange : ∀ a, Pi Tot A a a → ∀ v ∈ app t a, Rule A v) : Rule A (intro₁ t)
 
 def shape (x : ℕ) : Bool :=
   decide (x = bot) ||
@@ -116,7 +114,7 @@ theorem app_t_of_dom (hu : u ∈ app w 0) : bot ∈ app t w := by
   exact Part.mem_map _ hu
 
 -- intro₁ t is in the rule set: the rules check t only on functions defined everywhere
-theorem intro_mem : Rule A (intro₁ t) := by
+theorem intro_mem (A : ℕ → ℕ → Prop) : Rule A (intro₁ t) := by
   refine Rule.intro t ?_ ?_
   · intro a b hab
     obtain ⟨u, hu, -⟩ := hab 0 0 trivial
@@ -128,7 +126,7 @@ theorem intro_mem : Rule A (intro₁ t) := by
     exact Rule.bot
 
 -- p. 5: z ∈ µ → A for every per µ on the rule set, since P^α ⊂ I(Ṙ) × I(Ṙ)
-theorem z_mem (ha₀ : A a₀ a₀) (M : ℕ → ℕ → Prop)
+theorem z_mem (A M : ℕ → ℕ → Prop) (ha₀ : A a₀ a₀)
     (hM : ∀ x y, M x y → Rule A x ∧ Rule A y) : Pi M A (z a₀) (z a₀) := by
   intro x y hxy
   obtain ⟨hx, hy⟩ := hM x y hxy
@@ -182,7 +180,7 @@ theorem realizer_diverges (hr : Realizer a₀ b₀ r) :
 
 -- p. 9: the induction on the rule set fails, since the realizer terminates
 -- on the premises range(t) = {⊥} but not on the conclusion intro₁ t
-public theorem induction_fails (hr : Realizer a₀ b₀ r) :
+public theorem induction_fails (A : ℕ → ℕ → Prop) (hr : Realizer a₀ b₀ r) :
     (∀ a, Pi Tot A a a → ∀ v ∈ app t a, (app r v).Dom) ∧ ¬ (app r (intro₁ t)).Dom := by
   refine ⟨?_, realizer_diverges hr⟩
   intro a _ v hv

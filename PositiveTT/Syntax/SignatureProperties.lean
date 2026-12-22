@@ -60,7 +60,7 @@ public theorem Decl.indexTy_subst (D : Decl s) (σ : Subst n m s) :
 
 @[simp]
 public theorem Decl.indexTy_weaken (D : Decl s) : ⇡ (D.indexTy : Tm s n) = D.indexTy := by
-  rw [Tm.weaken, Tm.rename_eq_subst, Decl.indexTy_subst]
+  simp [Tm.weaken, Tm.rename_eq_subst, Decl.indexTy_subst]
 
 @[simp]
 public theorem Decl.total_subst (D : Decl s) (P : Tm s (n + 2)) (σ : Subst n m s) :

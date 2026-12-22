@@ -230,7 +230,8 @@ macro_rules
     let tag := Lean.mkIdent (`Dinf ++ Lean.Name.mkSimple ("tagOf_" ++ n.getId.toString))
     let nb := Lean.mkIdent (`Dinf ++ Lean.Name.mkSimple (n.getId.toString ++ "_ne_bot"))
     `(@[simp] public theorem $tag:ident $bs:bracketedBinder* : Dinf.tagOf $e = some $t := rfl
-      @[simp] public theorem $nb:ident $bs:bracketedBinder* : $e ≠ ⊥ := fun h => by simpa using congrArg Dinf.tagOf h)
+      @[simp] public theorem $nb:ident $bs:bracketedBinder* : $e ≠ ⊥ :=
+        fun h => by simpa using congrArg Dinf.tagOf h)
 
 syntax "strict_lemmas " ident (ppSpace bracketedBinder)* " : " term : command
 

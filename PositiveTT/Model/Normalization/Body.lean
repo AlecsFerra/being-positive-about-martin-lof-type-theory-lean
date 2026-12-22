@@ -22,7 +22,7 @@ public theorem Sig.eval_body (Δ : Sig s) (hk : k ≤ s) (c : Fin k)
     ⟦ Δ ∣ (Δ.prefix hk)[c].body j [/ X , i ] ⟧ᵈ ρ
       = Sig.bodyVal Δ (Fin.castLE hk c) j (⟦ Δ ∣ X ⟧ᵈ ρ) (⟦ Δ ∣ i ⟧ᵈ ρ) := by
   have hnil : (Subst.nil : Subst 0 n k).eval Δ ρ = ∅ := funext fun i => i.elim0
-  rw [Sig.decl_body_subst2, Tm.eval_subst, Sig.decl_body_zero, Subst.pair,
+  simp [Sig.decl_body_subst2, Tm.eval_subst, Sig.decl_body_zero, Subst.pair,
     Subst.eval_extend, Subst.eval_extend, hnil]
   exact Tm.eval_embed (Nat.le_of_lt c.isLt) (fun _ => rfl) _ _
 

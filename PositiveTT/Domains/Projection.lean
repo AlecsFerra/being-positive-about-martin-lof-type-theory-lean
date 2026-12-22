@@ -103,7 +103,7 @@ public theorem D.shift_comp (h : min n k ≤ m)
       show D.shift _ _ (D.shift _ _ ⊥) = D.shift _ _ ⊥
       grind [D.shift_bot]
     case op t v w =>
-      rw [D.shift, D.shift, D.shift]
+      simp [D.shift]
       show Approx.op t ((v.map (D.shift n m)).map (D.shift m k))
           ((w.map fun b => ƛₛ x ↦ D.shift n m (b (D.shift m n x))).map
             fun b => ƛₛ x ↦ D.shift m k (b (D.shift k m x)))

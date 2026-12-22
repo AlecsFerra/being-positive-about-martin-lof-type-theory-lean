@@ -292,18 +292,22 @@ theorem Sig.Sound.env₂ (h : Sig.Sound Δ Ψ S c) (hσ : Δ ⊨[Sig.world Δ Ψ
 theorem Sig.Sound.elimData {Δ : Sig s} {e : Bool → Fin Δ[c].arity → Tm s (n + 2)}
     {σ : Bool → Subst n m s} (h : Sig.Sound Δ Ψ S c) (hΓ : Δ ⊢ Γ)
     (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
-    (he : ∀ a k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e false k ≡ e a k ∶ Δ[c].methodTy k P)
+    (he : ∀ a k,
+      Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e false k ≡ e a k ∶ Δ[c].methodTy k P)
     (vP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊨[Sig.world Δ Ψ S] P ≡ P ∶ 𝓤 ℓ)
-    (ve : ∀ a k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊨[Sig.world Δ Ψ S] e false k ≡ e a k ∶ Δ[c].methodTy k P)
+    (ve : ∀ a k,
+      Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊨[Sig.world Δ Ψ S] e false k ≡ e a k ∶ Δ[c].methodTy k P)
     (hσ : ∀ a, Δ ⊨[Sig.world Δ Ψ S] σ false ≡ σ a ∶ Γ) :
     Sig.ElimData Δ Ψ S c (P.subst (σ false).lift.lift) ℓ fun a k =>
       (e a k).subst (σ a).lift.lift := by
   have hI := Sig.indexTy_typed h.wf c Γ
   have C := fun a => ((hσ a).defEq hΓ).lift hI
-  have hP' : ∀ a, Δ ∣ Ψ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P.subst (σ false).lift.lift ≡ P.subst (σ a).lift.lift ∶ 𝓤 ℓ :=
+  have hP' : ∀ a,
+      Δ ∣ Ψ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P.subst (σ false).lift.lift ≡ P.subst (σ a).lift.lift ∶ 𝓤 ℓ :=
     fun a => by simpa using ((C a).lift (.family_typed Γ c)).congr .u hP
   have hr : ∀ a {i i' x y}, i ~ i' ∈ₚ Sig.index Δ Ψ S c → x ~ y ∈ₚ Sig.val Δ Ψ S c i →
-      ∃ R, Δ ⊨[Sig.world Δ Ψ S] P.subst (σ false).lift.lift [/ i , x ] ∼ P.subst (σ a).lift.lift [/ i' , y ] ∈[ℓ] R :=
+      ∃ R,
+        Δ ⊨[Sig.world Δ Ψ S] P.subst (σ false).lift.lift [/ i , x ] ∼ P.subst (σ a).lift.lift [/ i' , y ] ∈[ℓ] R :=
     fun a _ _ _ _ r m => by simpa using vP.types (h.env₂ (hσ a) r m)
   have E : ∀ a k,
       Δ ∣ Ψ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total (P.subst (σ false).lift.lift)) , # 0 ]) ⊢ (e false k).subst (σ false).lift.lift ≡ (e a k).subst (σ a).lift.lift ∶ Δ[c].methodTy k (P.subst (σ false).lift.lift) := by
@@ -334,9 +338,11 @@ theorem Sig.Sound.elimData {Δ : Sig s} {e : Bool → Fin Δ[c].arity → Tm s (
 
 public theorem ValidIn.elim (h : Sig.Sound Δ Ψ S c)
     (hΓ : Δ ⊢ Γ) (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
-    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P)
+    (he : ∀ k,
+      Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P)
     (vP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊨[Sig.world Δ Ψ S] P ≡ P ∶ 𝓤 ℓ)
-    (ve : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊨[Sig.world Δ Ψ S] e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P)
+    (ve : ∀ k,
+      Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊨[Sig.world Δ Ψ S] e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P)
     (vj : Δ ∣ Γ ⊨[Sig.world Δ Ψ S] j₁ ≡ j₂ ∶ Δ[c].indexTy)
     (vt : Δ ∣ Γ ⊨[Sig.world Δ Ψ S] t₁ ≡ t₂ ∶ μ c j₁) :
     Δ ∣ Γ ⊨[Sig.world Δ Ψ S] Tm.elim c Δ[c].arity e₁ j₁ t₁ ≡ Tm.elim c Δ[c].arity e₂ j₂ t₂ ∶ P [/ j₁ , t₁ ] :=

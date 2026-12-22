@@ -33,7 +33,8 @@ public theorem DefEq.conv_ctx (h : Δ ∣ Γ ∷ τ₁ ⊢ t ≡ t' ∶ υ) (hτ
     Subst.WellTyped.id.lift_conv (by simpa using (DefEq.var .here).conv hτ.symm.weaken)
   simpa using h.subst hσ
 
-public theorem DefEq.inversion (hΔ : ⊢ Δ) (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ) : t₁.Inversion Δ Γ ∧ t₂.Inversion Δ Γ := by
+public theorem DefEq.inversion (hΔ : ⊢ Δ) (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ τ) :
+    t₁.Inversion Δ Γ ∧ t₂.Inversion Δ Γ := by
   induction h with
   | symm _ ih => exact (ih hΔ).symm
   | trans _ _ ih₁ ih₂ => exact ⟨(ih₁ hΔ).1, (ih₂ hΔ).2⟩

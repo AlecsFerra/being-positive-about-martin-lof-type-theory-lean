@@ -278,7 +278,8 @@ public theorem Sig.Sound.fam {Ψ : Ctx s m} {V : World Ψ} (hV : V c = some ⟨A
     ∃ F : A →ₚ PER (Tm s m),
       (∀ i i', i ~ i' ∈ₚ A → Δ ⊨[V] (ƛ (μ c # 0)) i ∼ (ƛ (μ c # 0)) i' ∈[Δ[c].level] F i) ∧
       ∀ i, i ~ i ∈ₚ A → F i = ValRel Δ Ψ (μ c i) (X i) := by
-  have hd : ∀ i i', i ~ i' ∈ₚ A → Δ ⊨[V] (ƛ (μ c # 0)) i ∼ (ƛ (μ c # 0)) i' ∈[Δ[c].level] ValRel Δ Ψ (μ c i) (X i) :=
+  have hd : ∀ i i', i ~ i' ∈ₚ A →
+      Δ ⊨[V] (ƛ (μ c # 0)) i ∼ (ƛ (μ c # 0)) i' ∈[Δ[c].level] ValRel Δ Ψ (μ c i) (X i) :=
     fun i i' r => Decode.expand₂ (.step (Sig.mu_app c (hA _ _ r).wf_left) (.appLam _ _))
       (.step (Sig.mu_app c (hA _ _ r).wf_right) (.appLam _ _)) (Decode.mu hV (hA _ _ r) r)
   obtain ⟨F, hF⟩ := Decode.fam fun i i' r => ⟨_, hd i i' r⟩

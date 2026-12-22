@@ -173,12 +173,11 @@ theorem Cand.elimArg (c : Fin s)
   · subst ha
     have h := hF ((Δ c).actionTm κ)
       ((((CandSubst.nil.extend (Cand.fam c)).extend hj).extend hr).extend hu)
-    rw [Sig.elimArg, dite_eq_left (show (Δ c).arity = Δ[c].arity from rfl), Sig.action,
-      dite_eq_left c.isLt, dite_eq_left (show (Δ c).arity = (Δ ⟨c, c.isLt⟩).arity from rfl)]
+    simp [Sig.elimArg, dite_eq_left (show (Δ c).arity = Δ[c].arity from rfl), Sig.action]
     rw [Sig.map_eq]
     exact h
-  · rw [Sig.elimArg, dite_eq_right (show ¬ a = Δ[c].arity from ha), Sig.action,
-      dite_eq_left c.isLt, dite_eq_right (show ¬ a = (Δ ⟨c, c.isLt⟩).arity from ha)]
+  · simp [Sig.elimArg, dite_eq_right (show ¬ a = Δ[c].arity from ha), Sig.action,
+      dite_eq_right (show ¬ a = (Δ ⟨c, c.isLt⟩).arity from ha)]
     exact hu
 
 public theorem Tm.fundamental (Δ : Sig s) : ∀ (k : Nat) (hk : k ≤ s) {n m : Nat} (t : Tm k n)

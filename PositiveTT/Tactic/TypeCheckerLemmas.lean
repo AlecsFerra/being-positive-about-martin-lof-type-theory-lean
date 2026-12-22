@@ -161,7 +161,8 @@ public theorem lamβ_self (hm : Δ ∣ Γ ⊢ m ∶ τ) (hb : Δ ∣ Γ ∷ τ �
 public theorem refl_any : Δ ∣ Γ ⊢ refl ∶ Id ⊤̶ ⋆ ⋆ := DefEq.refl DefEq.top DefEq.star
 
 public theorem elim (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
-    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P)
+    (he : ∀ k,
+      Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P)
     (hj : Δ ∣ Γ ⊢ j₁ ≡ j₂ ∶ Δ[c].indexTy) (ht : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ μ c j₁)
     (hT : Δ ∣ Γ ⊢ P [/ j₁ , t₁ ] ≡ T ∶ 𝓤 ℓ') :
     Δ ∣ Γ ⊢ Tm.elim c Δ[c].arity e₁ j₁ t₁ ≡ Tm.elim c Δ[c].arity e₂ j₂ t₂ ∶ T :=
@@ -169,7 +170,8 @@ public theorem elim (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ �
 
 public theorem elimβ (hk : k < Δ[c].arity)
     (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
-    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
+    (he : ∀ k,
+      Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
     (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) (hu : Δ ∣ Γ ⊢ a ∶ Δ[c].body ⟨k, hk⟩ [/ ƛ (μ c # 0) , j ])
     (hT : Δ ∣ Γ ⊢ P [/ j , Tm.ctor c k a ] ≡ T ∶ 𝓤 ℓ')
     (h : Δ ∣ Γ ⊢ e ⟨k, hk⟩ [/ j , Δ[c].map ⟨k, hk⟩ e j a ] ≡ t ∶ T) :
@@ -177,20 +179,23 @@ public theorem elimβ (hk : k < Δ[c].arity)
   ((DefEq.ctorβ (k := ⟨k, hk⟩) hP he hj hu).conv hT).trans h
 
 public theorem recursor_fn (hI : Δ ∣ Γ ⊢ Δ[c].indexTy ∶ 𝓤 ℓI) (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
-    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
+    (he : ∀ k,
+      Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
     (hT : Δ ∣ Γ ⊢ Π̶ Δ[c].indexTy (Π̶ (μ c # 0) P) ≡ T ∶ 𝓤 ℓ') :
     Δ ∣ Γ ⊢ Δ[c].recursor e ∶ T :=
   (DefEq.recursor_typed hI hP he).conv hT
 
 public theorem recursor (hI : Δ ∣ Γ ⊢ Δ[c].indexTy ∶ 𝓤 ℓI) (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
-    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
+    (he : ∀ k,
+      Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
     (hi : Δ ∣ Γ ⊢ i ∶ Δ[c].indexTy) (hT : Δ ∣ Γ ⊢ Π̶ (μ c # 0) P [/ i ] ≡ T ∶ 𝓤 ℓ') :
     Δ ∣ Γ ⊢ Δ[c].recursor e i ∶ T :=
   (DefEq.app (DefEq.recursor_typed hI hP he) hi).conv hT
 
 public theorem iota (hk : k < Δ[c].arity)
     (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
-    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
+    (he : ∀ k,
+      Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
     (hi : Δ ∣ Γ ⊢ i ∶ Δ[c].indexTy) (ha : Δ ∣ Γ ⊢ a ∶ Δ[c].body ⟨k, hk⟩ [/ ƛ (μ c # 0) , i ])
     (hT : Δ ∣ Γ ⊢ P [/ i , Tm.ctor c k a ] ≡ T ∶ 𝓤 ℓ)
     (h : Δ ∣ Γ ⊢ e ⟨k, hk⟩ [/ i , Δ[c].map ⟨k, hk⟩ e i a ] ≡ t ∶ T) :

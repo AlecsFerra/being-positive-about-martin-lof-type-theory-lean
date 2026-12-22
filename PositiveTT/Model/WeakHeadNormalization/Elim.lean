@@ -606,7 +606,7 @@ theorem Sig.graph_act (hΔ : ⊢ Δ) (hΨ : Δ ⊢ Ψ) (c : Fin _)
   rw [Tm.weaken, Tm.rename_eq_subst, ← Subst.id_weaken] at hv
   simp at hP' hv
   have e : Δ[c].total (P.subst Subst.id.weaken.lift.lift) = ⇡ (Δ[c].total P) := by
-    rw [← Decl.total_subst, Tm.subst_weaken, Tm.subst_id]
+    simp [← Decl.total_subst, Tm.subst_weaken, Tm.subst_id]
   have hE := Sig.graph_env hΔ c hP' hv (DefEqSubst.refl h.ctx h.left.weaken)
   rw [e, show (ƛ (μ c # 0) : Tm _ (_ + 1)) = ⇡ (ƛ (μ c # 0)) from rfl] at hE
   have hx' := hx.weaken (υ := Π̶ Δ[c].indexTy (Π̶ (μ c # 0) P))
@@ -1016,7 +1016,7 @@ theorem Sig.ElimData.closed (h : Sig.ElimData Δ Ψ S c P ℓ e) :
   rw [← (h.sound.mu r).mid_eq (h.sound.mu (PER.refl_right _ r))] at zv
   have z := h.sound.val_ctor k r wr
   obtain ⟨_, dP⟩ := h.motive_rel r z
-  rw [← dM.per_eq, ← h.per_congr r zu z (PER.symm _ zv), dP.per_eq] at hM
+  simp [← dM.per_eq, ← h.per_congr r zu z (PER.symm _ zv), dP.per_eq] at hM
   rw [dP.per_eq]
   obtain ⟨_, dA⟩ := h.sound.bodyVal_world k r
   have tw := dA.per_eq ▸ wr
