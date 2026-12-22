@@ -25,7 +25,6 @@ public import PositiveTT.Examples.Hyperfunctions
 public import PositiveTT.Related.Fu
 public import PositiveTT.Model.Realizability.Consistency
 public import PositiveTT.Model.Normalization.Normalization
-public import PositiveTT.Model.Normalization.Canonicity
 public import PositiveTT.Model.WeakHeadNormalization.WeakHeadNormalization
 public import PositiveTT.Model.WeakHeadNormalization.Preservation
 public import PositiveTT.Model.WeakHeadNormalization.Canonicity
@@ -162,20 +161,12 @@ public theorem normalization_judgmental (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ
 #print axioms normalization_judgmental
 
 -- ## Canonicity
--- A closed term of an inductive type reduces to a constructor of the
--- same type. The proof uses strong normalization and the strict model
--- with neutrals
+-- A closed term of an inductive type head-reduces to a constructor of the
+-- same type, and is judgmentally equal to it.
 public theorem canonicity (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
-    ∃ k u, Δ ⊢ t ⟶* Tm.ctor c k u :=
-  Normalization.DefEq.canonicity hΔ h
-#print axioms canonicity
-
--- The constructor is also judgmentally equal to the term. The proof uses
--- a model of partial equivalence relations on terms in a fixed context.
-public theorem canonicity_judgmental (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
     ∃ k u, (Δ ⊢ t ⟶ₕ* Tm.ctor c k u) ∧ Δ ∣ ∅ ⊢ t ≡ Tm.ctor c k u ∶ μ c j :=
-  DefEq.canonicity_judgmental hΔ h
-#print axioms canonicity_judgmental
+  DefEq.canonicity hΔ h
+#print axioms canonicity
 
 -- ## Refutability of weak excluded middle, global choice and excluded middle
 -- [Coquand and Paulin-Mohring, 1990] show that non-strictly positive

@@ -26,8 +26,8 @@ The headline theorems are stated in [`PositiveTT.lean`](PositiveTT.lean):
   judgmentally equal to its reducts, so reduction preserves types.
 - `normalization_judgmental`: every typed term, in any context, reduces to a
   normal form that is judgmentally equal to it.
-- `canonicity`: every closed term of an inductive type reduces to a constructor.
-- `canonicity_judgmental`: the constructor is also judgmentally equal to the term.
+- `canonicity`: every closed term of an inductive type head-reduces to a constructor
+  that is judgmentally equal to it.
 
 A non-strictly positive type refutes several classical principles:
 - `weakLem_refutable`: weak excluded middle, `Π A. ¬A + ¬¬A`, is refutable.

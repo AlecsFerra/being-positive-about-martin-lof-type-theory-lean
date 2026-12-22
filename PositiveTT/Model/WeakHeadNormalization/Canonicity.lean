@@ -19,7 +19,7 @@ public theorem DefEq.canonicity_whnf {j : Tm s 0} (hΔ : ⊢ Δ) (h : Δ ∣ ∅
     exact ⟨k, u, hx⟩
   · exact n.not_closed.elim
 
-public theorem DefEq.canonicity_judgmental {j : Tm s 0} (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
+public theorem DefEq.canonicity {j : Tm s 0} (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
     ∃ k u, (Δ ⊢ t ⟶ₕ* Tm.ctor c k u) ∧ Δ ∣ ∅ ⊢ t ≡ Tm.ctor c k u ∶ μ c j :=
   have ⟨k, v, h⟩ := h.canonicity_whnf hΔ
   ⟨k, v, h⟩

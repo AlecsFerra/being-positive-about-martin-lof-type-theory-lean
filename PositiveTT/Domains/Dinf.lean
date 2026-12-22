@@ -361,18 +361,6 @@ public theorem Dinf.seq_ne_bot (h : x ⨾ y ≠ ⊥) : x ≠ ⊥ ∧ y ≠ ⊥ :
   · simp [hx] at h
   · simp_all
 
-public theorem Dinf.seq_le (x y : D∞) : x ⨾ y ≤ y := by
-  by_cases hx : x = ⊥
-  · simp [hx]
-  · rw [Dinf.seq_of_ne_bot hx]
-
-public theorem Dinf.tagOf_seq (x y : D∞) :
-    (x ⨾ y).tagOf = if x.tagOf = none then none else y.tagOf := by
-  by_cases hx : x = ⊥
-  · simp [hx]
-  · rw [Dinf.seq_of_ne_bot hx]
-    simp_all
-
 public theorem Dinf.seq_strict {f : D∞ → D∞} (hf : f ⊥ = ⊥) (a z : D∞) : f (a ⨾ z) = a ⨾ f z := by
   by_cases h : a = ⊥ <;> simp [h, hf]
 
@@ -798,52 +786,6 @@ public theorem Dinf.appNe_lam (b : D∞ →ₛ D∞) (a : D∞) : Dinf.appNe (Di
 public theorem Dinf.appNe_seq (a f x : D∞) : Dinf.appNe (a ⨾ f) x = a ⨾ Dinf.appNe f x :=
   Dinf.seq_strict (f := fun f => Dinf.appNe f x) (Dinf.appNe_bot x) a f
 
-public theorem Dinf.projV_of_tagOf (h : x.tagOf = some t') (ht : t' ≠ t) (i : Fin t.arity.1) :
-    Dinf.projV t i x = ⊥ := by
-  apply Dinf.ext; intro n
-  show Approx.getV t i (x.approx (n + 1)) = _
-  rcases e : x.approx (n + 1) with _ | ⟨t'', v, w⟩
-  · rfl
-  · obtain rfl : t'' = t' := Option.some.inj ((Dinf.tagOf_of_approx e).symm.trans h)
-    simp [Approx.get'_op_of_ne ht]
-    rfl
-
-public theorem Dinf.projW_of_tagOf (h : x.tagOf = some t') (ht : t' ≠ t) (j : Fin t.arity.2)
-    (a : D∞) : Dinf.projW t j x a = ⊥ := by
-  have hz : ∀ n, Dinf.appAt t j x a n = ⊥ := fun n => by
-    rw [Dinf.appAt]
-    rcases e : x.approx (n + 1) with _ | ⟨t'', v, w⟩
-    · exact Dinf.emb_bot
-    · obtain rfl : t'' = t' := Option.some.inj ((Dinf.tagOf_of_approx e).symm.trans h)
-      simp [Approx.get'_op_of_ne ht, Dinf.emb_bot]
-  show sSup (Set.range (Dinf.appAt t j x a)) = ⊥
-  rw [show Dinf.appAt t j x a = fun _ => ⊥ from funext hz]
-  rw [Set.range_const]
-  exact (DirectedOn.isLUB_sSup (d := ({⊥} : Set D∞)) (fun x hx y hy => ⟨⊥, rfl, le_of_eq hx, le_of_eq hy⟩)).unique isLUB_singleton
-
-public theorem Dinf.appNe_of_tagOf (h : f.tagOf = some t) (hl : t ≠ .lam) (hn : t ≠ .ne)
-    (a : D∞) : Dinf.appNe f a = ⊥ := by
-  rw [Dinf.appNe_apply, Dinf.guard_of_tagOf h hn]
-  exact Dinf.projW_of_tagOf h hl _ a
-
-public theorem Dinf.fstNe_of_tagOf (h : p.tagOf = some t) (hp : t ≠ .pair) (hn : t ≠ .ne) :
-    Dinf.fstNe p = ⊥ := by
-  rw [Dinf.fstNe_apply, Dinf.guard_of_tagOf h hn]
-  exact Dinf.projV_of_tagOf h hp _
-
-public theorem Dinf.sndNe_of_tagOf (h : p.tagOf = some t) (hp : t ≠ .pair) (hn : t ≠ .ne) :
-    Dinf.sndNe p = ⊥ := by
-  rw [Dinf.sndNe_apply, Dinf.guard_of_tagOf h hn]
-  exact Dinf.projV_of_tagOf h hp _
-
-public theorem Dinf.whenRefl_of_tagOf (h : p.tagOf = some t) (hr : t ≠ .refl) (hn : t ≠ .ne)
-    (y : D∞) : Dinf.whenRefl p y = ⊥ := by
-  simp [Dinf.whenRefl, h, hr, hn]
-
-public theorem Dinf.whenStar_of_tagOf (h : p.tagOf = some t) (hs : t ≠ .star) (hn : t ≠ .ne)
-    (y : D∞) : Dinf.whenStar p y = ⊥ := by
-  simp [Dinf.whenStar, h, hs, hn]
-
 @[expose]
 public def Dinf.dispatch (a : Nat) : (Fin a → D∞ →ₛ D∞) →ₛ D∞ →ₛ D∞ := by
   refine ƛₛ[?_] h ↦ Dinf.case fun t => match t with
@@ -878,13 +820,6 @@ strict_lemmas dispatchNe (h : Fin a → D∞ →ₛ D∞) : Dinf.dispatchNe a h 
 public theorem Dinf.dispatchNe_inj (h : Fin a → D∞ →ₛ D∞) (c : Nat) (k : Fin a) (v : D∞) :
     Dinf.dispatchNe a h (Dinf.inj c k v) = h k v := by
   simp [Dinf.dispatchNe, Dinf.guard_of_tagOf (Dinf.tagOf_inj c k v)]
-
-public theorem Dinf.dispatchNe_of_tagOf (h : x.tagOf = some t) (hn : t ≠ .ne)
-    (hi : ∀ c k, t = .inj c k → a ≤ k) (g : Fin a → D∞ →ₛ D∞) : Dinf.dispatchNe a g x = ⊥ := by
-  rw [Dinf.dispatchNe_apply, Dinf.guard_of_tagOf h hn]
-  cases t with
-  | inj c k => simp [Dinf.dispatch, h, Nat.not_lt.mpr (hi c k rfl)]
-  | _ => simp [Dinf.dispatch, h]
 
 @[simp]
 public theorem Dinf.univ_inj : Dinf.univ ℓ = Dinf.univ ℓ' ↔ ℓ = ℓ' := by

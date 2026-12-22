@@ -51,18 +51,6 @@ public theorem Dinf.methodsTest_le {E₁ E₂ : Fin a → ValEnv (n + 2) →ₛ 
   simp [Dinf.methodsTest]
   exact ScottContinuousF.le₂ (Dinf.seqFin a) (fun k => hE k _) le_rfl
 
-public theorem Dinf.elimFix_le {E₁ E₂ : Fin a → ValEnv (n + 2) →ₛ D∞} (hE : ∀ k ρ, E₁ k ρ ≤ E₂ k ρ)
-    (ρ : ValEnv n) :
-    Dinf.elimFix a U E₁ ρ ≤ Dinf.elimFix a U E₂ ρ := by
-  simp [Dinf.elimFix]
-  refine ScottContinuousF.le₁ ScottContinuous.lfp fun g i x => ?_
-  simp
-  refine ScottContinuousF.le₂ (Dinf.dispatchNe a) (fun k v => ?_) le_rfl
-  simp
-  refine le_trans (hE k _) (ScottContinuousF.le₁ (E₂ k) (Env.cons_le le_rfl ?_))
-  exact ScottContinuousF.le₃ (U k) le_rfl
-    (ScottContinuousF.le₂ Dinf.elimFun (Dinf.methodsTest_le hE ρ) le_rfl) le_rfl
-
 section
 set_option hygiene false
 
