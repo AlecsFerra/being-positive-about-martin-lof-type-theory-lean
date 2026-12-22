@@ -26,6 +26,10 @@ public theorem Ren.WellTyped.lift_eq (hr : Ren.WellTyped r Γ Γ') (h : τ.renam
 public def Subst.WellTyped (Δ : Sig s) (σ : Subst n m s) (Γ : Ctx s n) (Γ' : Ctx s m) : Prop :=
   ∀ {x : Fin n} {τ : Tm s n}, (Γ ∋ x ∶ τ) → (Δ ∣ Γ' ⊢ σ x ∶ τ.subst σ)
 
+public theorem Subst.WellTyped.intro (h : ∀ x τ, Γ ∋ x ∶ τ → Δ ∣ Γ' ⊢ σ x ∶ τ.subst σ) :
+    Subst.WellTyped Δ σ Γ Γ' :=
+  fun hx => h _ _ hx
+
 theorem DefEq.subst_of_lift {P : ∀ {n m : Nat}, Subst n m s → Ctx s n → Ctx s m → Prop}
     (hvar : ∀ {n m : Nat} {σ : Subst n m s} {Γ : Ctx s n} {Γ' : Ctx s m},
       P σ Γ Γ' → Subst.WellTyped Δ σ Γ Γ')

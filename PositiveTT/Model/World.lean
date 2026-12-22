@@ -3,7 +3,7 @@ module
 public import PositiveTT.Structure.PER
 public import PositiveTT.Domains.Dinf
 public import PositiveTT.Syntax.Signature
-import PositiveTT.Syntax.SignatureProperties
+public import PositiveTT.Syntax.SignatureProperties
 
 public structure World.Entry where
   level : Nat
@@ -49,13 +49,6 @@ public def World.set (W : World) (c l : Nat) (A : PER D∞) (F : A →ₚ PER D�
   if n = c then some ⟨l, A, F⟩ else W n
 
 @[expose]
-public def Sig.Prec (Δ : Sig s) (m c : Fin s) : Prop :=
-  Δ[m].level < Δ[c].level ∨ (Δ[m].level = Δ[c].level ∧ m.val < c.val)
-
-public instance (Δ : Sig s) (m c : Fin s) : Decidable (Δ.Prec m c) :=
-  inferInstanceAs (Decidable (_ ∨ _))
-
-@[expose]
 public def Sig.stage (Δ : Sig s) (c : Fin s) (W : World) : World := fun n =>
   if h : n < s then (if Δ.Prec ⟨n, h⟩ c then W n else none)
   else (W n).filter (·.level < Δ[c].level)
@@ -63,12 +56,6 @@ public def Sig.stage (Δ : Sig s) (c : Fin s) (W : World) : World := fun n =>
 @[expose]
 public def Sig.Levels (Δ : Sig s) (W : World) : Prop :=
   ∀ c : Fin s, ∀ e, W c = some e → e.level = Δ[c].level
-
-public theorem Sig.Prec.trans {Δ : Sig s} (h : Δ.Prec a b) (h' : Δ.Prec b c) : Δ.Prec a c := by
-  grind [Sig.Prec]
-
-public theorem Sig.Prec.level_le (h : Δ.Prec a b) : Δ[a].level ≤ Δ[b].level := by
-  grind [Sig.Prec]
 
 public theorem Sig.stage_le (Δ : Sig s) (c : Fin s) (W : World) : Δ.stage c W ≤ W := by
   intro n e h

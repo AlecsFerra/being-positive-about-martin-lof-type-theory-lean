@@ -27,11 +27,6 @@ public theorem Polarity.src_sigma (p : Polarity) (F G : A →ₚ PER D∞) :
       = SigmaRel Dinf.fstNe Dinf.sndNe A (p.src F G) := by
   cases p <;> rfl
 
-@[simp]
-public theorem Polarity.src_apply_src (p : Polarity) (f g : α → β) (a b : α) :
-    p.src (f (p.src a b)) (g (p.src b a)) = p.src (f a) (g a) := by
-  cases p <;> rfl
-
 public theorem Polarity.src_good (p : Polarity) {R₁ R₂ : PER D∞} (h₁ : R₁.Good) (h₂ : R₂.Good) :
     (p.src R₁ R₂).Good := by
   cases p <;> assumption

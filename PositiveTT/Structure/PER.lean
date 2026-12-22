@@ -1,5 +1,6 @@
 module
 
+public import PositiveTT.Syntax.Polarity
 public import Mathlib.Basic.Rel
 public import Mathlib.Order.CompleteLattice.Basic
 
@@ -95,3 +96,7 @@ public instance {A : PER D} : InfSet (A →ₚ PER E) where
 public instance {A : PER D} : CompleteLattice (A →ₚ PER E) :=
   completeLatticeOfInf _ fun _ =>
     ⟨fun _ hF _ _ _ h => h _ hF, fun _ hT a _ _ h _ hF => hT hF a h⟩
+
+public theorem Polarity.rel_src (p : Polarity) (h : a ~ a' ∈ₚ p.src A B)
+    (h' : b ~ b' ∈ₚ p.src B A) : p.src a b ~ p.src a' b' ∈ₚ A := by
+  cases p <;> assumption

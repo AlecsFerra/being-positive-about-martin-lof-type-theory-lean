@@ -365,3 +365,16 @@ public theorem Tm.weakenUnder2_subst_extend (t : Tm s (n + 2)) (σ : Subst n m s
     t.weakenUnder2.subst ((((σ.extend a).extend b).extend c).extend d)
       = t.subst ((σ.extend c).extend d) :=
   Tm.rename_subst_eq _ _ _ _ (Fin.cases rfl (Fin.cases rfl fun _ => rfl))
+
+@[expose]
+public def Sig.Prec (Δ : Sig s) (m c : Fin s) : Prop :=
+  Δ[m].level < Δ[c].level ∨ (Δ[m].level = Δ[c].level ∧ m.val < c.val)
+
+public instance (Δ : Sig s) (m c : Fin s) : Decidable (Δ.Prec m c) :=
+  inferInstanceAs (Decidable (_ ∨ _))
+
+public theorem Sig.Prec.trans {Δ : Sig s} (h : Δ.Prec a b) (h' : Δ.Prec b c) : Δ.Prec a c := by
+  grind [Sig.Prec]
+
+public theorem Sig.Prec.level_le (h : Δ.Prec a b) : Δ[a].level ≤ Δ[b].level := by
+  grind [Sig.Prec]

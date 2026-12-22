@@ -45,3 +45,8 @@ public theorem Polarity.src_comp (p : Polarity) (a b c : α) :
 @[simp]
 public theorem Polarity.src_mid (p : Polarity) (a b c : α) : p.src (p.src b c) (p.src a b) = b := by
   cases p <;> rfl
+
+@[simp]
+public theorem Polarity.src_apply_src (p : Polarity) (f g : α → β) (a b : α) :
+    p.src (f (p.src a b)) (g (p.src b a)) = p.src (f a) (g a) := by
+  cases p <;> rfl

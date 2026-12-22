@@ -130,27 +130,6 @@ public theorem Sig.Sound.index_eq {Δ : Sig s} {c : Fin k} (hΔ : ⊢ Δ) (hk : 
   Decode.left_eq (by simpa [Sig.eval_indexTy] using d) (Sig.Sound.index hΔ ih hW c.isLt)
 
 @[simp]
-public theorem Polarity.mem_src_piRel (p : Polarity) {F₁ : A₁ →ₚ PER D∞} :
-    x ~ y ∈ₚ p.src (PiRel ap A₀ F₀) (PiRel ap A₁ F₁) ↔
-      ∀ z z', z ~ z' ∈ₚ p.src A₀ A₁ → ap x z ~ ap y z' ∈ₚ p.src (F₀ z) (F₁ z) := by
-  cases p <;> rfl
-
-@[simp]
-public theorem Polarity.mem_src_sigmaRel (p : Polarity) {F₁ : A₁ →ₚ PER D∞} :
-    x ~ y ∈ₚ p.src (SigmaRel π₁ π₂ A₀ F₀) (SigmaRel π₁ π₂ A₁ F₁) ↔
-      π₁ x ~ π₁ y ∈ₚ p.src A₀ A₁ ∧ π₂ x ~ π₂ y ∈ₚ p.src (F₀ (π₁ x)) (F₁ (π₁ x)) := by
-  cases p <;> rfl
-
-@[simp]
-public theorem Polarity.src_apply_src (p : Polarity) (f g : α → β) (a b : α) :
-    p.src (f (p.src a b)) (g (p.src b a)) = p.src (f a) (g a) := by
-  cases p <;> rfl
-
-public theorem Polarity.rel_src (p : Polarity) (h : a ~ a' ∈ₚ p.src A B)
-    (h' : b ~ b' ∈ₚ p.src B A) : p.src a b ~ p.src a' b' ∈ₚ A := by
-  cases p <;> assumption
-
-@[simp]
 public theorem Env.rename_castSucc_cons (ρ : ValEnv (n + 1)) (z : D∞) :
     (ρ ∷ z).rename Ren.castSucc = ρ.rename Ren.castSucc ∷ z := by
   simp [← Ren.lift_castSucc]

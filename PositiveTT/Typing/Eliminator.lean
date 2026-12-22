@@ -16,11 +16,11 @@ theorem Sig.decl_positive (hΔ : ⊢ Δ) (c : Fin _) (k : Fin Δ[c].arity) :
   simp [Ctx.embed_cons, Ctx.embed_nil] at h
   exact Sig.decl_body_zero Δ c k ▸ h
 
-theorem Sig.index_typed (hΔ : ⊢ Δ) (c : Fin _) : Δ ∣ ∅ ⊢ Δ[c].index ∶ 𝓤 Δ[c].level := by
+public theorem Sig.index_typed (hΔ : ⊢ Δ) (c : Fin _) : Δ ∣ ∅ ⊢ Δ[c].index ∶ 𝓤 Δ[c].level := by
   simpa [Sig.decl, Ctx.embed_nil] using DefEq.embed (Nat.le_of_lt c.isLt)
     (WfSig.entry_wf hΔ c).index
 
-theorem Sig.indexTy_typed (hΔ : ⊢ Δ) (c : Fin _) (Ψ : Ctx _ m) :
+public theorem Sig.indexTy_typed (hΔ : ⊢ Δ) (c : Fin _) (Ψ : Ctx _ m) :
     Δ ∣ Ψ ⊢ Δ[c].indexTy ∶ 𝓤 Δ[c].level := by
   simpa [Decl.indexTy, Tm.rename_eq_subst, Subst.eq_nil] using
     DefEq.subst (Sig.index_typed hΔ c) (Subst.WellTyped.nil (σ := Subst.nil) (Γ := Ψ))
@@ -29,19 +29,20 @@ theorem DefEq.fam_beta (hT : Δ ∣ Φ ∷ A ⊢ T ∶ 𝓤 l) (ha : Δ ∣ Φ �
     Δ ∣ Φ ⊢ (ƛ T) a ≡ T [/ a ] ∶ 𝓤 l := by
   simpa [Tm.subst1] using DefEq.lamβ hT ha
 
-theorem Sig.mu_fam (hΔ : ⊢ Δ) (c : Fin _) (Ψ : Ctx _ m) :
+public theorem Sig.mu_fam (hΔ : ⊢ Δ) (c : Fin _) (Ψ : Ctx _ m) :
     Δ ∣ Ψ ⊢ ƛ (μ c # 0) ∶ Π̶ Δ[c].indexTy (𝓤 Δ[c].level) :=
   DefEq.lam DefEq.u (Sig.indexTy_typed hΔ c Ψ) (DefEq.family_typed Ψ c)
 
-theorem Sig.total_fam (hΔ : ⊢ Δ) (c : Fin _) (hP : Δ ∣ Ψ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 q) :
+public theorem Sig.total_fam (hΔ : ⊢ Δ) (c : Fin _)
+    (hP : Δ ∣ Ψ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 q) :
     Δ ∣ Ψ ⊢ Δ[c].total P ∶ Π̶ Δ[c].indexTy (𝓤 (max Δ[c].level q)) :=
   DefEq.lam DefEq.u (Sig.indexTy_typed hΔ c Ψ) (DefEq.sigma (DefEq.family_typed Ψ c) hP)
 
-theorem Sig.mu_app (c : Fin _) (ha : Δ ∣ Φ ⊢ a ∶ Δ[c].indexTy) :
+public theorem Sig.mu_app (c : Fin _) (ha : Δ ∣ Φ ⊢ a ∶ Δ[c].indexTy) :
     Δ ∣ Φ ⊢ (ƛ (μ c # 0)) a ≡ μ c a ∶ 𝓤 Δ[c].level := by
   simpa [Tm.subst1] using DefEq.fam_beta (DefEq.family_typed Φ c) ha
 
-theorem Sig.total_app (c : Fin _) (hP : Δ ∣ Φ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 q)
+public theorem Sig.total_app (c : Fin _) (hP : Δ ∣ Φ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 q)
     (ha : Δ ∣ Φ ⊢ a ∶ Δ[c].indexTy) :
     Δ ∣ Φ ⊢ Δ[c].total P a ≡ Σ̶ (μ c a) (P.subst (Subst.single a).lift) ∶ 𝓤 (max Δ[c].level q) := by
   simpa [Tm.subst1, Decl.total] using DefEq.fam_beta (DefEq.sigma (DefEq.family_typed Φ c) hP) ha
@@ -76,8 +77,8 @@ theorem Sig.section_env (hΔ : ⊢ Δ) (c : Fin _) (e : Fin Δ[c].arity → Tm _
         # 1 # 0 ⸩ where
   ctx := WfCtx.cons WfCtx.nil (Sig.index_typed hΔ c)
   index := ⟨_, Sig.indexTy_typed hΔ c _⟩
-  sub := Sig.mu_index_env hj
-  sub' := Sig.mu_index_env hj
+  left := Sig.mu_index_env hj
+  right := Sig.mu_index_env hj
   conv := Sig.mu_index_conv hj
   fam₀ := Sig.mu_fam hΔ c Ψ
   fam₁ := Sig.total_fam hΔ c hP
@@ -91,14 +92,15 @@ theorem Sig.section_env (hΔ : ⊢ Δ) (c : Fin _) (e : Fin Δ[c].arity → Tm _
     simpa using DefEq.app (DefEq.app (DefEq.recursor_typed (Sig.indexTy_typed hΔ c _) hP'
       (Sig.methods_subst Δ c e he hπ)) ha) hu'
 
-theorem Sig.projection_env (hΔ : ⊢ Δ) (c : Fin _) (hP : Δ ∣ Ψ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 q)
+public theorem Sig.projection_env (hΔ : ⊢ Δ) (c : Fin _)
+    (hP : Δ ∣ Ψ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 q)
     (hj : Δ ∣ Ψ ⊢ j ∶ Δ[c].indexTy) :
     ActEnv Δ Δ[c].index (max Δ[c].level q) Δ[c].level (∅ ∷ Δ[c].index) (Subst.nil.extend j)
       (Subst.nil.extend j) (Δ[c].total P) (ƛ (μ c # 0)) Ψ (pr₁ # 0) where
   ctx := WfCtx.cons WfCtx.nil (Sig.index_typed hΔ c)
   index := ⟨_, Sig.indexTy_typed hΔ c _⟩
-  sub := Sig.mu_index_env hj
-  sub' := Sig.mu_index_env hj
+  left := Sig.mu_index_env hj
+  right := Sig.mu_index_env hj
   conv := Sig.mu_index_conv hj
   fam₀ := Sig.total_fam hΔ c hP
   fam₁ := Sig.mu_fam hΔ c Ψ
@@ -107,7 +109,7 @@ theorem Sig.projection_env (hΔ : ⊢ Δ) (c : Fin _) (hP : Δ ∣ Ψ ∷ Δ[c].
     simp at hu ht ⊢
     exact (DefEq.fst (hu.conv ht)).conv (Sig.mu_app c ha.wf_left).symm
 
-theorem Sig.section_retract (hΔ : ⊢ Δ) (c : Fin _) (e : Fin Δ[c].arity → Tm _ (n + 2))
+public theorem Sig.section_retract (hΔ : ⊢ Δ) (c : Fin _) (e : Fin Δ[c].arity → Tm _ (n + 2))
     (hP : Δ ∣ Ψ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 q)
     (he : ∀ k, Δ ∣ Ψ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P) :
     Retract Δ Δ[c].index Ψ (ƛ (μ c # 0)) ⸨ # 0 , ⇡ ⇡ (Δ[c].recursor e) # 1 # 0 ⸩ (pr₁ # 0) :=
@@ -188,14 +190,15 @@ theorem Sig.motive_weaken (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P �
       (by simp [Tm.rename_eq_subst])) rfl
   simpa [Tm.weakenUnder2] using hP.rename hr
 
-theorem Sig.method_ctor_typed (hΔ : ⊢ Δ) (c : Fin _) (k : Fin Δ[c].arity)
+public theorem Sig.method_ctor_typed (hΔ : ⊢ Δ) (c : Fin _) (k : Fin Δ[c].arity)
     (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 q) :
     Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ Tm.ctor c k (Δ[c].comap k # 1 # 0) ∶ μ c # 1 := by
   have hj : Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ # 1 ∶ Δ[c].indexTy :=
     by simpa using DefEq.var (.there (.here (τ := Δ[c].indexTy)))
   refine DefEq.ctor hj (Sig.comap_typed hΔ c k (Sig.motive_weaken hP) hj ?_)
-  simpa [Sig.decl_body_subst2, Tm.weakenUnder2, Tm.weaken, Decl.total, Ren.lift_comp, -Subst.pair_eq_inst]
-    using DefEq.var (.here (Γ := Γ ∷ Δ[c].indexTy) (τ := Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]))
+  simpa [Sig.decl_body_subst2, Tm.weakenUnder2, Tm.weaken, Decl.total, Ren.lift_comp,
+    -Subst.pair_eq_inst] using
+    DefEq.var (.here (Γ := Γ ∷ Δ[c].indexTy) (τ := Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]))
 
 public theorem Sig.argTy_typed (hΔ : ⊢ Δ) (c : Fin _) (k : Fin Δ[c].arity)
     (hj : Δ ∣ Γ ⊢ j ∶ Δ[c].indexTy) : Δ ∣ Γ ⊢ Δ[c].body k [/ ƛ (μ c # 0) , j ] ∶ 𝓤 Δ[c].level :=

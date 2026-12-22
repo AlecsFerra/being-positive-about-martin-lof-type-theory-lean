@@ -241,22 +241,6 @@ public theorem Tm.occurs_weaken_last (t : Tm s (n + 1)) :
     (⇡ t).occurs (Fin.last (n + 1)) = t.occurs (Fin.last n) :=
   t.occurs_rename Ren.succ (fun _ _ h => Fin.succ_inj.mp h) (Fin.last n)
 
-@[simp]
-public theorem Polarity.mem_src_piRel (p : Polarity) {F₁ : A₁ →ₚ PER D∞} :
-    x ~ y ∈ₚ p.src (PiRel ap A₀ F₀) (PiRel ap A₁ F₁) ↔
-      ∀ z z', z ~ z' ∈ₚ p.src A₀ A₁ → ap x z ~ ap y z' ∈ₚ p.src (F₀ z) (F₁ z) := by
-  cases p <;> rfl
-
-@[simp]
-public theorem Polarity.mem_src_sigmaRel (p : Polarity) {F₁ : A₁ →ₚ PER D∞} :
-    x ~ y ∈ₚ p.src (SigmaRel π₁ π₂ A₀ F₀) (SigmaRel π₁ π₂ A₁ F₁) ↔
-      π₁ x ~ π₁ y ∈ₚ p.src A₀ A₁ ∧ π₂ x ~ π₂ y ∈ₚ p.src (F₀ (π₁ x)) (F₁ (π₁ x)) := by
-  cases p <;> rfl
-
-public theorem Polarity.rel_src (p : Polarity) (h : a ~ a' ∈ₚ p.src A B)
-    (h' : b ~ b' ∈ₚ p.src B A) : p.src a b ~ p.src a' b' ∈ₚ A := by
-  cases p <;> assumption
-
 public theorem Positive.mono (F₁ : Sig.Fam Δ c I R V₁ x₁ x₂ X)
     (F₂ : Sig.Fam Δ c I R V₂ y₁ y₂ Y)
     (hB : Δ.prefix (Nat.le_of_lt c.isLt) ∣ Γ ⊢[p, (Δ c).index, (Δ c).level] B)

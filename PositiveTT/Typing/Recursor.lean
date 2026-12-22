@@ -27,10 +27,10 @@ public theorem Ren.WellTyped.succ_succ (τ : Tm s n) (υ : Tm s (n + 1)) :
   intro x A hl
   simpa [Tm.weaken] using LookupCtx.there (LookupCtx.there hl)
 
-public theorem DefEq.recursor_body_typed {Γ : Ctx s n} {e : Fin Δ[c].arity → Tm s (n + 2)}
+public theorem DefEq.recursor_body_typed {Γ : Ctx s n} {e₁ e₂ : Fin Δ[c].arity → Tm s (n + 2)}
     (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
-    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P) :
-    Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ Tm.elim c Δ[c].arity (fun k => (e k).weakenUnder2) # 1 # 0 ∶ P := by
+    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P) :
+    Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ Tm.elim c Δ[c].arity (fun k => (e₁ k).weakenUnder2) # 1 # 0 ≡ Tm.elim c Δ[c].arity (fun k => (e₂ k).weakenUnder2) # 1 # 0 ∶ P := by
   have hr₁ : Ren.WellTyped (Ren.succ.comp Ren.succ).lift (Γ ∷ Δ[c].indexTy)
       (Γ ∷ Δ[c].indexTy ∷ μ c # 0 ∷ Δ[c].indexTy) :=
     Ren.WellTyped.lift_eq (Ren.WellTyped.succ_succ _ _) (by simp [Tm.rename_eq_subst])
@@ -43,23 +43,21 @@ public theorem DefEq.recursor_body_typed {Γ : Ctx s n} {e : Fin Δ[c].arity →
       = Δ[c].body k [/ ⇡ (Δ[c].total P.weakenUnder2) , # 0 ] := by
     intro k
     simp [Tm.rename_eq_subst, Subst.ren_lift, Tm.weakenUnder2]
-  have he' : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P.weakenUnder2) , # 0 ]) ⊢ (e k).weakenUnder2 ∶ Δ[c].methodTy k P.weakenUnder2 := by
+  have he' : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P.weakenUnder2) , # 0 ]) ⊢ (e₁ k).weakenUnder2 ≡ (e₂ k).weakenUnder2 ∶ Δ[c].methodTy k P.weakenUnder2 := by
     intro k
     simpa [Tm.weakenUnder2, Tm.rename_eq_subst, Subst.ren_lift] using
       (he k).rename (Ren.WellTyped.lift_eq hr₁ (hA k))
   simpa [Tm.weakenUnder2_vars] using
     DefEq.elim hP' he' (by simpa using DefEq.var (.there (.here (τ := Δ[c].indexTy)))) (.var .here)
 
-public theorem DefEq.recursor_typed {Γ : Ctx s n}
-    (hI : Δ ∣ Γ ⊢ Δ[c].indexTy ∶ 𝓤 ℓI)
+public theorem DefEq.recursor_typed (hI : Δ ∣ Γ ⊢ Δ[c].indexTy ∶ 𝓤 ℓI)
     (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
-    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P) :
-    Δ ∣ Γ ⊢ Δ[c].recursor e ∶ Π̶ Δ[c].indexTy (Π̶ (μ c # 0) P) := by
+    (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e₁ k ≡ e₂ k ∶ Δ[c].methodTy k P) :
+    Δ ∣ Γ ⊢ Δ[c].recursor e₁ ≡ Δ[c].recursor e₂ ∶ Π̶ Δ[c].indexTy (Π̶ (μ c # 0) P) := by
   have hμ := DefEq.family_typed (Δ := Δ) Γ c
   exact DefEq.lam (.pi hμ hP) hI (DefEq.lam hP hμ (DefEq.recursor_body_typed hP he))
 
-public theorem DefEq.recursor_app {Γ : Ctx s n} {e : Fin Δ[c].arity → Tm s (n + 2)}
-    (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
+public theorem DefEq.recursor_app (hP : Δ ∣ Γ ∷ Δ[c].indexTy ∷ μ c # 0 ⊢ P ∶ 𝓤 ℓ)
     (he : ∀ k, Δ ∣ Γ ∷ Δ[c].indexTy ∷ (Δ[c].body k [/ ⇡ (Δ[c].total P) , # 0 ]) ⊢ e k ∶ Δ[c].methodTy k P)
     (hi : Δ ∣ Γ ⊢ i ∶ Δ[c].indexTy) (ht : Δ ∣ Γ ⊢ t ∶ μ c i) :
     Δ ∣ Γ ⊢ Δ[c].recursor e i t ≡ Tm.elim c Δ[c].arity e i t ∶ P [/ i , t ] := by

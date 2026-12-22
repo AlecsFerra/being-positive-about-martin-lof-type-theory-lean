@@ -8,7 +8,7 @@ cumulative hierarchy of universes, large elimination, and inductive families
 that need only be positive, not strictly positive. This repository defines the
 syntax, the typing rules and the reduction relation. It builds a realizability
 model of partial equivalence relations over a reflexive domain D∞, and proves
-consistency and strong normalization.
+consistency, strong normalization and canonicity.
 
 ## Main Results
 
@@ -17,6 +17,8 @@ The headline theorems are stated in [`PositiveTT.lean`](PositiveTT.lean):
 - `consistency_empty`: an inductive type with no constructors has no closed
   inhabitant.
 - `strong_normalization`: every well-typed term is strongly normalizing.
+- `canonicity`: every closed term of an inductive type reduces to a constructor.
+- `canonicity_judgmental`: the constructor is also judgmentally equal to the term.
 
 A non-strictly positive type refutes several classical principles:
 - `weakLem_refutable`: weak excluded middle, `Π A. ¬A + ¬¬A`, is refutable.
@@ -44,12 +46,13 @@ lake build
 |---|---|
 | `PositiveTT/Syntax` | Terms, signatures of inductive types, polarity (positivity) |
 | `PositiveTT/Typing` | Typing rules, substitution, typing properties |
-| `PositiveTT/OperationalSemantics` | The reduction relation and strong normalization (`SN`) |
+| `PositiveTT/OperationalSemantics` | The reduction relation, head reduction and strong normalization (`SN`) |
 | `PositiveTT/Domains` | The domain D∞ as an inverse limit, Scott continuity, approximations |
 | `PositiveTT/Structure` | Partial equivalence relations (PERs) |
-| `PositiveTT/Model` | Environments, worlds and PER type formers shared by both models |
+| `PositiveTT/Model` | Environments, worlds and PER type formers shared by the models |
 | `PositiveTT/Model/Realizability` | The realizability PER model and consistency |
 | `PositiveTT/Model/Normalization` | The strict model with neutral elements, and strong normalization |
+| `PositiveTT/Model/Canonicity` | The PER model on closed terms, and judgmental canonicity |
 | `PositiveTT/Examples` | Examples from the paper, see below |
 | `PositiveTT/Tactic` | The `tc` tactic that discharges typing derivations |
 

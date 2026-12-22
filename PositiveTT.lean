@@ -25,6 +25,7 @@ public import PositiveTT.Related.Fu
 public import PositiveTT.Model.Realizability.Consistency
 public import PositiveTT.Model.Normalization.Normalization
 public import PositiveTT.Model.Normalization.Canonicity
+public import PositiveTT.Model.Canonicity.Canonicity
 
 
 -- # Headline theorems
@@ -114,6 +115,13 @@ public theorem canonicity (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
     ∃ k u, Δ ⊢ t ⟶* Tm.ctor c k u :=
   Normalization.DefEq.canonicity hΔ h
 #print axioms canonicity
+
+-- The constructor is also judgmentally equal to the term. The proof uses
+-- a model of partial equivalence relations on closed terms.
+public theorem canonicity_judgmental (hΔ : ⊢ Δ) (h : Δ ∣ ∅ ⊢ t ∶ μ c j) :
+    ∃ k u, (Δ ⊢ t ⟶ₕ* Tm.ctor c k u) ∧ Δ ∣ ∅ ⊢ t ≡ Tm.ctor c k u ∶ μ c j :=
+  DefEq.canonicity_judgmental hΔ h
+#print axioms canonicity_judgmental
 
 -- ## Refutability of weak excluded middle, global choice and excluded middle
 -- [Coquand and Paulin-Mohring, 1990] show that non-strictly positive
