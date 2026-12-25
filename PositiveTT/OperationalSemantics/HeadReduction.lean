@@ -8,6 +8,7 @@ public inductive Tm.Neutral : Tm s n → Prop where
   | fst : Tm.Neutral p → Tm.Neutral (pr₁ p)
   | snd : Tm.Neutral p → Tm.Neutral (pr₂ p)
   | j : Tm.Neutral p → Tm.Neutral (J d p)
+  | topElim : Tm.Neutral t → Tm.Neutral (Tm.topElim d t)
   | elim : Tm.Neutral t → Tm.Neutral (Tm.elim c a e i t)
 
 public theorem Tm.Neutral.not_intro (h : Tm.Neutral t) : ¬ t.IsIntro := by
@@ -29,7 +30,6 @@ public inductive HeadStep (Δ : Sig s) : Tm s n → Tm s n → Prop where
   | sndPair (a b : Tm s n) : Δ ⊢ pr₂ ⸨ a , b ⸩ ⟶ₕ b
   | jRefl (d : Tm s n) : Δ ⊢ J d refl ⟶ₕ d
   | topElimStar (d : Tm s n) : Δ ⊢ Tm.topElim d ⋆ ⟶ₕ d
-  | topElimNe : t.Neutral → Δ ⊢ Tm.topElim d t ⟶ₕ d
   | elimCtor (k : Fin a) (e : Fin a → Tm s (n + 2)) (j u : Tm s n) :
       Δ ⊢ Tm.elim c a e j (Tm.ctor c₂ k u) ⟶ₕ e k [/ j , Δ.elimArg c a k e j u ]
   | appFun : Δ ⊢ f ⟶ₕ f' → Δ ⊢ Tm.app f a ⟶ₕ Tm.app f' a
@@ -49,9 +49,8 @@ notation:40 Δ:41 "⊢" t:41 "⟶ₕ*" u:41 => HeadSteps Δ t u
 public theorem Tm.Neutral.stuck (h : Tm.Neutral t) : ¬ Δ ⊢ t ⟶ₕ v := by
   intro hs
   induction hs with
-  | appFun _ ih | fst _ ih | snd _ ih | jPath _ ih | elimTarget _ ih =>
+  | appFun _ ih | fst _ ih | snd _ ih | jPath _ ih | topElimTarget _ ih | elimTarget _ ih =>
     cases h with | _ h => exact ih h
-  | topElimStar | topElimNe | topElimTarget => cases h
   | _ => cases h with | _ h => cases h
 
 public theorem Tm.Neutral.not_closed {t : Tm s 0} (h : Tm.Neutral t) : False := by
@@ -61,16 +60,13 @@ public theorem Tm.Neutral.not_closed {t : Tm s 0} (h : Tm.Neutral t) : False := 
   | var x => exact Nat.ne_zero_of_lt x.isLt
   | _ _ ih => exact ih
 
-public theorem HeadStep.step {t u : Tm s 0} (h : Δ ⊢ t ⟶ₕ u) : Δ ⊢ t ⟶ u := by
-  suffices ∀ {n} {t u : Tm s n}, (Δ ⊢ t ⟶ₕ u) → n = 0 → Δ ⊢ t ⟶ u from this h rfl
-  intro n t u h hn
+public theorem HeadStep.step (h : Δ ⊢ t ⟶ₕ u) : Δ ⊢ t ⟶ u := by
   induction h with
-  | topElimNe h => subst hn; exact h.not_closed.elim
   | appFun _ ih | fst _ ih | snd _ ih | jPath _ ih | topElimTarget _ ih | elimTarget _ ih =>
-    constructor; exact ih hn
+    constructor; exact ih
   | _ => constructor
 
-public theorem HeadSteps.steps {t u : Tm s 0} (h : Δ ⊢ t ⟶ₕ* u) : Δ ⊢ t ⟶* u :=
+public theorem HeadSteps.steps (h : Δ ⊢ t ⟶ₕ* u) : Δ ⊢ t ⟶* u :=
   h.lift id fun _ _ => HeadStep.step
 
 public theorem HeadStep.det (h₁ : Δ ⊢ t ⟶ₕ u₁) (h₂ : Δ ⊢ t ⟶ₕ u₂) : u₁ = u₂ := by
@@ -90,11 +86,6 @@ public theorem HeadStep.det (h₁ : Δ ⊢ t ⟶ₕ u₁) (h₂ : Δ ⊢ t ⟶�
   | topElimTarget h ih => cases h₂ with
     | topElimTarget h' => rw [ih h']
     | topElimStar => cases h
-    | topElimNe h' => exact absurd h h'.stuck
-  | topElimNe h => cases h₂ with
-    | topElimStar => cases h
-    | topElimNe => rfl
-    | topElimTarget h' => exact absurd h' h.stuck
   | elimTarget h ih => cases h₂ with
     | elimTarget h' => rw [ih h']
     | elimCtor => cases h

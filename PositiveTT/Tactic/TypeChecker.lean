@@ -617,8 +617,6 @@ meta def reductionStep (cfg : Config) (Γ : Expr) (same : Bool) (t₁ t₂ T : E
   if same then
     if ← headComputes cfg Γ t₁ then return ← rule `(tactic| apply TC.contract)
     return .next
-  if let .top := expected T then
-    unless t₁.hasExprMVar || t₂.hasExprMVar do return ← rule `(tactic| apply TC.top_eta)
   if let some _ ← redex? t₂ then return ← rule `(tactic| apply DefEq.symm)
   match headOf t₁, headOf t₂ with
   | ``Tm.lam, ``Tm.lam => return .next

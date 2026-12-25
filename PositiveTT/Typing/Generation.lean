@@ -232,7 +232,6 @@ public theorem DefEq.generated (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ �
         (hC.subst1_congr hΓ .top ht).symm.cumulative⟩
   | topβ hC hd _ ih =>
     exact ⟨(Tm.Rule.topElim hC hd .star).generated, (ih hΔ hΓ).1⟩
-  | topη _ ih => exact ⟨(ih hΔ hΓ).1, Tm.Rule.star.generated⟩
   | pi hτ hυ =>
     exact ⟨(Tm.Rule.pi hτ.wf_left hυ.wf_left).generated,
       (Tm.Rule.pi hτ.wf_right (hυ.wf_right.conv_ctx hτ)).generated⟩

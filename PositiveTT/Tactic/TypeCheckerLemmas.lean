@@ -100,9 +100,6 @@ public theorem lamβ_check (hm : Δ ∣ Γ ⊢ m ∶ τ) (hb : Δ ∣ Γ ∷ τ 
   refine DefEq.trans ?_ h
   simpa [Tm.subst1] using DefEq.lamβ hb hm
 
-public theorem top_eta (h₁ : Δ ∣ Γ ⊢ t₁ ∶ ⊤̶) (h₂ : Δ ∣ Γ ⊢ t₂ ∶ ⊤̶) : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ ⊤̶ :=
-  (DefEq.topη h₁).trans (DefEq.topη h₂).symm
-
 public theorem refl_conv (hτ : Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) (ha : Δ ∣ Γ ⊢ a ∶ τ) (e : Δ ∣ Γ ⊢ a ≡ b ∶ τ) :
     Δ ∣ Γ ⊢ refl ≡ refl ∶ Id τ a b :=
   DefEq.conv (DefEq.refl hτ ha) (DefEq.id hτ ha e)

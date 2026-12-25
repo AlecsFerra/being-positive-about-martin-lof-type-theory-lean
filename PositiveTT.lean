@@ -111,8 +111,7 @@ public theorem strong_normalization (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ)
 
 -- ## Weak head normalization and injectivity
 -- A typed term in any context head-reduces to an introduction form or a neutral
--- term, and is judgmentally equal to it. Head reduction also has the step
--- `topElim d t ⟶ₕ d` for neutral `t`, which holds by the η rule of the unit type.
+-- term, and is judgmentally equal to it.
 public theorem weak_head_normalization (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢ t ∶ τ) :
     ∃ v, (Δ ⊢ t ⟶ₕ* v) ∧ v.IsWhnf ∧ Δ ∣ Γ ⊢ t ≡ v ∶ τ :=
   h.whnf hΔ hΓ

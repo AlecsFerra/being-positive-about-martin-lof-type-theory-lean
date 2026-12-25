@@ -114,7 +114,6 @@ theorem DefEq.embed_of (h : k ≤ s) (e : Δ₀ = Δ.prefix h) (hd : Δ₀ ∣ �
   | topElim _ _ _ ihC ihd iht =>
     simpa using DefEq.topElim (by simpa using ihC e) (by simpa using ihd e) (iht e)
   | topβ _ _ ihC ihd => simpa using DefEq.topβ (by simpa using ihC e) (by simpa using ihd e)
-  | topη _ ih => exact DefEq.topη (ih e)
   | pi _ _ ih₁ ih₂ => exact DefEq.pi (ih₁ e) (by simpa using ih₂ e)
   | lam _ _ _ ih₁ ih₂ ih₃ => exact DefEq.lam (by simpa using ih₁ e) (ih₂ e) (by simpa using ih₃ e)
   | app _ _ ih₁ ih₂ => simpa using DefEq.app (ih₁ e) (ih₂ e)

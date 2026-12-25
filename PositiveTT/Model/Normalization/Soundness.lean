@@ -64,10 +64,6 @@ private theorem DefEq.valid {Δ : Sig s} (hΔ : ⊢ Δ)
     obtain ⟨_, S, hS, x⟩ := hd.valid hΔ hlow hk hpre W hW ρ₁ ρ₂ hρ
     refine ⟨_, S, hS, ?_⟩
     simpa [Dinf.seq_of_ne_bot] using x
-  | .topη ht => fun W hW ρ₁ ρ₂ hρ => by
-    obtain ⟨_, R, hR, -, r, -⟩ := (ht.valid hΔ hlow hk hpre W hW).diag hρ
-    obtain ⟨-, rfl⟩ := DecodeAt.top_left (by simpa using hR : ⊨[W] Dinf.top ∼ Dinf.top ∈[_] R)
-    exact ⟨_, _, hR, r.1, .inl ⟨rfl, rfl⟩⟩
   | .pi (ℓ₁ := ℓ₁) (ℓ₂ := ℓ₂) hτ hυ => fun W hW ρ₁ ρ₂ hρ => by
     obtain ⟨⟨A, dA⟩, ⟨_, dA₁⟩, ⟨_, dA₂⟩⟩ := (hτ.valid hΔ hlow hk hpre W hW).types hρ
     obtain rfl := Decode.left_eq dA dA₁

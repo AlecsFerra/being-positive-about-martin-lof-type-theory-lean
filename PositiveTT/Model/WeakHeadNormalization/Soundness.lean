@@ -144,8 +144,12 @@ public theorem ValidIn.pairη (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ �
     dom.expand_right (.step (.fstβ (.fst ty) (.snd ty)) (.fstPair _ _)) x.2.1,
     (cod _ _ x.2.1).expand_right (.step (.sndβ (.fst ty) (.snd ty)) (.sndPair _ _)) x.2.2⟩
 
-public theorem ValidIn.topElim {Ψ : Ctx s m} {W : World Ψ} (hC : Δ ∣ Γ ∷ ⊤̶ ⊢ C ∶ 𝓤 ℓ)
-    (hd : Δ ∣ Γ ⊢ d₁ ≡ d₂ ∶ C [/ ⋆ ])
+theorem TopRel.star_rel (hx : Δ ∣ Ψ ⊢ x ⇘ ⋆ ∶ ⊤̶) (hy : Δ ∣ Ψ ⊢ y ⇘ ⋆ ∶ ⊤̶) :
+    x ~ y ∈ₚ TopRel Δ Ψ :=
+  ⟨_, _, hx, hy, .star, .inl ⟨.star, .star, rfl, rfl, trivial⟩⟩
+
+public theorem ValidIn.topElim {W : World Ψ} (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (hC : Δ ∣ Γ ∷ ⊤̶ ⊢ C ∶ 𝓤 ℓ)
+    (hd : Δ ∣ Γ ⊢ d₁ ≡ d₂ ∶ C [/ ⋆ ]) (ht : Δ ∣ Γ ⊢ t₁ ≡ t₂ ∶ ⊤̶)
     (vC : Δ ∣ Γ ∷ ⊤̶ ⊨[W] C ≡ C ∶ 𝓤 ℓ) (vd : Δ ∣ Γ ⊨[W] d₁ ≡ d₂ ∶ C [/ ⋆ ])
     (vt : Δ ∣ Γ ⊨[W] t₁ ≡ t₂ ∶ ⊤̶) : Δ ∣ Γ ⊨[W] Tm.topElim d₁ t₁ ≡ Tm.topElim d₂ t₂ ∶ C [/ t₁ ] :=
   fun σ₁ σ₂ hσ => by
@@ -154,32 +158,30 @@ public theorem ValidIn.topElim {Ψ : Ctx s m} {W : World Ψ} (hC : Δ ∣ Γ ∷
     obtain ⟨_, _, e', r'⟩ := vt.refl_left _ _ hσ
     obtain rfl := e.left_eq dT
     obtain rfl := e'.left_eq dT
-    have m : (⋆ : Tm _ m) ~ ⋆ ∈ₚ TopRel Δ Ψ :=
-      ⟨⟨_, .rfl .star, .inl rfl⟩, _, .rfl .star, .inl rfl⟩
-    obtain ⟨_, D₀⟩ := vC.types (hσ.cons e' r')
+    obtain ⟨_, D₀⟩ := vC.types (hσ.cons dT r')
     obtain ⟨_, D⟩ := vC.types (hσ.cons dT r)
-    obtain ⟨_, D₁⟩ := vC.types (hσ.cons dT ⟨r.1, m.2⟩)
-    obtain ⟨_, D₂⟩ := vC.types (hσ.cons dT m)
     obtain rfl := D₀.left_eq D
-    obtain rfl := D₀.left_eq D₁
-    obtain rfl := D₁.right_eq D₂
-    obtain ⟨_, _, e, z⟩ := vd _ _ hσ
-    obtain rfl := D₂.left_eq (by simpa using e)
-    obtain ⟨_, E₁⟩ := vC.types (hσ.refl_left.cons (R := TopRel Δ Ψ) (by simpa using dT) ⟨m.1, r.1⟩)
-    obtain ⟨_, E₂⟩ := vC.types (hσ.refl_right.cons (R := TopRel Δ Ψ) (by simpa using dT) ⟨m.1, r.2⟩)
-    obtain ⟨⟨_, hx, nx⟩, _, hy, ny⟩ := r
-    have b₁ := Reduces.topElim (hC.subst hσ.left.lift)
-      (by simpa using (hd.subst hσ.left).wf_left) (by simpa using E₁.escape) hx nx
-    have b₂ := Reduces.topElim (hC.subst hσ.right.lift)
-      (by simpa using (hd.subst hσ.right).wf_right) (by simpa using E₂.escape) hy ny
-    exact ⟨_, _, by simpa using D₀, D.elim_expand (by simpa using b₁) (by simpa using b₂) z⟩
-
-public theorem ValidIn.topη (v : Δ ∣ Γ ⊨[W] t ≡ t ∶ ⊤̶) :
-    Δ ∣ Γ ⊨[W] t ≡ ⋆ ∶ ⊤̶ := fun σ₁ σ₂ hσ => by
-  have dT := Decode.top Δ W
-  obtain ⟨_, _, e, r⟩ := v _ _ hσ
-  obtain rfl := e.left_eq dT
-  exact ⟨_, _, dT, r.1, _, .rfl .star, .inl rfl⟩
+    refine ⟨_, _, by simpa using D₀, ?_⟩
+    have c₁ := hC.subst hσ.left.lift
+    have c₂ := hC.subst hσ.right.lift
+    have t₁ := (hd.subst hσ.left).wf_left
+    have t₂ := (hd.subst hσ.right).wf_right
+    obtain ⟨_, _, hx, hy, -, n⟩ := r
+    have b₁ := Reduces.topElim (by simpa using c₁) (by simpa using t₁) hx
+    have b₂ := Reduces.topElim (by simpa using c₂) (by simpa using t₂) hy
+    simp at b₁ b₂
+    rcases n with ⟨-, -, rfl, rfl, -⟩ | ⟨nx, ny⟩
+    · obtain ⟨_, D₁⟩ := vC.types (hσ.cons dT (TopRel.star_rel hx (.rfl .star)))
+      obtain ⟨_, D₂⟩ := vC.types (hσ.cons dT (TopRel.star_rel (.rfl .star) (.rfl .star)))
+      obtain rfl := D₀.left_eq D₁
+      obtain rfl := D₁.right_eq D₂
+      obtain ⟨_, _, e, z⟩ := vd _ _ hσ
+      obtain rfl := D₂.left_eq (by simpa using e)
+      have g₁ := DefEq.topβ (by simpa using c₁) (by simpa using t₁)
+      have g₂ := DefEq.topβ (by simpa using c₂) (by simpa using t₂)
+      simp at g₁ g₂
+      exact D.elim_expand b₁ b₂ (D₂.elim_expand (.step g₁ (.topElimStar _)) (.step g₂ (.topElimStar _)) z)
+    · exact D.neutral_expand b₁ b₂ (by simpa using hσ.congr hΔ hΓ (.topElim hC hd ht)) nx.topElim ny.topElim
 
 public theorem ValidIn.id (vτ : Δ ∣ Γ ⊨[W] τ₁ ≡ τ₂ ∶ 𝓤 ℓ) (va : Δ ∣ Γ ⊨[W] a₁ ≡ a₂ ∶ τ₁)
     (vb : Δ ∣ Γ ⊨[W] b₁ ≡ b₂ ∶ τ₁) : Δ ∣ Γ ⊨[W] Id τ₁ a₁ b₁ ≡ Id τ₂ a₂ b₂ ∶ 𝓤 ℓ :=
@@ -384,7 +386,7 @@ theorem ValidIn.cumul (v : Δ ∣ Γ ⊨[W] τ₁ ≡ τ₂ ∶ 𝓤 ℓ) (hl : 
   .of_type fun _ _ hσ => (v.types hσ).imp fun _ d => d.cumul hl
 
 theorem ValidIn.star : Δ ∣ Γ ⊨[W] ⋆ ≡ ⋆ ∶ ⊤̶ := fun _ _ _ =>
-  ⟨_, _, Decode.top Δ W, ⟨_, .rfl .star, .inl rfl⟩, _, .rfl .star, .inl rfl⟩
+  ⟨_, _, Decode.top Δ W, TopRel.star_rel (.rfl .star) (.rfl .star)⟩
 
 theorem DefEq.subst1_type (hΓ : Δ ⊢ Γ) (hτ : Δ ∣ Γ ⊢ τ ∶ 𝓤 ℓ) (hυ : Δ ∣ Γ ∷ τ ⊢ υ ∶ 𝓤 ℓ')
     (ha : Δ ∣ Γ ⊢ a₁ ≡ a₂ ∶ τ) : Δ ∣ Γ ⊢ υ [/ a₁ ] ≡ υ [/ a₂ ] ∶ 𝓤 ℓ' :=
@@ -406,18 +408,18 @@ theorem DefEq.valid_prefix {Δ : Sig s} (hΔ : ⊢ Δ) (hk : k ≤ s)
   | u => exact .of_type fun _ _ _ => ⟨_, Decode.univ Δ _ _⟩
   | top => exact .of_type fun _ _ _ => ⟨_, Decode.top Δ _⟩
   | star => exact .star
-  | topElim hC hd _ ihC ihd iht =>
+  | topElim hC hd ht ihC ihd iht =>
     subst e
     have hC := hC.embed hk
     have hd := hd.embed hk
+    have ht := ht.embed hk
     have vC := ihC rfl (by simpa using hΓ.cons .top)
     have vd := ihd rfl hΓ
     simp [-Sig.prefix] at hC hd vC vd ⊢
-    exact .topElim hC hd vC vd (iht rfl hΓ)
+    exact .topElim hΔ hΓ hC hd ht vC vd (iht rfl hΓ)
   | topβ hC hd _ ihd =>
     subst e
     exact .step ((DefEq.topβ hC hd).embed hk) (fun _ => .topElimStar _) (ihd rfl hΓ)
-  | topη _ ih => exact .topη (ih e hΓ)
   | pi hτ hυ ihτ ihυ =>
     subst e
     exact .pi hΔ hΓ ((DefEq.pi hτ hυ).embed hk) (ihτ rfl hΓ)

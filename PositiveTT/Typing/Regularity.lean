@@ -48,7 +48,7 @@ public theorem DefEq.inversion (hΔ : ⊢ Δ) (h : Δ ∣ Γ ⊢ t₁ ≡ t₂ �
   | lamβ ht hm iht ihm =>
     exact ⟨trivial, (iht hΔ).1.subst (.single hm) fun x => by
       induction x using Fin.cases <;> first | exact (ihm hΔ).1 | trivial⟩
-  | topη _ ih | lamη _ ih | pairη _ ih => exact ⟨(ih hΔ).1, trivial⟩
+  | lamη _ ih | pairη _ ih => exact ⟨(ih hΔ).1, trivial⟩
   | topβ _ _ _ ih | fstβ _ _ ih | sndβ _ _ _ ih | jβ _ _ _ _ _ _ _ ih | elimη _ ih =>
     exact ⟨trivial, (ih hΔ).1⟩
   | @ctorβ _ _ _ _ _ _ _ c k e hP he hj hu _ ihe ihj ihu =>
@@ -73,7 +73,7 @@ public theorem DefEq.type_wf (hΔ : ⊢ Δ) (hΓ : Δ ⊢ Γ) (h : Δ ∣ Γ ⊢
   | symm _ ih | trans _ _ ih => exact ih hΔ hΓ
   | conv _ hτ => exact ⟨_, hτ.wf_right⟩
   | var hx => exact hx.wf hΓ
-  | star | topη => exact ⟨_, .top⟩
+  | star => exact ⟨_, .top⟩
   | topElim hC _ ht => exact ⟨_, hC.subst1 ht.wf_left⟩
   | topβ _ _ _ ih | lamη _ ih | fstβ _ _ ih | sndβ _ _ _ ih | pairη _ ih | elimη _ ih =>
     exact ih hΔ hΓ

@@ -52,7 +52,6 @@ theorem DefEq.subst_of_lift {P : ∀ {n m : Nat}, Subst n m s → Ctx s n → Ct
       have hd' := DefEq.subst_of_lift hvar hlift hd hσ
       simp at hd' ⊢
       exact DefEq.topβ hC' hd'
-  | .topη ht => .topη (DefEq.subst_of_lift hvar hlift ht hσ)
   | .symm h => .symm (DefEq.subst_of_lift hvar hlift h hσ)
   | .trans h₁ h₂ =>
       .trans (DefEq.subst_of_lift hvar hlift h₁ hσ) (DefEq.subst_of_lift hvar hlift h₂ hσ)

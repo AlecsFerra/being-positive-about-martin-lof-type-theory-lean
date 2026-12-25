@@ -44,13 +44,8 @@ public theorem Reduces.snd (h : Δ ∣ Ψ ⊢ p ⇘ p' ∶ Σ̶ τ υ) : Δ ∣ 
   ⟨h.1.lift pr₂ fun _ _ => .snd, .snd h.2⟩
 
 public theorem Reduces.topElim (hC : Δ ∣ Ψ ∷ ⊤̶ ⊢ C ∶ 𝓤 ℓ) (hd : Δ ∣ Ψ ⊢ d ∶ C [/ ⋆ ])
-    (e : Δ ∣ Ψ ⊢ C [/ ⋆ ] ≡ C [/ t ] ∶ 𝓤 ℓ) (h : Δ ∣ Ψ ⊢ t ⇘ v ∶ ⊤̶) (hv : v = ⋆ ∨ v.Neutral) :
-    Δ ∣ Ψ ⊢ Tm.topElim d t ⇘ d ∶ C [/ t ] := by
-  refine ⟨.tail (h.1.lift (Tm.topElim d) fun _ _ => .topElimTarget) ?_,
-    (DefEq.topElim hC hd (.topη h.2.wf_left)).trans ((DefEq.topβ hC hd).conv e)⟩
-  rcases hv with rfl | hv
-  · exact .topElimStar d
-  · exact .topElimNe hv
+    (h : Δ ∣ Ψ ⊢ t ⇘ t' ∶ ⊤̶) : Δ ∣ Ψ ⊢ Tm.topElim d t ⇘ Tm.topElim d t' ∶ C [/ t ] :=
+  ⟨h.1.lift (Tm.topElim d) fun _ _ => .topElimTarget, .topElim hC hd h.2⟩
 
 public theorem Reduces.j (hC : Δ ∣ Ψ ∷ τ ∷ Id ⇡ τ ⇡ a # 0 ⊢ C ∶ 𝓤 ℓ)
     (hd : Δ ∣ Ψ ⊢ d ∶ C [/ a , refl ]) (h : Δ ∣ Ψ ⊢ p ⇘ p' ∶ Id τ a b) :
@@ -154,13 +149,6 @@ public def ValRel (Δ : Sig s) (Ψ : Ctx s m) (H : Tm s m) (V : PER (Tm s m)) : 
     · exact .inr ⟨nv, nz⟩⟩
 
 @[expose]
-public def TopRel (Δ : Sig s) (Ψ : Ctx s m) : PER (Tm s m) where
-  rel x y := (∃ v, (Δ ∣ Ψ ⊢ x ⇘ v ∶ ⊤̶) ∧ (v = ⋆ ∨ v.Neutral)) ∧
-    ∃ w, (Δ ∣ Ψ ⊢ y ⇘ w ∶ ⊤̶) ∧ (w = ⋆ ∨ w.Neutral)
-  sym := ⟨fun _ _ => And.symm⟩
-  tra := ⟨fun _ _ _ h h' => ⟨h.1, h'.2⟩⟩
-
-@[expose]
 public def PiRel (Δ : Sig s) (Ψ : Ctx s m) (H : Tm s m) (A : PER (Tm s m)) (F : A →ₚ PER (Tm s m)) :
     PER (Tm s m) where
   rel f g := (Δ ∣ Ψ ⊢ f ≡ₕ g ∶ H) ∧ ∀ a b, a ~ b ∈ₚ A → f a ~ g b ∈ₚ F a
@@ -183,6 +171,9 @@ public def Single (v : Tm s m) (p : Prop) : PER (Tm s m) where
   rel x y := x = v ∧ y = v ∧ p
   sym := ⟨fun _ _ ⟨hx, hy, h⟩ => ⟨hy, hx, h⟩⟩
   tra := ⟨fun _ _ _ ⟨hx, _, h⟩ ⟨_, hy, _⟩ => ⟨hx, hy, h⟩⟩
+
+public abbrev TopRel (Δ : Sig s) (Ψ : Ctx s m) : PER (Tm s m) :=
+  ValRel Δ Ψ ⊤̶ (Single ⋆ True)
 
 public theorem ValRel.congr (h : Δ ∣ Ψ ⊢ H ≡ H' ∶ 𝓤 ℓ) : ValRel Δ Ψ H V = ValRel Δ Ψ H' V := by
   ext x y
@@ -213,15 +204,6 @@ public theorem ValRel.saturated : Saturated Δ Ψ H (ValRel Δ Ψ H V) where
     ⟨v, w, hv.confluent hx (r.imp And.left And.left), hw, h, r⟩
   whnf := fun ⟨v, _, hv, _, _, r⟩ => ⟨v, hv, r.imp And.left And.left⟩
   neutral h nx ny := ⟨_, _, .rfl h.wf_left, .rfl h.wf_right, h, .inr ⟨nx, ny⟩⟩
-
-public theorem TopRel.saturated : Saturated Δ Ψ ⊤̶ (TopRel Δ Ψ) where
-  escape := fun ⟨⟨_, hx, _⟩, _, hy, _⟩ =>
-    (DefEq.topη hx.2.wf_left).trans (.symm (.topη hy.2.wf_left))
-  expand := fun hx ⟨⟨v, hv, i⟩, hy⟩ => ⟨⟨v, hx.trans hv, i⟩, hy⟩
-  reduce := fun hx ⟨⟨v, hv, i⟩, hy⟩ =>
-    ⟨⟨v, hv.confluent hx (i.imp_left (by rintro rfl; exact .star)), i⟩, hy⟩
-  whnf := fun ⟨⟨v, hv, i⟩, _⟩ => ⟨v, hv, i.imp_left (by rintro rfl; exact .star)⟩
-  neutral h nx ny := ⟨⟨_, .rfl h.wf_left, .inr nx⟩, _, .rfl h.wf_right, .inr ny⟩
 
 public theorem PiRel.saturated {A : PER (Tm s m)} {F : A →ₚ PER (Tm s m)} (hA : Saturated Δ Ψ τ A)
     (hF : ∀ a b, a ~ b ∈ₚ A → Saturated Δ Ψ (υ [/ a ]) (F a)) :

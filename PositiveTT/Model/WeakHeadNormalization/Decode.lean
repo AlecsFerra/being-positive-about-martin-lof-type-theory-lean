@@ -256,7 +256,7 @@ theorem DecodeAt.saturated {W : World Ψ} (h : DecodeAt Δ ℓ U W T₁ T₂ R)
     (hU : ∀ ℓ' lt, Saturated Δ Ψ (𝓤 ℓ') (U ℓ' lt)) : Saturated Δ Ψ T₁ R := by
   induction h with
   | univ h lt => exact (hU _ lt).conv h.left.2.symm
-  | top h => exact TopRel.saturated.conv h.left.2.symm
+  | top h => exact ValRel.saturated.conv h.left.2.symm
   | pi h _ _ ihdom ihcod => exact (PiRel.saturated ihdom ihcod).conv h.left.2.symm
   | sigma h _ _ ihdom ihcod => exact (SigmaRel.saturated ihdom ihcod).conv h.left.2.symm
   | id h => exact ValRel.saturated.conv h.left.2.symm
