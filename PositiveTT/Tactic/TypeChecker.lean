@@ -94,8 +94,17 @@ meta def rootRewrite? (e : Expr) (thms : Option SimpTheorems := none) : MetaM (O
     if let some r ← instance? e thm then return some r
   return none
 
-meta def renamings : MetaM SimpTheorems := do
-  (← ({} : SimpTheorems).addConst ``TC.rename_succ).addConst ``TC.rename_comp_succ
+meta initialize simpSets : IO.Ref (Std.HashMap Name SimpTheorems) ← IO.mkRef {}
+
+meta def simpSet (n : Name) (build : MetaM SimpTheorems) : MetaM SimpTheorems := do
+  if let some thms := (← simpSets.get)[n]? then return thms
+  let thms ← build
+  simpSets.modify (·.insert n thms)
+  return thms
+
+meta def renamings : MetaM SimpTheorems :=
+  simpSet `renamings do
+    (← ({} : SimpTheorems).addConst ``TC.rename_succ).addConst ``TC.rename_comp_succ
 
 meta def simpRewrite? (e : Expr) : MetaM (Option Simp.Result) := do
   if let some r ← rootRewrite? e (← renamings) then return some r
@@ -104,8 +113,8 @@ meta def simpRewrite? (e : Expr) : MetaM (Option Simp.Result) := do
   simpWith #[← getSimpTheorems] e
 
 meta def substEquations? (e : Expr) : MetaM (Option Simp.Result) := do
-  let mut thms : SimpTheorems := {}
-  for n in [``Tm.rename, ``Tm.subst, ``Tm.weaken] do thms ← thms.addDeclToUnfold n
+  let thms ← simpSet `substitutions do
+    [``Tm.rename, ``Tm.subst, ``Tm.weaken].foldlM (·.addDeclToUnfold ·) {}
   simpWith #[thms] e
 
 end Rewriting
@@ -185,6 +194,7 @@ meta partial def push (r : Simp.Result) : MetaM Simp.Result := do
 
 meta partial def unfoldUnder? (op t : Expr) : MetaM (Option Expr) := do
   unless t.getAppFn.isConst do return none
+  if [``Tm.rename, ``Tm.subst].contains (headOf t) then return none
   let some t' ← unfoldDefinition? t | do
     let t' ← whnf t
     return if isConstructor t' then some t' else none
@@ -198,7 +208,21 @@ end
 meta def folded : MetaM (List String) := do
   return (Options.get (← getOptions) `tc.folded "").splitOn ","
 
+meta initialize nfHeadCache : IO.Ref (Std.HashMap (Expr × String) Simp.Result) ← IO.mkRef {}
+
+mutual
+
 meta partial def nfHead (e : Expr) (keep : Bool := true) : MetaM Simp.Result := do
+  let e ← instantiateMVars e
+  if e.hasMVar then return ← nfHeadStep e keep
+  let names := Options.get (← getOptions) `tc.folded ""
+  let key := (e, if keep then names else "*")
+  if let some r := (← nfHeadCache.get)[key]? then return r
+  let r ← nfHeadStep e keep
+  nfHeadCache.modify (·.insert key r)
+  return r
+
+meta partial def nfHeadStep (e : Expr) (keep : Bool) : MetaM Simp.Result := do
   let r ← nf e
   let n := headOf r.expr
   if n.isAnonymous || constructors.contains n || opaqueOps.contains n then return r
@@ -208,6 +232,8 @@ meta partial def nfHead (e : Expr) (keep : Bool := true) : MetaM Simp.Result := 
   if let some m := e'.getAppFn.constName? then
     if ← isMatcher m then return r
   chain [r, same e', ← nfHead e' keep]
+
+end
 
 meta partial def nfCtx (Γ : Expr) : MetaM Simp.Result := do
   let Γ ← instantiateMVars Γ
@@ -277,7 +303,7 @@ meta structure Lemma where
 
 meta structure Config where
   lemmas : Array Lemma
-  memo : IO.Ref (Std.HashMap Expr Expr)
+  memo : IO.Ref (Std.HashMap Expr (Expr × Array FVarId))
   rewrites : Option SimpTheorems
 
 meta inductive Fit where
@@ -750,9 +776,9 @@ meta def memoKey (ty : Expr) : Expr :=
   else ty
 
 meta def recall? (cfg : Config) (ty : Expr) : MetaM (Option Expr) := do
-  let some p := (← cfg.memo.get)[memoKey ty]? | return none
+  let some (p, fvs) := (← cfg.memo.get)[memoKey ty]? | return none
   let lctx ← getLCtx
-  if p.hasAnyFVar (fun fv => !lctx.contains fv) then return none
+  unless fvs.all lctx.contains do return none
   unless ← withReducible (isDefEq ty (← inferType p)) do return none
   return some p
 
@@ -811,7 +837,7 @@ meta partial def solveTyping (cfg : Config) (g : MVarId) : TacticM (List MVarId)
     let left ← run cfg g (← typingStep cfg ty)
     if closed && left.isEmpty then
       let p ← instantiateMVars (.mvar g)
-      unless p.hasMVar do cfg.memo.modify (·.insert (memoKey ty) p)
+      unless p.hasMVar do cfg.memo.modify (·.insert (memoKey ty) (p, (collectFVars {} p).fvarIds))
     return left
 
 meta partial def solveAll (cfg : Config) (gs : List MVarId) : TacticM (List MVarId) := do

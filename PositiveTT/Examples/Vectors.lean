@@ -11,7 +11,7 @@ namespace Vectors
 @[expose]
 public def natBody : Fin 2 → Tm 0 2
   | 0 => ⊤̶
-  | 1 => # 1 # 0
+  | 1 => # 1 ⋆
 
 @[expose]
 public def N : Tm (s + 1) n := μ 0 ⋆

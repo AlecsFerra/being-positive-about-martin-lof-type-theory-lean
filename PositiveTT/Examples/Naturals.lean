@@ -1,6 +1,7 @@
 module
 
 public import PositiveTT.Typing.Typing
+import PositiveTT.Examples.Util
 import PositiveTT.Tactic.TypeChecker
 import PositiveTT.Syntax.SignatureProperties
 import PositiveTT.Syntax.SyntaxProperties
@@ -11,7 +12,7 @@ namespace Naturals
 @[expose]
 public def natBody : Fin 2 → Tm 0 2
   | 0 => ⊤̶
-  | 1 => # 1 # 0
+  | 1 => # 1 ⋆
 
 @[expose]
 public def Δ : Sig 1 := ∅ ∷ ⟨0, ⊤̶, 2, natBody⟩
@@ -104,9 +105,12 @@ public def addZeroStep (p : Tm 1 n) : Tm 1 n :=
   J refl (pr₂ p)
 
 @[expose]
+public def addZeroBase (a : Tm 1 n) : Tm 1 n := Tm.topElim refl a
+
+@[expose]
 public def addZeroMethod : Fin 2 → Tm 1 (n + 2)
-  | 0 => refl
-  | 1 => addZeroStep # 0
+  | 0 => Tm.topElim (addZeroBase # 0) # 1
+  | 1 => Tm.topElim (addZeroStep # 0) # 1
 
 term_lemmas plusZero : plusZero x in 1
 
@@ -114,10 +118,17 @@ theorem addZeroStep_typed (hp : Δ ∣ Γ ⊢ p ∶ Σ̶ N (Id N (plusZero # 0) 
     Δ ∣ Γ ⊢ addZeroStep p ∶ Id N (plusZero (succ (pr₁ p))) (succ (pr₁ p)) := by
   tc [add_typed, add_on_succ, DefEq.j (C := Id N (succ ⇡ ⇡ (plusZero (pr₁ p))) (succ # 1))]
 
+theorem addZeroBase_typed (ha : Δ ∣ Γ ⊢ a ∶ ⊤̶) :
+    Δ ∣ Γ ⊢ addZeroBase a ∶ Id N (plusZero (Tm.ctor 0 0 a)) (Tm.ctor 0 0 a) := by
+  refine TC.cast (DefEq.topElim (ℓ := 0) (C := Id N (plusZero (Tm.ctor 0 0 # 0)) (Tm.ctor 0 0 # 0))
+    ?_ ?_ ha) ?_
+  tc [add_on_base]
+
 public theorem addZeroRight_typed :
     Δ ∣ Γ ⊢ (Δ[0].recursor addZeroMethod ⋆) ∶ Π̶ N (Id N (plusZero # 0) # 0) := by
-  apply TC.recursor (P := Id N (plusZero # 0) # 0)
-  tc [add_typed, add_on_base, addZeroStep_typed]
+  apply TC.recursor (P := Tm.unitMotive (Id N (plusZero # 0) # 0))
+  tc [add_typed, addZeroBase_typed, addZeroStep_typed, DefEq.unitMotive_star,
+    DefEq.unitMotive_typed, DefEq.unitElim]
 
 public theorem addZeroLeft_typed : Δ ∣ Γ ⊢ (ƛ refl) ∶ Π̶ N (Id N (add zero # 0) # 0) := by
   tc [add_on_zero]

@@ -1,6 +1,7 @@
 module
 
 public import PositiveTT.Typing.Typing
+import PositiveTT.Examples.Util
 import PositiveTT.Tactic.TypeChecker
 import PositiveTT.Syntax.SignatureProperties
 import PositiveTT.Syntax.SyntaxProperties
@@ -15,28 +16,28 @@ namespace Hofmann
 @[expose]
 public def natBody : Fin 2 → Tm 0 2
   | 0 => ⊤̶
-  | 1 => # 1 # 0
+  | 1 => # 1 ⋆
 
 @[expose]
 public def listBody : Fin 2 → Tm 1 2
   | 0 => ⊤̶
-  | 1 => Σ̶ (μ 0 ⋆) (# 2 # 1)
+  | 1 => Σ̶ (μ 0 ⋆) (# 2 ⋆)
 
 -- Sect. 3: Rou with constructors Over and Next
 @[expose]
 public def rouBody : Fin 2 → Tm 2 2
   | 0 => ⊤̶
-  | 1 => Π̶ (Π̶ (# 1 # 0) (μ 1 ⋆)) (μ 1 ⋆)
+  | 1 => Π̶ (Π̶ (# 1 ⋆) (μ 1 ⋆)) (μ 1 ⋆)
 
 @[expose]
 public def treeBody : Fin 2 → Tm 3 2
   | 0 => μ 0 ⋆
-  | 1 => Σ̶ (# 1 # 0) (Σ̶ (μ 0 ⋆) (# 3 # 2))
+  | 1 => Σ̶ (# 1 ⋆) (Σ̶ (μ 0 ⋆) (# 3 ⋆))
 
 @[expose]
 public def levelsBody : Fin 2 → Tm 4 2
   | 0 => ⊤̶
-  | 1 => Σ̶ (μ 1 ⋆) (# 2 # 1)
+  | 1 => Σ̶ (μ 1 ⋆) (# 2 ⋆)
 
 @[expose]
 public def Δ : Sig 5 :=
@@ -556,9 +557,12 @@ theorem trans_typed (hl : Δ ∣ Γ ⊢ l ∶ ListN) (hp : Δ ∣ Γ ⊢ p ∶ I
   tc
 
 @[expose]
+public def extractUnfoldOver (a : Tm 5 n) : Tm 5 n := Tm.topElim refl a
+
+@[expose]
 public def extractUnfoldMethod : Fin 2 → Tm 5 (n + 2)
-  | 0 => refl
-  | 1 => refl
+  | 0 => Tm.topElim (extractUnfoldOver # 0) # 1
+  | 1 => Tm.topElim refl # 1
 
 @[expose]
 public def extractUnfold : Tm 5 n := Δ[2].recursor extractUnfoldMethod ⋆
@@ -566,41 +570,44 @@ public def extractUnfold : Tm 5 n := Δ[2].recursor extractUnfoldMethod ⋆
 recursor_lemmas extractUnfold : Δ[2] extractUnfoldMethod in 5
 term_lemmas extractUnfold : extractUnfold in 5
 
-theorem extract_ctor_over (ha : Δ ∣ Γ ⊢ a ∶ ⊤̶) : Δ ∣ Γ ⊢ extract (Tm.ctor 2 0 a) ≡ nil ∶ ListN := by
-  refine .trans ?_ extract_over
-  tc [extract_typed]
-
-theorem unfold_ctor_over (ha : Δ ∣ Γ ⊢ a ∶ ⊤̶) (hk : Δ ∣ Γ ⊢ k ∶ Cont) :
-    Δ ∣ Γ ⊢ unfold (Tm.ctor 2 0 a) k ≡ k Over ∶ ListN := by
-  refine .trans ?_ (unfold_over hk)
-  tc [unfold_typed]
+theorem extractUnfoldOver_typed (ha : Δ ∣ Γ ⊢ a ∶ ⊤̶) :
+    Δ ∣ Γ ⊢ extractUnfoldOver a
+      ∶ Id ListN (extract (Tm.ctor 2 0 a)) (unfold (Tm.ctor 2 0 a) extract) := by
+  refine TC.cast (DefEq.topElim (ℓ := 0)
+    (C := Id ListN (extract (Tm.ctor 2 0 # 0)) (unfold (Tm.ctor 2 0 # 0) extract)) ?_ ?_ ha) ?_
+  tc [extract_typed, unfold_typed, unfold_over]
 
 theorem extractUnfold_typed :
     Δ ∣ Γ ⊢ extractUnfold ∶ Π̶ Rou (Id ListN (extract # 0) (unfold # 0 extract)) := by
-  apply TC.recursor (Δ := Δ) (c := 2) (P := Id ListN (extract # 0) (unfold # 0 extract))
-  tc [extract_typed, unfold_typed, extract_over, extract_ctor_over, extract_next, unfold_ctor_over,
-    unfold_next]
+  apply TC.recursor (Δ := Δ) (c := 2)
+    (P := Tm.unitMotive (Id ListN (extract # 0) (unfold # 0 extract)))
+  tc [extract_typed, unfold_typed, extractUnfoldOver_typed (a := # (0 : Fin (_ + 1))), extract_next,
+    unfold_next, DefEq.unitMotive_star, DefEq.unitMotive_typed, DefEq.unitElim]
 
 @[expose]
 public def Split (ls c : Tm 5 n) : Tm 5 n :=
   Σ̶ Rou (Σ̶ (Represents (rest ⇡ ls) # 0) (Unfolds (⇡ ⇡ c) (first (⇡ ⇡ ls)) # 1))
 
 @[expose]
-public def splitMotive : Tm 5 (n + 2) := Π̶ Rou (Π̶ (Represents # 1 # 0) (Split # 2 # 1))
+public def splitMotive : Tm 5 (n + 1) := Π̶ Rou (Π̶ (Represents # 1 # 0) (Split # 2 # 1))
 
 @[expose]
 public def splitNone (r : Tm 5 n) : Tm 5 n := ⸨ Over , ⸨ ƛ refl , r ⸩ ⸩
 
 @[expose]
+public def splitBase (a : Tm 5 n) : Tm 5 n := Tm.topElim (ƛ (ƛ (splitNone # 0))) a
+
+@[expose]
 public def splitMethod : Fin 2 → Tm 5 (n + 2)
-  | 0 => ƛ (ƛ (splitNone # 0))
-  | 1 => ƛ (ƛ # 0)
+  | 0 => Tm.topElim (splitBase # 0) # 1
+  | 1 => Tm.topElim (ƛ (ƛ # 0)) # 1
 
 @[expose]
 public def split : Tm 5 n := Δ[4].recursor splitMethod ⋆
 
 term_lemmas split : Split ls c in 5
 term_lemmas splitNone : splitNone r in 5
+term_lemmas splitBase : splitBase a in 5
 recursor_lemmas splitRec : Δ[4] splitMethod in 5
 term_lemmas splitTm : split in 5
 
@@ -623,33 +630,33 @@ theorem split_none_pair (hc : Δ ∣ Γ ⊢ c ∶ Rou)
     Δ ∣ Γ ⊢ ⸨ Over , ⸨ o , r ⸩ ⸩ ∶ Split noLevels c := by
   tc [represents_typed, rest_typed, first_typed, unfold_typed, append_typed, append_first_none]
 
-theorem split_congr (hs : Δ ∣ Γ ⊢ ls ≡ ls' ∶ Levels) (hc : Δ ∣ Γ ⊢ c ∶ Rou) :
-    Δ ∣ Γ ⊢ Split ls c ≡ Split ls' c ∶ 𝓤 0 := by
-  tc [represents_typed, rest_typed, first_typed, unfold_typed, append_typed]
-
-theorem ctor_none (ha : Δ ∣ Γ ⊢ a ∶ ⊤̶) : Δ ∣ Γ ⊢ Tm.ctor 4 0 a ≡ noLevels ∶ Levels := by
-  tc
-
 theorem represents_congr (hs : Δ ∣ Γ ⊢ ls ≡ ls' ∶ Levels) (hc : Δ ∣ Γ ⊢ c ≡ c' ∶ Rou) :
     Δ ∣ Γ ⊢ Represents ls c ≡ Represents ls' c' ∶ 𝓤 0 := by
   tc [represents_typed]
 
-theorem splitNone_typed (ha : Δ ∣ Γ ⊢ a ∶ ⊤̶) (hc : Δ ∣ Γ ⊢ c ∶ Rou)
-    (hr : Δ ∣ Γ ⊢ r ∶ Represents (Tm.ctor 4 0 a) c) :
-    Δ ∣ Γ ⊢ splitNone r ∶ Split (Tm.ctor 4 0 a) c :=
-  (split_none_pair hc (represents_over.conv (represents_rest_none over_typed))
-    (hr.conv ((represents_congr (ctor_none ha) hc).trans (represents_none hc)))).conv
-    (split_congr (ctor_none ha) hc).symm
+theorem splitNone_typed (hc : Δ ∣ Γ ⊢ c ∶ Rou) (hr : Δ ∣ Γ ⊢ r ∶ Represents noLevels c) :
+    Δ ∣ Γ ⊢ splitNone r ∶ Split noLevels c :=
+  split_none_pair hc (represents_over.conv (represents_rest_none over_typed))
+    (hr.conv (represents_none hc))
+
+theorem splitBase_typed (ha : Δ ∣ Γ ⊢ a ∶ ⊤̶) :
+    Δ ∣ Γ ⊢ splitBase a
+      ∶ Π̶ Rou (Π̶ (Represents (Tm.ctor 4 0 (⇡ a)) # 0) (Split (Tm.ctor 4 0 (⇡ ⇡ a)) # 1)) := by
+  refine TC.cast (DefEq.topElim (ℓ := 0) (C := splitMotive [/ Tm.ctor 4 0 # 0 ]) ?_ ?_ ha) ?_
+  tc [represents_congr, rest_typed, first_typed, unfold_typed, append_typed, splitNone_typed]
 
 theorem split_add (hl : Δ ∣ Γ ⊢ l ∶ ListN) (hs : Δ ∣ Γ ⊢ ls ∶ Levels) (hc : Δ ∣ Γ ⊢ c ∶ Rou) :
     Δ ∣ Γ ⊢ Represents (addLevel l ls) c ≡ Split (addLevel l ls) c ∶ 𝓤 0 := by
   refine (represents_add hl hs hc).trans ?_
   tc [represents_typed, rest_typed, first_typed, unfold_typed, append_typed, rest_add, first_add]
 
+theorem splitMotive_typed : Δ ∣ Γ ∷ Levels ⊢ splitMotive ∶ 𝓤 0 := by
+  tc [represents_congr, rest_typed, first_typed, unfold_typed, append_typed]
+
 theorem split_typed : Δ ∣ Γ ⊢ split ∶ Π̶ Levels (Π̶ Rou (Π̶ (Represents # 1 # 0) (Split # 2 # 1))) := by
-  apply TC.recursor (Δ := Δ) (c := 4) (P := splitMotive)
-  tc [represents_congr, rest_typed, first_typed, unfold_typed, append_typed, split_congr,
-    splitNone_typed, split_add]
+  apply TC.recursor (Δ := Δ) (c := 4) (P := Tm.unitMotive splitMotive)
+  tc [splitMotive_typed, splitBase_typed, represents_congr, rest_typed, first_typed, unfold_typed,
+    append_typed, split_add, DefEq.unitMotive_star, DefEq.unitMotive_typed, DefEq.unitElim]
 
 @[expose]
 public def RepresentsBr (t : Tm 5 n) : Tm 5 n :=
@@ -669,15 +676,15 @@ public def nodeRep (l g r h ls c s : Tm 5 n) : Tm 5 n :=
 
 @[expose]
 public def representsBrMethod : Fin 2 → Tm 5 (n + 2)
-  | 0 => ƛ (ƛ (ƛ (leafRep # 2 # 1 # 0)))
-  | 1 => ƛ (ƛ (ƛ (nodeRep (pr₁ (pr₁ # 3)) (pr₂ (pr₁ # 3)) (pr₁ (pr₂ (pr₂ # 3)))
-      (pr₂ (pr₂ (pr₂ # 3))) # 2 # 1 # 0)))
+  | 0 => Tm.topElim (ƛ (ƛ (ƛ (leafRep # 2 # 1 # 0)))) # 1
+  | 1 => Tm.topElim (ƛ (ƛ (ƛ (nodeRep (pr₁ (pr₁ # 3)) (pr₂ (pr₁ # 3)) (pr₁ (pr₂ (pr₂ # 3)))
+      (pr₂ (pr₂ (pr₂ # 3))) # 2 # 1 # 0)))) # 1
 
 @[expose]
 public def representsBr : Tm 5 n := Δ[3].recursor representsBrMethod ⋆
 
 @[expose]
-public def concatMotive : Tm 5 (n + 2) :=
+public def concatMotive : Tm 5 (n + 1) :=
   Π̶ Rou (Π̶ (Represents # 1 # 0) (Id ListN (extract # 1) (concat # 2)))
 
 @[expose]
@@ -688,9 +695,12 @@ public def concatStep (h c r : Tm 5 n) : Tm 5 n :=
   trans (extractUnfold c) (trans (pr₂ (pr₂ r) extract) (congr (h (pr₁ r) (pr₁ (pr₂ r)))))
 
 @[expose]
+public def concatBase (a : Tm 5 n) : Tm 5 n := Tm.topElim (ƛ (ƛ (concatNil # 1 # 0))) a
+
+@[expose]
 public def extractConcatMethod : Fin 2 → Tm 5 (n + 2)
-  | 0 => ƛ (ƛ (concatNil # 1 # 0))
-  | 1 => ƛ (ƛ (concatStep (pr₂ (pr₂ # 2)) # 1 # 0))
+  | 0 => Tm.topElim (concatBase # 0) # 1
+  | 1 => Tm.topElim (ƛ (ƛ (concatStep (pr₂ (pr₂ # 2)) # 1 # 0))) # 1
 
 @[expose]
 public def extractConcat : Tm 5 n := Δ[4].recursor extractConcatMethod ⋆
@@ -705,6 +715,7 @@ term_lemmas nodeRep : nodeRep l g r h ls c s in 5
 recursor_lemmas representsBr : Δ[3] representsBrMethod in 5
 term_lemmas representsBr : representsBr in 5
 term_lemmas concatNil : concatNil c r in 5
+term_lemmas concatBase : concatBase a in 5
 term_lemmas concatStep : concatStep h c r in 5
 recursor_lemmas extractConcat : Δ[4] extractConcatMethod in 5
 term_lemmas extractConcat : extractConcat in 5
@@ -792,8 +803,9 @@ theorem nodeRep_typed (hl : Δ ∣ Γ ⊢ l ∶ Tree) (hg : Δ ∣ Γ ⊢ g ∶ 
     append_compose, append_app, represents_congr]
 
 theorem representsBr_typed : Δ ∣ Γ ⊢ representsBr ∶ Π̶ Tree (RepresentsBr # 0) := by
-  apply TC.recursor (Δ := Δ) (c := 3) (P := RepresentsBr # 0)
-  tc [represents_congr, levels_app, br_congr, leafRep_typed, nodeRep_typed]
+  apply TC.recursor (Δ := Δ) (c := 3) (P := Tm.unitMotive (RepresentsBr # 0))
+  tc [represents_congr, levels_app, br_congr, leafRep_typed, nodeRep_typed,
+    DefEq.unitMotive_star, DefEq.unitMotive_typed, DefEq.unitElim]
 
 theorem unfolds_app (hp : Δ ∣ Γ ⊢ p ∶ Unfolds c l d) (hk : Δ ∣ Γ ⊢ k ∶ Cont) :
     Δ ∣ Γ ⊢ p k ∶ Id ListN (unfold c k) (append l (k d)) := by
@@ -826,18 +838,25 @@ theorem concatNil_pair (hc : Δ ∣ Γ ⊢ c ∶ Rou)
   refine trans_typed ?_ (extractUnfold_app hc) ?_
   tc [extract_typed, unfold_typed]
 
-theorem concatNil_typed (ha : Δ ∣ Γ ⊢ a ∶ ⊤̶) (hc : Δ ∣ Γ ⊢ c ∶ Rou)
-    (hr : Δ ∣ Γ ⊢ r ∶ Represents (Tm.ctor 4 0 a) c) :
-    Δ ∣ Γ ⊢ concatNil c r ∶ Id ListN (extract c) (concat (Tm.ctor 4 0 a)) := by
-  refine (concatNil_pair hc (hr.conv ((represents_congr (ctor_none ha) hc).trans
-    (represents_none hc)))).conv (ℓ := 0) (.id ?_ ?_ (extract_over.trans (concat_nil.symm.trans ?_)))
-  tc [extract_typed, concat_typed]
+theorem concatNil_typed (hc : Δ ∣ Γ ⊢ c ∶ Rou) (hr : Δ ∣ Γ ⊢ r ∶ Represents noLevels c) :
+    Δ ∣ Γ ⊢ concatNil c r ∶ Id ListN (extract c) (concat noLevels) := by
+  refine (concatNil_pair hc (hr.conv (represents_none hc))).conv (ℓ := 0)
+    (.id ?_ ?_ (extract_over.trans concat_nil.symm))
+  tc [extract_typed]
+
+theorem concatBase_typed (ha : Δ ∣ Γ ⊢ a ∶ ⊤̶) :
+    Δ ∣ Γ ⊢ concatBase a
+      ∶ Π̶ Rou (Π̶ (Represents (Tm.ctor 4 0 (⇡ a)) # 0)
+        (Id ListN (extract # 1) (concat (Tm.ctor 4 0 (⇡ ⇡ a))))) := by
+  refine TC.cast (DefEq.topElim (ℓ := 0) (C := concatMotive [/ Tm.ctor 4 0 # 0 ]) ?_ ?_ ha) ?_
+  tc [represents_congr, extract_typed, concat_typed, concatNil_typed]
 
 theorem extractConcat_typed :
     Δ ∣ Γ ⊢ extractConcat
       ∶ Π̶ Levels (Π̶ Rou (Π̶ (Represents # 1 # 0) (Id ListN (extract # 1) (concat # 2)))) := by
-  apply TC.recursor (Δ := Δ) (c := 4) (P := concatMotive)
-  tc [represents_congr, extract_typed, concat_typed, concatStep_typed, concatNil_typed]
+  apply TC.recursor (Δ := Δ) (c := 4) (P := Tm.unitMotive concatMotive)
+  tc [represents_congr, extract_typed, concat_typed, concatStep_typed, concatBase_typed,
+    DefEq.unitMotive_star, DefEq.unitMotive_typed, DefEq.unitElim]
 
 theorem extractConcat_app (hs : Δ ∣ Γ ⊢ ls ∶ Levels) (hc : Δ ∣ Γ ⊢ c ∶ Rou)
     (hr : Δ ∣ Γ ⊢ r ∶ Represents ls c) :
